@@ -1,6 +1,6 @@
 # 🏥 Medical AI Chatbot
 
-A Flask-based medical chatbot with a chat-style web UI. It collects symptoms over a few messages and recommends **one best-matching medicine per detected symptom group** (including image, dosage, and URL) from `data/medicines.json`.
+A Flask-based medical chatbot with a chat-style web UI. It carries symptom details across turns and can display relevant, image-backed catalogue entries from `data/medicines.json`. Catalogue matches are not diagnoses or prescriptions.
 
 ## ⚠️ Medical Disclaimer
 
@@ -15,8 +15,9 @@ A Flask-based medical chatbot with a chat-style web UI. It collects symptoms ove
 ## 🌟 Features
 
 - **Chat UI (Flask + Templates)**: Bootstrap-based interface with a fixed bottom input bar
-- **Multi-turn intake**: Asks for your name, then collects symptoms across turns (stored in Flask session)
-- **Dataset-backed suggestions**: Uses `data/medicines.json` to recommend medicines (image + dosage + URL)
+- **Multi-turn context**: Carries reported symptoms and follow-up answers across turns (stored in the Flask session)
+- **Catalogue lookup**: Shows image-backed product matches once per conversation; matches are not diagnoses or prescriptions
+- **Recorded medicine usage**: Displays the exact usage text from the selected `medicines.json` product record. It does not calculate or personalize doses; follow the package directions and professional instructions.
 - **Follow-up questions (style-only)**: Uses `data/scenarios.txt` only to ask intake-style questions
 - **Safety guardrails**: Avoids recommending antibiotics by default; includes prominent disclaimers
 
@@ -34,8 +35,12 @@ medical_AIchatbot/
 │   ├── base.html
 │   └── index.html
 ├── data/
-│   ├── medicines.json              # Medical knowledge base (symptoms/disease -> medicine + dosage + URL)
+│   ├── medicines.json              # Single product catalogue and recorded usage details
 │   └── scenarios.txt               # Communication style only (follow-up questions)
+├── services/
+│   ├── medicine_context.py         # Medicine intent and explicit patient context
+│   ├── medicine_retriever.py       # Symptom-to-catalogue matching
+│   └── symptom_analyzer.py         # Negation-aware symptoms and deterministic safety checks
 ├── models/
 │   ├── __init__.py
 │   └── disease_predictor.py        # Scenario follow-up retrieval (style-only)
@@ -125,24 +130,46 @@ python test_chatbot.py
 - Removes stopwords while preserving medical terms
 - Lemmatizes tokens to base forms
 
-### 2. Condition Inference
-The app does not train an ML classifier. Instead, it:
-- Detects broad symptom clusters (e.g., respiratory, GI, skin, urinary)
-- Scores `data/medicines.json` items by token overlap + simple heuristics
-- Returns **one best medicine per detected cluster** and avoids duplicates
+### 2. Symptom context and safety
+- Deterministic symptom extraction records confirmed, denied, and uncertain symptoms, along with timing and reported food context.
+- Explicitly negated symptoms do not trigger emergency signals or catalogue matches.
+- Emergency checks remain deterministic and take priority over catalogue output.
 
-### 3. Medicine Recommendation
-- Retrieves medicines from `data/medicines.json`
-- Shows **image, dosage, and URL** (when available)
-- Includes a short “why this medicine” explanation
+### 3. Medicine catalogue
+- Product lookup is separate from symptom interpretation and matches confirmed symptoms against catalogue symptom metadata.
+- Cards require an HTTP(S) product-image URL and are presented as catalogue information, not diagnosis-based treatment recommendations.
+- A product card is shown only once in a session; medicine follow-up requests do not repeat or imply a recommendation.
+- The catalogue's usage text is displayed verbatim from the selected product record. Groq is not used to generate or rephrase dosage information.
 
-### 4. Follow-up questions (style-only)
-- Uses `data/scenarios.txt` only as a source of intake-style follow-up questions.
-- Scenario lines are sanitized to avoid diagnosis/treatment statements.
+### 4. Dosage requests
+- Usage is read directly from the exact selected product's `usage` field in `data/medicines.json`; the original catalogue's `dosage` field has been migrated without changing its text.
+- Anna preserves recorded warnings such as “as directed by physician” and does not infer a personalized dose, calculate one, or ask Groq to create or alter the recorded text.
+- The project owner reports that catalogue information was collected from pharmaceutical companies and doctors and reviewed by a doctor. The application treats the stored wording as the source for catalogue lookups, while reminding users that patient-specific decisions belong with a doctor or pharmacist.
+- If a product has no usage entry or the product cannot be identified unambiguously, Anna says so rather than guessing. Emergency and possible-overdose checks remain deterministic.
+
+### 5. Follow-up questions
+- Selects a small number of questions based on the confirmed, denied, and still-unknown symptom details.
+- Skips questions for symptoms already confirmed or denied and tracks questions already asked in the session.
+
+### 6. Groq conversational layer
+- Groq is optional and enabled by `GROQ_LLM_ENABLED=1` plus `GROQ_API_KEY`.
+- Groq receives recent conversation turns and application-verified symptom status, sequence, timing, and relevant unanswered questions.
+- When available, Groq writes the conversational reply rather than adding an acknowledgement above a fixed response template.
+- Deterministic emergency instructions and catalogue cards remain application-controlled.
+
+Copy `.env.example` to `.env`, set the key, and choose the model:
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and set GROQ_API_KEY
+```
+
+### Data limitation
+`medicines.json` contains product metadata, not a clinically validated disease-training dataset or approved disease-to-medicine mapping. The application therefore does not claim a prediction or prescribe treatment. Catalog cards are clearly labeled as unverified catalog matches requiring qualified professional review.
 
 ## 📊 What Conditions Are Supported?
 
-Recommendations come from whatever entries exist in `data/medicines.json` (which may include many conditions and products). The app groups symptoms into broad clusters and selects a best-matching item for each detected cluster.
+Catalogue matches come from entries in `data/medicines.json`. Products are matched against their catalogue symptom metadata; this is not condition inference or a medicine recommendation.
 
 ## 🛠️ Technology Stack
 
@@ -220,10 +247,14 @@ Qirat Wajahat
 
 ## 🙏 Acknowledgments
 
-- Medical data compiled from publicly available health resources
+- Medicine usage information collected from pharmaceutical companies and doctors and reviewed by a doctor, as reported by the project owner
 - Built with open-source tools and libraries
 - Inspired by the need for accessible health information
 
 ---
 
 **Remember: This is an educational tool. Always consult qualified healthcare professionals for medical advice, diagnosis, and treatment.**
+
+## Groq LLM configuration
+
+Groq response generation is enabled by default when `GROQ_API_KEY` is configured. Greetings are handled locally; other messages can be sent with recent conversation context when Groq is enabled. Set `GROQ_LLM_ENABLED=0` in `.env` to disable the integration. If the key is missing or Groq is unavailable, the app uses a concise local response while keeping the same deterministic safety checks and catalogue handling.
