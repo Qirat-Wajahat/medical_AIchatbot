@@ -1,134 +1,877 @@
-"""Test script for Medical AI Chatbot.
-
-This project uses:
-- scenarios.txt for communication style only
-- medicines.json as the medical knowledge base (symptoms/disease -> medicine suggestions)
-"""
-
-import sys
-import os
-
-# Add parent directory to path
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-
-from models.disease_predictor import DiseasePredictionModel
-from utils.preprocessing import TextPreprocessor
 import json
+import html
+import os
+import tempfile
+import unittest
+from io import BytesIO
+from unittest.mock import patch
+
+from app_flask import app
+from services.symptom_analyzer import analyze_conversation, analyze_symptoms
+from services.medicine_retriever import MedicineRetriever
+from services.groq_responder import generate_conversational_response
+from services.medicine_context import (
+    AGE_QUESTION,
+    classify_medicine_intent,
+    is_possible_overdose,
+    new_patient_context,
+    update_patient_context,
+)
 
 
-def test_components():
-    """Test all application components"""
-    print("="*60)
-    print("MEDICAL AI CHATBOT - Component Test")
-    print("="*60)
-    
-    # Test 1: Load components
-    print("\n1. Loading models...")
-    try:
-        predictor = DiseasePredictionModel(
-            data_paths=['data/medicines.json'],
-            scenario_path='data/scenarios.txt',
-            use_scenarios_for_training=False,
+class MedicalChatbotTests(unittest.TestCase):
+    def setUp(self):
+        app.config["TESTING"] = True
+        app.secret_key = "test-secret"
+        os.environ["GROQ_LLM_ENABLED"] = "0"
+
+    @staticmethod
+    def catalog_record(**overrides):
+        record = {
+            "name": "Example 200 mg Tablets",
+            "@type": "Tablet",
+            "url": "/products/example-200-tablets",
+            "image": "https://example.test/example-200-tablets.jpg",
+            "symptoms": "",
+            "usage": "Take one tablet by mouth twice daily",
+        }
+        record.update(overrides)
+        return record
+
+    def test_greeting_is_local(self):
+        with app.test_client() as client:
+            response = client.post("/chat", json={"message": "hello"})
+            self.assertEqual(response.status_code, 200)
+            payload = response.get_json()
+            text = payload["messages"][-1]["text"]
+            self.assertIn("Hello", text)
+            self.assertNotIn("fever", text.lower())
+
+    def test_original_flu_and_tiredness_message_is_processed(self):
+        from app_flask import analyze_symptoms as app_analyze
+        message = "I am suffering from flu since last night and feeling tired. What should I do?"
+        result = app_analyze(message)
+        structured = result["analysis"]
+        self.assertIn("flu-like illness", structured.confirmed)
+        self.assertIn("fatigue", structured.confirmed)
+        self.assertEqual(structured.duration, "since last night")
+        self.assertNotIn("How can I help today?", result["bot_message"])
+
+    def test_imperfect_english_fever_and_lazy(self):
+        result = analyze_symptoms("From last night I feel fever and very lazy.")
+        self.assertIn("fever", result.confirmed)
+        self.assertIn("fatigue", result.confirmed)
+        self.assertIn("from last night", result.duration or "")
+
+    def test_single_vague_symptom_is_insufficient(self):
+        from app_flask import analyze_symptoms as app_analyze
+        result = app_analyze("I have a headache", user_name=None)
+        self.assertFalse(result["has_catalog_matches"])
+        self.assertIn("when did this start", result["bot_message"].lower())
+
+    def test_multiple_symptoms_and_negation(self):
+        result = analyze_symptoms("I have headache and fever but no cough")
+        self.assertIn("fever", result.confirmed)
+        self.assertIn("headache", result.confirmed)
+        self.assertIn("cough", result.negated)
+
+    def test_duration_is_preserved(self):
+        result = analyze_symptoms("I have fever and cough since yesterday")
+        self.assertEqual(result.duration, "since yesterday")
+
+    def test_emergency_warning_takes_priority(self):
+        from app_flask import analyze_symptoms as app_analyze
+        result = app_analyze("I have severe chest pain and trouble breathing")
+        self.assertFalse(result["has_catalog_matches"])
+        self.assertIn("emergency care now", result["bot_message"])
+        self.assertNotIn("medicine-grid", result["bot_message"])
+
+    def test_groq_cannot_override_safety_or_add_medicines(self):
+        from app_flask import _add_groq_response, analyze_symptoms as app_analyze
+        analysis = app_analyze("I have chest pain")
+        with patch("app_flask.groq_is_enabled", return_value=True):
+            with patch(
+                "app_flask.generate_conversational_response",
+                return_value="Chest pain is not an emergency; take Flagyl 500mg.",
+            ):
+                result = _add_groq_response(analysis, [{"role": "user", "text": "I have chest pain"}])
+        self.assertIn("emergency care now", result["bot_message"].lower())
+        self.assertNotIn("flagyl", result["bot_message"].lower())
+        self.assertNotIn("500mg", result["bot_message"].lower())
+
+    def test_groq_food_causation_claim_falls_back_to_grounded_response(self):
+        from app_flask import _add_groq_response, analyze_symptoms as app_analyze
+        messages = [
+            "I started feeling nauseated after eating a burger last night.",
+            "Now I have diarrhea.",
+        ]
+        analysis = app_analyze(" ".join(messages), conversation_messages=messages)
+        with patch("app_flask.groq_is_enabled", return_value=True):
+            with patch(
+                "app_flask.generate_conversational_response",
+                return_value="The burger probably caused food poisoning.",
+            ):
+                result = _add_groq_response(
+                    analysis,
+                    [{"role": "user", "text": messages[-1]}],
+                )
+        self.assertIn("does not establish the cause", result["bot_message"].lower())
+        self.assertNotIn("food poisoning", result["bot_message"].lower())
+
+    def test_symptom_negation_and_uncertainty(self):
+        cases = [
+            ("I have chest pain.", "chest pain", "confirmed"),
+            ("I do not have chest pain.", "chest pain", "negated"),
+            ("I have no fever.", "fever", "negated"),
+            ("I am feeling weak.", "fatigue", "confirmed"),
+            ("I am not feeling weak.", "fatigue", "negated"),
+            ("I might have chest pain.", "chest pain", "suspected"),
+        ]
+        for text, symptom, status in cases:
+            with self.subTest(text=text):
+                result = analyze_symptoms(text)
+                self.assertEqual(result.symptom_status.get(symptom), status)
+                self.assertEqual("chest pain" in result.emergency_signals, status == "confirmed" and symptom == "chest pain")
+
+    def test_later_negation_updates_safety_context(self):
+        result = analyze_conversation([
+            "I have chest pain.",
+            "I already told you I don't have chest pain.",
+        ])
+        self.assertEqual(result.symptom_status["chest pain"], "negated")
+        self.assertNotIn("chest pain", result.emergency_signals)
+
+        from app_flask import analyze_symptoms as app_analyze
+        response = app_analyze(
+            "I have chest pain. I already told you I don't have chest pain.",
+            conversation_messages=[
+                "I have chest pain.",
+                "I already told you I don't have chest pain.",
+            ],
         )
-        preprocessor = TextPreprocessor()
-        print("   ✓ All models loaded successfully")
-    except Exception as e:
-        print(f"   ✗ Error loading models: {e}")
-        return False
-    
-    # Test 2: Load medicines.json
-    print("\n2. Loading medicines.json...")
-    try:
-        with open('data/medicines.json', 'r', encoding='utf-8') as f:
-            items = json.load(f)
-        assert isinstance(items, list) and len(items) > 0
-        print(f"   ✓ Loaded {len(items)} medicine items")
-    except Exception as e:
-        print(f"   ✗ Error loading medicines.json: {e}")
-        return False
-    
-    # Test 3: Test preprocessing
-    print("\n3. Testing NLP preprocessing...")
-    try:
-        test_text = "I have fever, headache, and body aches"
-        processed = preprocessor.preprocess(test_text)
-        print(f"   Input: {test_text}")
-        print(f"   Processed: {processed}")
-        print("   ✓ Preprocessing works correctly")
-    except Exception as e:
-        print(f"   ✗ Error in preprocessing: {e}")
-        return False
-    
-    # Test 4: Catalog symptom matching (basic)
-    print("\n4. Testing medicines.json symptom matching...")
-    try:
-        from app_flask import _recommend_one_medicine_per_cluster
-        symptoms = "fever headache body pain"
-        recs = _recommend_one_medicine_per_cluster(symptoms, max_clusters=3)
-        print(f"   Input: {symptoms}")
-        print(f"   Detected groups: {[r.get('cluster_label') for r in recs]}")
-        print(f"   Best medicines: {[(r.get('medicine') or {}).get('name') for r in recs]}")
-        if not recs:
-            print("   ✗ No recommendations returned")
-            return False
+        self.assertNotIn("emergency care now", response["bot_message"].lower())
 
-        # Ensure we don't repeat the same medicine across groups.
-        meds = [((r.get('medicine') or {}).get('name') or '').strip().lower() for r in recs]
-        meds = [m for m in meds if m]
-        if len(meds) != len(set(meds)):
-            print("   ✗ Duplicate medicine recommendations found")
-            return False
+    def test_negation_does_not_spill_to_following_symptom(self):
+        result = analyze_symptoms("I do not have chest pain, I have fever.")
+        self.assertEqual(result.symptom_status["chest pain"], "negated")
+        self.assertEqual(result.symptom_status["fever"], "confirmed")
+        self.assertNotIn("chest pain", result.emergency_signals)
 
-        # Ensure we provide a reason.
-        if not (recs[0].get('why') or []):
-            print("   ✗ Missing explanation for recommendation")
-            return False
+    def test_meal_context_and_symptom_sequence_are_preserved(self):
+        messages = [
+            "I started feeling nauseated after eating a burger last night.",
+            "Now I have diarrhea.",
+        ]
+        structured = analyze_conversation(messages)
+        self.assertEqual(structured.confirmed, ["nausea", "diarrhea"])
+        self.assertEqual(structured.symptom_sequence, ["nausea", "diarrhea"])
+        self.assertEqual(structured.duration, "last night")
+        self.assertEqual(structured.reported_food_context, ["after eating a burger last night"])
 
-        print("   ✓ Matching works correctly")
-    except Exception as e:
-        print(f"   ✗ Error in matching: {e}")
-        return False
-    
-    # Test 5: Scenario follow-ups are style-only (sanitized)
-    print("\n5. Testing scenario style follow-ups...")
-    try:
-        from app_flask import _sanitize_style_line
-        sample_lines = predictor.get_scenario_followups("I have fever and sore throat", top_k=8)
-        cleaned = [s for s in (_sanitize_style_line(l) for l in sample_lines) if s]
-        print(f"   Raw lines: {len(sample_lines)} | Clean lines: {len(cleaned)}")
-        if not cleaned:
-            print("   ✗ No style follow-up questions found (check scenarios.txt)")
-            return False
-        print(f"     Example: {cleaned[0]}")
-        print("   ✓ Style follow-ups available")
-    except Exception as e:
-        print(f"   ✗ Error in style follow-ups: {e}")
-        return False
+        from app_flask import analyze_symptoms as app_analyze
+        response = app_analyze(
+            " ".join(messages),
+            conversation_messages=messages,
+        )["bot_message"].lower()
+        self.assertIn("after eating a burger last night", response)
+        self.assertIn("followed by diarrhea", response)
+        self.assertIn("does not establish the cause", response)
+        self.assertNotIn("for since", response)
 
-    # Test 6: End-to-end simulation via Flask analyzer
-    print("\n6. Running end-to-end simulation...")
-    try:
-        from app_flask import analyze_symptoms
-        user_input = "I have fever, headache, and body pain"
-        print(f"   User input: {user_input}")
-        out = analyze_symptoms(user_input, user_name=None)
-        ok = bool((out or {}).get('bot_message'))
-        print(f"   Response generated: {ok}")
-        if not ok:
-            return False
-        print("   ✓ End-to-end simulation successful")
-    except Exception as e:
-        print(f"   ✗ Error in end-to-end test: {e}")
-        return False
-    
-    print("\n" + "="*60)
-    print("ALL TESTS PASSED! ✓")
-    print("="*60)
-    print("\nThe Medical AI Chatbot is ready to use!")
-    print("Run: python app_flask.py")
-    return True
+        client = app.test_client()
+        with client:
+            client.post("/chat", json={"message": messages[0]})
+            client.post("/chat", json={"message": messages[1]})
+            with client.session_transaction() as flask_session:
+                context = flask_session["symptom_context"]
+                self.assertEqual(context["symptom_sequence"], ["nausea", "diarrhea"])
+                self.assertEqual(context["reported_food_context"], ["after eating a burger last night"])
+
+    def test_followups_skip_known_symptoms(self):
+        from app_flask import analyze_symptoms as app_analyze
+        result = app_analyze("I have fever and diarrhea, but no cough.")
+        questions = " ".join(item["question"] for item in result["follow_up_questions"]).lower()
+        self.assertNotIn("fever", questions)
+        self.assertNotIn("cough", questions)
+        self.assertIn("vomiting", questions)
+
+    def test_followups_do_not_repeat_asked_question(self):
+        client = app.test_client()
+        with client:
+            first = client.post("/chat", json={"message": "I have fever and diarrhea"})
+            first_text = html.unescape(first.get_json()["messages"][-1]["text"])
+            self.assertIn("vomiting", first_text.lower())
+            second = client.post("/chat", json={"message": "I have no vomiting"})
+            second_text = second.get_json()["messages"][-1]["text"].lower()
+            self.assertNotIn("have you also been vomiting", second_text)
+
+    def test_structured_symptoms_survive_the_recent_message_window(self):
+        with app.test_client() as client:
+            client.post("/chat", json={"message": "I have fever"})
+            for index in range(12):
+                client.post("/chat", json={"message": f"additional note {index}"})
+            with client.session_transaction() as flask_session:
+                self.assertEqual(flask_session["symptom_context"]["symptom_status"]["fever"], "confirmed")
+
+    def test_medicine_catalog_retrieval_and_card_images(self):
+        retriever = MedicineRetriever("data/medicines.json")
+        products = retriever.retrieve(["cough", "sore throat"], limit=3)
+        self.assertTrue(products)
+        self.assertTrue(all(product["image"].startswith("http") for product in products))
+        self.assertNotIn("dosage", json.dumps(products).lower())
+
+    def test_catalog_match_uses_symptoms_and_excludes_antibiotics(self):
+        retriever = MedicineRetriever("data/medicines.json")
+        products = retriever.retrieve(["fever", "diarrhea"], limit=10)
+        names = " ".join(product["name"].lower() for product in products)
+        self.assertNotIn("flagyl", names)
+        self.assertNotIn("augmentin", names)
+        self.assertNotIn("azomax", names)
+        self.assertNotIn("cefspan", names)
+        self.assertTrue(all(product["image"].startswith(("http://", "https://")) for product in products))
+        self.assertTrue(all(set(product["catalog_match"]) <= {"fever", "diarrhea"} for product in products))
+
+    def test_nasal_congestion_does_not_match_chest_congestion(self):
+        catalog = [
+            self.catalog_record(
+                name="Chest Product",
+                symptoms="Cough, Chest congestion",
+            )
+        ]
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump(catalog, handle)
+            path = handle.name
+        try:
+            self.assertEqual(MedicineRetriever(path).retrieve(["nasal congestion"]), [])
+        finally:
+            os.unlink(path)
+
+    def test_missing_image_is_not_returned(self):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump([{"name": "No Image Product", "symptoms": "cough", "disease": "cough", "image": ""}], handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            self.assertEqual(retriever.retrieve(["cough"]), [])
+        finally:
+            os.unlink(path)
+
+    def test_unrelated_message_is_not_sent_as_disease_claim(self):
+        from app_flask import analyze_symptoms as app_analyze
+        result = app_analyze("What is the weather today?")
+        self.assertFalse(result["has_catalog_matches"])
+        self.assertIn("what symptom is bothering you most", result["bot_message"].lower())
+
+    def test_session_isolation(self):
+        first = app.test_client()
+        second = app.test_client()
+        with first:
+            first.post("/chat", json={"message": "I have fever"})
+        with second:
+            second.post("/chat", json={"message": "hello"})
+            first_history = first.get("/")
+            second_history = second.get("/")
+        self.assertIn(b"fever", first_history.data.lower())
+        self.assertNotIn(b"I have fever", second_history.data)
+
+    def test_groq_disabled_fallback(self):
+        os.environ["GROQ_LLM_ENABLED"] = "0"
+        os.environ.pop("GROQ_API_KEY", None)
+        from services.groq_responder import generate_supportive_opening
+        self.assertEqual(generate_supportive_opening("I have fever"), "")
+
+    def test_groq_timeout_falls_back_without_crashing(self):
+        os.environ["GROQ_LLM_ENABLED"] = "1"
+        os.environ["GROQ_API_KEY"] = "test-key"
+        from services.groq_responder import generate_supportive_opening
+        with patch("services.groq_responder.urlopen", side_effect=TimeoutError()):
+            result = generate_supportive_opening(
+                "I have fever",
+                structured_context={"confirmed_symptoms": ["fever"]},
+            )
+        self.assertEqual(result, "")
+
+    def test_groq_receives_conversation_and_returns_full_reply(self):
+        response = BytesIO(json.dumps({
+            "choices": [{
+                "message": {
+                    "content": json.dumps({"message": "I understand the nausea came first."})
+                }
+            }]
+        }).encode("utf-8"))
+        with patch.dict(os.environ, {
+            "GROQ_LLM_ENABLED": "1",
+            "GROQ_API_KEY": "test-key",
+            "GROQ_MODEL": "openai/gpt-oss-120b",
+        }):
+            with patch("services.groq_responder.urlopen", return_value=response) as urlopen:
+                result = generate_conversational_response(
+                    [
+                        {"role": "user", "text": "I felt nauseated after eating."},
+                        {"role": "assistant", "text": "When did that start?"},
+                        {"role": "user", "text": "I have diarrhea now."},
+                    ],
+                    {
+                        "confirmed_symptoms": ["nausea", "diarrhea"],
+                        "negated_symptoms": ["chest pain"],
+                        "symptom_sequence": ["nausea", "diarrhea"],
+                        "follow_up_questions": [],
+                    },
+                )
+        self.assertEqual(result, "I understand the nausea came first.")
+        request_payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(request_payload["model"], "openai/gpt-oss-120b")
+        self.assertEqual(
+            [message["role"] for message in request_payload["messages"][-4:]],
+            ["user", "assistant", "user", "user"],
+        )
+        self.assertIn("symptom_sequence", request_payload["messages"][-1]["content"])
+        system_prompt = request_payload["messages"][0]["content"].lower()
+        self.assertIn("understand the supplied conversation history", system_prompt)
+        self.assertIn("denied symptoms", system_prompt)
+        self.assertIn("deterministic emergency decisions", system_prompt)
+
+    def test_chat_route_uses_groq_with_prior_turn_context(self):
+        captured = []
+
+        def responder(conversation, context):
+            captured.append((conversation, context))
+            return "I understand the nausea came first."
+
+        with patch("app_flask.groq_is_enabled", return_value=True):
+            with patch("app_flask.generate_conversational_response", side_effect=responder):
+                with app.test_client() as client:
+                    client.post(
+                        "/chat",
+                        json={"message": "I started feeling nauseated after eating a burger last night."},
+                    )
+                    second = client.post("/chat", json={"message": "Now I have diarrhea."})
+
+        final_text = second.get_json()["messages"][-1]["text"]
+        self.assertIn("I understand the nausea came first.", final_text)
+        self.assertNotIn("<strong>Symptoms</strong>", final_text)
+        self.assertNotIn("Catalog matches", final_text)
+        self.assertNotIn("<strong>Next", final_text)
+        self.assertNotIn("<strong>Safety", final_text)
+        prior_turns, context = captured[-1]
+        user_messages = [entry["text"] for entry in prior_turns if entry["role"] == "user"]
+        self.assertEqual(len(user_messages), 2)
+        self.assertIn("burger last night", user_messages[0])
+        self.assertEqual(context["symptom_sequence"], ["nausea", "diarrhea"])
+        self.assertEqual(context["reported_food_context"], ["after eating a burger last night"])
+
+    def test_medicine_intent_and_patient_age_are_separated(self):
+        self.assertEqual(classify_medicine_intent("How much medicine should I give?"), "dosage")
+        self.assertEqual(
+            classify_medicine_intent("Can you tell me how much quantity of the medicines should I take?"),
+            "dosage",
+        )
+        self.assertEqual(classify_medicine_intent("How often should I use it?"), "dosage")
+        self.assertEqual(classify_medicine_intent("What is the recommended dosage?"), "dosage")
+        self.assertEqual(
+            classify_medicine_intent("What is the recorded usage for this medicine?"),
+            "dosage",
+        )
+        self.assertEqual(classify_medicine_intent("What are the side effects?"), "side_effects")
+        self.assertEqual(classify_medicine_intent("Is this safe for a child?"), "suitability")
+        self.assertEqual(classify_medicine_intent("What is this medicine for?"), "indication")
+        self.assertEqual(classify_medicine_intent("What medicine should I take?"), "recommendation")
+        self.assertEqual(classify_medicine_intent("What medicines should I take?"), "recommendation")
+        self.assertEqual(classify_medicine_intent("What medicine do I take?"), "recommendation")
+        self.assertEqual(
+            classify_medicine_intent("Which medicine is relevant to my symptoms?"),
+            "recommendation",
+        )
+        context = update_patient_context(
+            "I am 34 years old, but the medicine is for my child.",
+            new_patient_context(),
+            awaiting_age=True,
+        )
+        self.assertEqual(context["user_age_months"], 408)
+        self.assertIsNone(context["patient_age_months"])
+
+        context = update_patient_context(
+            "My son is 8 months old.",
+            context,
+            awaiting_age=True,
+        )
+        self.assertEqual(context["patient_age_months"], 8)
+        self.assertEqual(context["intended_for"], "other:son")
+        ambiguous = update_patient_context("5", new_patient_context(), awaiting_age=True)
+        self.assertIsNone(ambiguous["patient_age_months"])
+        self.assertTrue(ambiguous["age_conflict"])
+
+    def test_exact_flu_and_nasal_symptom_conversation_retrieves_catalogue_cards(self):
+        messages = [
+            "Since last night I'm suffering from flu. What medicines should I take?",
+            "I'm not getting much worse, but I've started sneezing, my nose is blocked, and I have a runny nose.",
+            "What medicine do I take?",
+        ]
+        retrievals = []
+        from app_flask import medicine_retriever
+        original_retrieve = medicine_retriever.retrieve
+
+        def capture_retrieval(symptoms, limit=3):
+            retrievals.append((list(symptoms), limit))
+            return original_retrieve(symptoms, limit=limit)
+
+        with patch.object(medicine_retriever, "retrieve", side_effect=capture_retrieval):
+            with app.test_client() as client:
+                first = client.post("/chat", json={"message": messages[0]})
+                first_text = html.unescape(first.get_json()["messages"][-1]["text"])
+                self.assertIn("couldn’t find a relevant medicine entry", first_text.lower())
+                self.assertNotIn("you’ve been experiencing", first_text.lower())
+
+                second = client.post("/chat", json={"message": messages[1]})
+                second_text = html.unescape(second.get_json()["messages"][-1]["text"])
+                self.assertIn("medicine-card", second_text)
+
+                final = client.post("/chat", json={"message": messages[2]})
+                final_text = html.unescape(final.get_json()["messages"][-1]["text"])
+                with client.session_transaction() as flask_session:
+                    symptom_context = flask_session["symptom_context"]
+
+        self.assertEqual(
+            set(symptom_context["confirmed_symptoms"]),
+            {"flu-like illness", "sneezing", "nasal congestion", "runny nose"},
+        )
+        self.assertTrue(any("sneezing" in symptoms and "runny nose" in symptoms for symptoms, _ in retrievals))
+        self.assertIn("medicine-grid", final_text)
+        self.assertIn("medicine-card", final_text)
+        self.assertRegex(final_text, r'<img src="https://[^"]+"')
+        self.assertIn("Rigix", final_text)
+        self.assertNotIn("Ige) Test", final_text)
+        self.assertIn("informational catalogue matches", final_text.lower())
+        self.assertIn("parent or guardian", final_text.lower())
+
+    def test_followup_medicine_question_retrieves_using_all_reported_symptoms(self):
+        with app.test_client() as client:
+            client.post("/chat", json={"message": "I have sneezing and a runny nose."})
+            response = client.post("/chat", json={"message": "What medicine do I take?"})
+            text = html.unescape(response.get_json()["messages"][-1]["text"])
+            with client.session_transaction() as flask_session:
+                symptoms = flask_session["symptom_context"]["confirmed_symptoms"]
+
+        self.assertIn("sneezing", symptoms)
+        self.assertIn("runny nose", symptoms)
+        self.assertIn("medicine-grid", text)
+        self.assertIn("Rigix", text)
+
+    def test_usage_followup_after_product_cards_displays_recorded_usage(self):
+        with app.test_client() as client:
+            client.post("/chat", json={"message": "I have sneezing and a runny nose."})
+            with client.session_transaction() as flask_session:
+                displayed = list(flask_session["displayed_products"])
+            self.assertTrue(displayed)
+            product = displayed[0]
+            usage_record = MedicineRetriever(
+                os.path.join("data", "medicines.json")
+            ).get_product_usage(product)
+
+            response = client.post(
+                "/chat",
+                json={"message": "What is the recorded usage for this medicine?"},
+            )
+        text = html.unescape(response.get_json()["messages"][-1]["text"])
+        self.assertEqual(usage_record["status"], "available")
+        self.assertIn(usage_record["usage"], text)
+        self.assertNotIn("medicine-grid", text)
+
+    def test_medicine_request_with_no_matching_products_explains_no_match(self):
+        catalog = [self.catalog_record(symptoms="cough")]
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump(catalog, handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            with patch("app_flask.medicine_retriever", retriever):
+                with app.test_client() as client:
+                    client.post("/chat", json={"message": "I have a headache."})
+                    response = client.post(
+                        "/chat",
+                        json={"message": "What medicine do I take?"},
+                    )
+            text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
+            self.assertIn("couldn’t find a relevant medicine entry", text)
+            self.assertNotIn("you’ve been experiencing", text)
+            self.assertNotIn("medicine-grid", text)
+        finally:
+            os.unlink(path)
+
+    def test_ambiguous_medicine_name_requests_clarification(self):
+        records = [
+            self.catalog_record(url="/products/one", image="https://example.test/one.jpg"),
+            self.catalog_record(url="/products/two", image="https://example.test/two.jpg"),
+        ]
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump(records, handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            with patch("app_flask.medicine_retriever", retriever):
+                with app.test_client() as client:
+                    with client.session_transaction() as flask_session:
+                        flask_session["displayed_products"] = [
+                            {
+                                "name": item["name"],
+                                "type": item["@type"],
+                                "url": item["url"],
+                                "image": item["image"],
+                            }
+                            for item in records
+                        ]
+                    response = client.post(
+                        "/chat",
+                        json={
+                            "message": (
+                                "What is the recorded usage for Example 200 mg Tablets?"
+                            )
+                        },
+                    )
+            text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
+            self.assertIn("which one of the displayed products", text)
+        finally:
+            os.unlink(path)
+
+    def test_frontend_response_contains_renderable_product_cards(self):
+        with app.test_client() as client:
+            client.post("/chat", json={"message": "I have sneezing and a runny nose."})
+            response = client.post("/chat", json={"message": "What medicine do I take?"})
+            text = response.get_json()["messages"][-1]["text"]
+            page = client.get("/").get_data(as_text=True)
+
+        self.assertIn('class="medicine-grid"', text)
+        self.assertIn('class="medicine-card"', text)
+        self.assertIn("<img src=", text)
+        self.assertIn("text.innerHTML = html;", page)
+
+    def test_dataset_usage_is_displayed_verbatim_without_age_or_groq_gate(self):
+        catalog_path = os.path.join("data", "medicines.json")
+        with open(catalog_path, "r", encoding="utf-8") as handle:
+            catalog = json.load(handle)
+        brufen = next(
+            item for item in catalog
+            if item.get("name") == "Brufen 120Ml Suspension 100Mg/5Ml"
+        )
+        self.assertEqual(brufen["usage"], "200-400mg every 4-6 hours")
+        self.assertNotIn("dosage", brufen)
+        self.assertTrue(all("usage" in item and "dosage" not in item for item in catalog))
+
+        with patch("app_flask.generate_conversational_response") as groq:
+            with app.test_client() as client:
+                response = client.post(
+                    "/chat",
+                    json={"message": f"What is the dosage of {brufen['name']}?"},
+                )
+        final_text = html.unescape(response.get_json()["messages"][-1]["text"])
+        self.assertIn(brufen["usage"], final_text)
+        self.assertIn("not a personalized dosing recommendation", final_text)
+        self.assertIn("parent or guardian", final_text.lower())
+        self.assertNotIn(AGE_QUESTION, final_text)
+        groq.assert_not_called()
+
+    def test_recorded_physician_instruction_is_displayed_verbatim(self):
+        with open(os.path.join("data", "medicines.json"), "r", encoding="utf-8") as handle:
+            catalog = json.load(handle)
+        record = next(
+            item for item in catalog
+            if "physician" in str(item.get("usage") or "").casefold()
+        )
+        with app.test_client() as client:
+            response = client.post(
+                "/chat",
+                json={"message": f"What is the dosage of {record['name']}?"},
+            )
+        final_text = html.unescape(response.get_json()["messages"][-1]["text"])
+        self.assertIn(record["usage"], final_text)
+        self.assertIn("as directed by physician", final_text.lower())
+
+    def test_missing_catalogue_usage_is_reported_without_guessing(self):
+        record = self.catalog_record(usage="")
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump([record], handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            with patch("app_flask.medicine_retriever", retriever):
+                with patch("app_flask.generate_conversational_response") as groq:
+                    with app.test_client() as client:
+                        response = client.post(
+                            "/chat",
+                            json={"message": f"What is the dosage of {record['name']}?"},
+                        )
+            final_text = html.unescape(response.get_json()["messages"][-1]["text"])
+            self.assertIn("record has no usage instructions", final_text)
+            groq.assert_not_called()
+        finally:
+            os.unlink(path)
+
+    def test_dosage_followup_does_not_repeat_symptom_analysis_or_product_cards(self):
+        messages = [
+            "I have been experiencing diarrhea since last night after eating a burger. "
+            "I also felt nauseated shortly after eating it. What should I do?",
+            "Can you tell me how much quantity of the medicines should I take?",
+        ]
+        with app.test_client() as client:
+            first = client.post("/chat", json={"message": messages[0]})
+            first_text = first.get_json()["messages"][-1]["text"].lower()
+            second = client.post("/chat", json={"message": messages[1]})
+            second_text = html.unescape(second.get_json()["messages"][-1]["text"]).lower()
+
+        self.assertIn("does not establish the cause", first_text)
+        self.assertIn("which one of the displayed products", second_text)
+        self.assertNotIn("patient's age", second_text)
+        self.assertNotIn("medicine-grid", second_text)
+        self.assertNotIn("catalogue items only", second_text)
+        self.assertNotIn("you've been experiencing", second_text)
+        self.assertNotIn("vomiting", second_text)
+
+    def test_dosage_followup_resolves_selected_and_switched_catalogue_products(self):
+        with app.test_client() as client:
+            client.post(
+                "/chat",
+                json={
+                    "message": (
+                        "I have diarrhea since last night after eating a burger, "
+                        "and felt nauseated shortly after."
+                    )
+                },
+            )
+            client.post(
+                "/chat",
+                json={"message": "Can you tell me how much of these medicines I should take?"},
+            )
+            selected = client.post("/chat", json={"message": "the second one"})
+            selected_text = html.unescape(selected.get_json()["messages"][-1]["text"])
+            with client.session_transaction() as flask_session:
+                products = flask_session["displayed_products"]
+            self.assertGreaterEqual(len(products), 2)
+
+            first_name = products[0]["name"]
+            second_name = products[1]["name"]
+            self.assertIn(second_name, selected_text)
+            self.assertNotIn(first_name, selected_text)
+
+            first_answer = client.post(
+                "/chat",
+                json={"message": f"What is the dosage of {first_name}?"},
+            )
+            first_text = html.unescape(first_answer.get_json()["messages"][-1]["text"])
+            self.assertIn(first_name, first_text)
+            catalogue = MedicineRetriever(os.path.join("data", "medicines.json"))
+            first_record = catalogue.get_product_usage(products[0])
+            self.assertIn(first_record["usage"], first_text)
+            self.assertNotIn("medicine-grid", first_text)
+
+            repeated = client.post(
+                "/chat",
+                json={"message": f"How often should I use {first_name}?"},
+            )
+            repeated_text = html.unescape(repeated.get_json()["messages"][-1]["text"])
+            self.assertIn(first_name, repeated_text)
+            self.assertNotIn("medicine-grid", repeated_text)
+
+            switched = client.post(
+                "/chat",
+                json={"message": f"What is the dosage of {second_name}?"},
+            )
+            switched_text = html.unescape(switched.get_json()["messages"][-1]["text"])
+            self.assertIn(second_name, switched_text)
+            second_record = catalogue.get_product_usage(products[1])
+            self.assertIn(second_record["usage"], switched_text)
+            self.assertNotIn(first_name, switched_text)
+            self.assertNotIn("medicine-grid", switched_text)
+
+    def test_explicit_unlisted_medicine_is_not_mapped_to_the_only_displayed_product(self):
+        product = {
+            "name": "Imodium Capsules 2Mg (1 Strip = 10 Capsules)",
+            "type": "Capsules",
+            "url": "/p/imodium-capsules-10x6s",
+            "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/565/08220.webp",
+        }
+        with app.test_client() as client:
+            with client.session_transaction() as flask_session:
+                flask_session["displayed_products"] = [product]
+            response = client.post(
+                "/chat",
+                json={"message": "What is the dosage of UnlistedMedicine for me?"},
+            )
+
+        text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
+        self.assertIn("which one of the displayed products", text)
+        self.assertNotIn("imodium", text)
+
+    def test_symptom_keyword_matches_are_not_presented_as_medicine_recommendations(self):
+        with app.test_client() as client:
+            response = client.post(
+                "/chat",
+                json={"message": "I have diarrhea. What medicine should I take?"},
+            )
+        text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
+        self.assertIn("not personalized recommendations or prescriptions", text)
+        self.assertIn("pharmacist or clinician", text)
+        self.assertIn("parent or guardian", text)
+        self.assertNotIn("200-400mg", text)
+
+    def test_groq_cannot_invent_or_change_catalogue_usage(self):
+        record = self.catalog_record()
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump([record], handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            with patch("app_flask.medicine_retriever", retriever):
+                with patch("app_flask.groq_is_enabled", return_value=True):
+                    with patch(
+                        "app_flask.generate_conversational_response",
+                        return_value="Take 500 mg every 8 hours.",
+                    ) as groq:
+                        with app.test_client() as client:
+                            response = client.post(
+                                "/chat",
+                                json={"message": f"What is the dosage of {record['name']}?"},
+                            )
+            final_text = html.unescape(response.get_json()["messages"][-1]["text"])
+            self.assertIn(record["usage"], final_text)
+            self.assertNotIn("500 mg every 8 hours", final_text)
+            groq.assert_not_called()
+        finally:
+            os.unlink(path)
+
+    def test_dosage_questions_do_not_bypass_current_or_prior_emergency_signals(self):
+        with app.test_client() as client:
+            client.post("/chat", json={"message": "I have chest pain."})
+            followup = client.post(
+                "/chat",
+                json={"message": "How much medicine should I take?"},
+            )
+        followup_text = html.unescape(followup.get_json()["messages"][-1]["text"]).lower()
+        self.assertIn("emergency care now", followup_text)
+        self.assertNotIn("patient's age", followup_text)
+
+        with app.test_client() as client:
+            client.post("/chat", json={"message": "I have chest pain."})
+            followup = client.post(
+                "/chat",
+                json={
+                    "message": (
+                        "I need to correct that: I do not have chest pain. "
+                        "How much medicine should I take?"
+                    )
+                },
+            )
+        followup_text = html.unescape(followup.get_json()["messages"][-1]["text"])
+        self.assertIn("which one of the displayed products", followup_text.lower())
+        self.assertNotIn(AGE_QUESTION, followup_text)
+        with client.session_transaction() as flask_session:
+            self.assertEqual(flask_session["symptom_context"]["symptom_status"]["chest pain"], "negated")
+
+    def test_negated_overdose_is_not_escalated(self):
+        self.assertTrue(is_possible_overdose("I accidentally took extra tablets."))
+        self.assertTrue(is_possible_overdose("I took an extra tablet."))
+        self.assertFalse(is_possible_overdose("I did not take too much medicine."))
+
+    def test_catalogue_usage_needs_no_added_verification_metadata(self):
+        record = self.catalog_record()
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump([record], handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            product = {
+                "name": record["name"],
+                "type": record["@type"],
+                "url": record["url"],
+                "image": record["image"],
+            }
+            result = retriever.get_product_usage(product)
+            self.assertEqual(result["status"], "available")
+            self.assertEqual(result["usage"], record["usage"])
+
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump([record, dict(record, usage="A conflicting usage entry")], handle)
+            ambiguous = MedicineRetriever(path).get_product_usage(product)
+            self.assertEqual(ambiguous["status"], "ambiguous_product")
+        finally:
+            os.unlink(path)
+
+    def test_usage_lookup_keeps_strength_and_formulations_separate(self):
+        tablet_200 = self.catalog_record()
+        tablet_400 = self.catalog_record(
+            name="Example 400 mg Tablets",
+            url="/products/example-400-tablets",
+            image="https://example.test/example-400-tablets.jpg",
+            usage="Take one tablet by mouth once daily",
+        )
+        suspension = self.catalog_record(
+            name="Example 100 mg/5 ml Suspension",
+            **{
+                "@type": "Suspension",
+                "url": "/products/example-suspension",
+                "image": "https://example.test/example-suspension.jpg",
+                "usage": "Take 5 ml by mouth twice daily",
+            },
+        )
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump([tablet_200, tablet_400, suspension], handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            for record in (tablet_200, tablet_400, suspension):
+                identity = {
+                    "name": record["name"],
+                    "type": record["@type"],
+                    "url": record["url"],
+                    "image": record["image"],
+                }
+                result = retriever.get_product_usage(identity)
+                self.assertEqual(result["status"], "available")
+                self.assertEqual(result["usage"], record["usage"])
+        finally:
+            os.unlink(path)
+
+    def test_catalogue_usage_keeps_general_and_physician_instructions_verbatim(self):
+        base = self.catalog_record()
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump([
+                dict(base, name="General Product", usage="Administered by healthcare professional"),
+                dict(base, name="No Usage Product", usage=""),
+                dict(base, name="Physician Product", usage="Use as directed by physician"),
+            ], handle)
+            path = handle.name
+        try:
+            retriever = MedicineRetriever(path)
+            base_identity = {"type": "Tablet", "url": base["url"], "image": base["image"]}
+            general = retriever.get_product_usage(dict(base_identity, name="General Product"))
+            self.assertEqual(general["usage"], "Administered by healthcare professional")
+
+            missing = retriever.get_product_usage(dict(base_identity, name="No Usage Product"))
+            self.assertEqual(missing["status"], "missing_usage")
+
+            physician = retriever.get_product_usage(dict(base_identity, name="Physician Product"))
+            self.assertEqual(physician["usage"], "Use as directed by physician")
+        finally:
+            os.unlink(path)
+
+    def test_catalogue_cards_are_not_repeated_for_the_same_session(self):
+        with app.test_client() as client:
+            first = client.post("/chat", json={"message": "I have fever and diarrhea"})
+            first_text = first.get_json()["messages"][-1]["text"]
+            second = client.post("/chat", json={"message": "I also have diarrhea"})
+            second_text = second.get_json()["messages"][-1]["text"]
+        first_card_count = first_text.count("medicine-grid")
+        self.assertGreater(first_card_count, 0)
+        self.assertEqual(second_text.count("medicine-grid"), 0)
+
+    def test_get_and_post_chat_routes_share_dosage_intake(self):
+        with app.test_client() as client:
+            response = client.get(
+                "/?reset=1&query=How%20much%20medicine%20should%20I%20take%3F"
+            )
+        self.assertEqual(response.status_code, 200)
+        expected = b"Which one of the displayed products do you mean?"
+        self.assertIn(expected, response.data)
 
 
 if __name__ == "__main__":
-    success = test_components()
-    sys.exit(0 if success else 1)
+    unittest.main(verbosity=2)

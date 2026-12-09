@@ -7,7 +7,7 @@ This guide will help you get started with the Medical AI Chatbot application.
 
 ### Step 1: Prerequisites
 Ensure you have the following installed:
-- Python 3.8 or higher
+- Python 3.10 or higher
 - pip (Python package installer)
 
 ### Step 2: Clone the Repository
@@ -45,7 +45,7 @@ Run the test script to ensure everything is working:
 python test_chatbot.py
 ```
 
-You should see "ALL TESTS PASSED! ✓" if the installation was successful.
+The test runner reports the number of tests run and whether they passed.
 
 ## Running the Application
 
@@ -56,6 +56,26 @@ python app_flask.py
 
 Then open your browser at `http://127.0.0.1:5000`.
 
+## Groq Configuration
+
+Optional Groq integration:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Set:
+
+```text
+GROQ_LLM_ENABLED=1
+GROQ_API_KEY=your_key
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_TIMEOUT_SECONDS=15
+```
+
+Do not commit `.env`. Never place the API key in templates or JavaScript.
+
 ### Using the Chatbot
 
 1. **Enter Symptoms**: Use the bottom chat bar to describe symptoms in natural language
@@ -65,7 +85,7 @@ Then open your browser at `http://127.0.0.1:5000`.
 2. **Continue the conversation**: Send follow-up messages (e.g., "and cough") and the app will keep chat history.
 
 3. **Review Results**: The chatbot replies in a short patient-facing format:
-   - One best-matching medicine per detected symptom group (with image/dosage/link when available)
+   - Catalogue matches for confirmed symptoms (with image and product link when available)
    - 1–2 follow-up questions
    - A brief safety note
 
@@ -99,7 +119,7 @@ The UI intentionally avoids showing internal scoring details and only shows a pa
 
 ## Important Disclaimers
 
-⚠️ **This chatbot is for educational purposes only**
+**This chatbot is for educational purposes only**
 
 - Do NOT use this as a substitute for professional medical advice
 - Always consult a qualified healthcare provider for diagnosis and treatment
@@ -140,7 +160,7 @@ pip install -r requirements.txt --upgrade
 
 ### Adding / Updating Knowledge
 Edit `data/medicines.json` to add or update catalog entries. Each item can include fields like:
-- `name`, `@type`, `disease`, `symptoms`, `dosage`, `image`, `url`
+- `name`, `@type`, `disease`, `symptoms`, `usage`, `image`, `url`
 
 The app’s recommendations come from these entries.
 
@@ -160,12 +180,14 @@ medical_AIchatbot/
 │   ├── logo.png                # App logo (served at /static/logo.png)
 │   └── img/                    # Additional images
 ├── data/
-│   ├── medicines.json        # Disease and medicine database
-│   └── scenarios.txt          # Communication style only
+│   ├── medicines.json        # Product catalogue and recorded usage
+│   └── scenarios.txt          # Legacy examples; not used by active chat flow
 ├── models/
-│   └── disease_predictor.py  # Scenario follow-up retrieval (style-only)
+│   ├── disease_model.pkl      # Legacy artifact; not loaded by active application
+│   ├── vectorizer.pkl         # Legacy artifact; not loaded by active application
+│   └── disease_predictor.py  # Scenario helper; not a trained classifier
 └── utils/
-    ├── preprocessing.py      # NLP utilities
+    ├── preprocessing.py      # NLP utilities; not used by active symptom analysis
 templates/
 ├── base.html                  # Layout + bottom chat bar
 └── index.html                 # Chat board
@@ -188,10 +210,24 @@ For issues or questions:
 
 After successfully running the chatbot:
 1. Try different symptom combinations
-2. Review the recommendation output (image/dosage/link)
+2. Review the recommendation output (image/recorded usage/link)
 3. Review the code to understand how it works
 4. Consider contributing improvements
 
 ---
 
-**Remember**: This is an educational tool. Always seek professional medical advice for health concerns.
+This is an educational tool. Always seek professional medical advice for health concerns.
+
+## Groq LLM configuration
+
+Groq response generation is enabled when `GROQ_API_KEY` is configured and `GROQ_LLM_ENABLED` is not set to `0`. Greetings and medicine questions are handled locally. Other messages that reach the normal symptom-response path may be sent with recent user messages and structured context; there is no separate health-topic gate. User text may contain sensitive health information. Set `GROQ_LLM_ENABLED=0` to disable the integration.
+
+## Further documentation
+
+- [Architecture](./ARCHITECTURE.md)
+- [Execution flow](./EXECUTION_FLOW.md)
+- [PDC implementation status](./PDC_IMPLEMENTATION.md)
+- [Performance analysis](./PERFORMANCE_ANALYSIS.md)
+- [Benchmarking](./BENCHMARKING.md)
+- [Testing](./TESTING.md)
+- [Improvement roadmap](./IMPROVEMENT_ROADMAP.md)

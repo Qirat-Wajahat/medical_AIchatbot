@@ -1,27 +1,27 @@
-# 🏥 Medical AI Chatbot
+# Medical AI Chatbot
 
 A Flask-based medical chatbot with a chat-style web UI. It carries symptom details across turns and can display relevant, image-backed catalogue entries from `data/medicines.json`. Catalogue matches are not diagnoses or prescriptions.
 
-## ⚠️ Medical Disclaimer
+## Medical Disclaimer
 
 **IMPORTANT: This chatbot is for educational and informational purposes only.**
 
 - This tool does NOT replace professional medical advice, diagnosis, or treatment.
 - Always consult a qualified healthcare provider for medical concerns.
 - In case of emergency, call your local emergency number immediately.
-- The predictions are based on limited data and may not be accurate.
+- Catalogue matches are not diagnoses or treatment recommendations.
 - Do not self-medicate based on this information.
 
-## 🌟 Features
+## Features
 
 - **Chat UI (Flask + Templates)**: Bootstrap-based interface with a fixed bottom input bar
 - **Multi-turn context**: Carries reported symptoms and follow-up answers across turns (stored in the Flask session)
 - **Catalogue lookup**: Shows image-backed product matches once per conversation; matches are not diagnoses or prescriptions
 - **Recorded medicine usage**: Displays the exact usage text from the selected `medicines.json` product record. It does not calculate or personalize doses; follow the package directions and professional instructions.
-- **Follow-up questions (style-only)**: Uses `data/scenarios.txt` only to ask intake-style questions
+- **Follow-up questions**: Selects intake questions with deterministic rules based on known symptoms and prior questions
 - **Safety guardrails**: Avoids recommending antibiotics by default; includes prominent disclaimers
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 medical_AIchatbot/
@@ -36,27 +36,31 @@ medical_AIchatbot/
 │   └── index.html
 ├── data/
 │   ├── medicines.json              # Single product catalogue and recorded usage details
-│   └── scenarios.txt               # Communication style only (follow-up questions)
+│   └── scenarios.txt               # Legacy examples; not used by active chat flow
 ├── services/
-│   ├── medicine_context.py         # Medicine intent and explicit patient context
+│   ├── groq_responder.py           # Optional Groq response generation
+│   ├── medicine_context.py         # Medicine intent and context helpers
 │   ├── medicine_retriever.py       # Symptom-to-catalogue matching
-│   └── symptom_analyzer.py         # Negation-aware symptoms and deterministic safety checks
+│   ├── response_formatter.py       # Product card HTML
+│   └── symptom_analyzer.py         # Symptom status and safety signals
 ├── models/
 │   ├── __init__.py
-│   └── disease_predictor.py        # Scenario follow-up retrieval (style-only)
+│   ├── disease_model.pkl           # Legacy artifact; not loaded by the active app
+│   ├── vectorizer.pkl              # Legacy artifact; not loaded by the active app
+│   └── disease_predictor.py        # Scenario helper; not a trained classifier
 └── utils/
    ├── __init__.py
-   └── preprocessing.py            # NLP preprocessing utilities
+   └── preprocessing.py            # NLP utilities; not used by active symptom analysis
 
 Other:
 - wsgi.py                           # WSGI entrypoint for production hosts
 ```
 
-## 🚀 Installation
+## Installation
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.10 or higher (the source uses modern union type syntax)
 - pip package manager
 
 ### Setup Instructions
@@ -85,7 +89,7 @@ Other:
    If your environment cannot download NLTK data, you can skip downloads by setting:
    - `DISABLE_NLTK_DOWNLOADS=1`
 
-## 💻 Usage
+## Usage
 
 ### Running the Application
 
@@ -122,13 +126,12 @@ python test_chatbot.py
 - "severe headache with sensitivity to light and nausea"
 - "diarrhea, vomiting, and stomach cramps"
 
-## 🧠 How It Works
+## How It Works
 
-### 1. NLP Preprocessing
-- Cleans and normalizes user input
-- Tokenizes text into words
-- Removes stopwords while preserving medical terms
-- Lemmatizes tokens to base forms
+### 1. Symptom extraction
+- The active chat path uses explicit symptom aliases and deterministic text patterns in `services/symptom_analyzer.py`.
+- It tracks confirmed, negated, and suspected symptoms, duration, symptom order, food context, and safety signals.
+- `utils/preprocessing.py` provides an NLTK-based preprocessor, but the active route does not call it.
 
 ### 2. Symptom context and safety
 - Deterministic symptom extraction records confirmed, denied, and uncertain symptoms, along with timing and reported food context.
@@ -148,14 +151,16 @@ python test_chatbot.py
 - If a product has no usage entry or the product cannot be identified unambiguously, Anna says so rather than guessing. Emergency and possible-overdose checks remain deterministic.
 
 ### 5. Follow-up questions
-- Selects a small number of questions based on the confirmed, denied, and still-unknown symptom details.
+- Selects questions using deterministic rules based on symptom clusters and known/unknown symptom statuses.
 - Skips questions for symptoms already confirmed or denied and tracks questions already asked in the session.
+- `data/scenarios.txt` is parsed by a legacy helper but is not used by the active chat route.
 
 ### 6. Groq conversational layer
 - Groq is optional and enabled by `GROQ_LLM_ENABLED=1` plus `GROQ_API_KEY`.
-- Groq receives recent conversation turns and application-verified symptom status, sequence, timing, and relevant unanswered questions.
+- The normal symptom-response path can send recent user messages and application-verified symptom context to Groq. There is no separate health-topic keyword gate in the current route.
 - When available, Groq writes the conversational reply rather than adding an acknowledgement above a fixed response template.
 - Deterministic emergency instructions and catalogue cards remain application-controlled.
+- User messages may contain sensitive health information; enabling Groq sends eligible request content to an external provider.
 
 Copy `.env.example` to `.env`, set the key, and choose the model:
 
@@ -167,18 +172,18 @@ Copy-Item .env.example .env
 ### Data limitation
 `medicines.json` contains product metadata, not a clinically validated disease-training dataset or approved disease-to-medicine mapping. The application therefore does not claim a prediction or prescribe treatment. Catalog cards are clearly labeled as unverified catalog matches requiring qualified professional review.
 
-## 📊 What Conditions Are Supported?
+## What Conditions Are Supported?
 
 Catalogue matches come from entries in `data/medicines.json`. Products are matched against their catalogue symptom metadata; this is not condition inference or a medicine recommendation.
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 - **Backend**: Flask
 - **Frontend**: Jinja templates + Bootstrap
 - **NLP**: NLTK (with a lightweight fallback tokenizer if NLTK data isn’t available)
 - **Production server**: Gunicorn (Linux/macOS)
 
-## 📦 Dependencies
+## Dependencies
 
 Dependencies are managed in `requirements.txt`:
 
@@ -188,7 +193,7 @@ nltk>=3.8
 gunicorn>=21.2
 ```
 
-## 🧯 Troubleshooting
+## Troubleshooting
 
 ### `ModuleNotFoundError: No module named 'flask'`
 This usually means you’re running the app with a different Python than the one where you installed packages.
@@ -216,7 +221,7 @@ If your environment cannot download NLTK data, set `DISABLE_NLTK_DOWNLOADS=1` an
 `gunicorn` is primarily for Linux/macOS production servers. On Windows, run the app with:
 - `python app_flask.py`
 
-## 🔮 Future Enhancements
+## Future Enhancements
 
 - [ ] Expand disease database with more conditions
 - [ ] Add multi-language support
@@ -227,7 +232,7 @@ If your environment cannot download NLTK data, set `DISABLE_NLTK_DOWNLOADS=1` an
 - [ ] Implement chatbot conversation interface
 - [ ] Add visualization of disease probability distributions
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
@@ -237,15 +242,15 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
-## 📝 License
+## License
 
 This project is for educational purposes only. Please ensure proper medical consultation before making any health-related decisions.
 
-## 👤 Author
+## Author
 
 Qirat Wajahat
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Medicine usage information collected from pharmaceutical companies and doctors and reviewed by a doctor, as reported by the project owner
 - Built with open-source tools and libraries
@@ -253,8 +258,18 @@ Qirat Wajahat
 
 ---
 
-**Remember: This is an educational tool. Always consult qualified healthcare professionals for medical advice, diagnosis, and treatment.**
+This is an educational tool. Always consult qualified healthcare professionals for medical advice, diagnosis, and treatment.
 
 ## Groq LLM configuration
 
-Groq response generation is enabled by default when `GROQ_API_KEY` is configured. Greetings are handled locally; other messages can be sent with recent conversation context when Groq is enabled. Set `GROQ_LLM_ENABLED=0` in `.env` to disable the integration. If the key is missing or Groq is unavailable, the app uses a concise local response while keeping the same deterministic safety checks and catalogue handling.
+Groq response generation is enabled when `GROQ_API_KEY` is configured and `GROQ_LLM_ENABLED` is not set to `0`. Greetings and medicine questions are handled locally; other messages that enter the symptom-response path may be sent with recent user messages and structured context. Set `GROQ_LLM_ENABLED=0` in `.env` to disable the integration. If the key is missing or Groq is unavailable, the app uses a local response while keeping deterministic safety checks and catalogue handling.
+
+## Project documentation
+
+- [Architecture](./ARCHITECTURE.md)
+- [Execution flow](./EXECUTION_FLOW.md)
+- [PDC implementation status](./PDC_IMPLEMENTATION.md)
+- [Performance analysis](./PERFORMANCE_ANALYSIS.md)
+- [Benchmarking guide](./BENCHMARKING.md)
+- [Testing guide](./TESTING.md)
+- [Improvement roadmap](./IMPROVEMENT_ROADMAP.md)

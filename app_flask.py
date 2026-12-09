@@ -1,11 +1,25 @@
 from flask import Flask, render_template, request, session, jsonify
+from dotenv import load_dotenv
+from markupsafe import Markup
 import json
 import os
 import re
 from models.disease_predictor import DiseasePredictionModel
 from utils.preprocessing import TextPreprocessor
+from services.groq_responder import generate_conversational_response, is_enabled as groq_is_enabled
+from services.symptom_analyzer import (
+    analyze_conversation as analyze_structured_conversation,
+    analyze_symptoms as analyze_structured_symptoms,
+)
+from services.medicine_retriever import MedicineRetriever
+from services.response_formatter import format_product_cards
+from services.medicine_context import (
+    classify_medicine_intent,
+    is_possible_overdose,
+)
 
-_BASE_DIR = os.path.dirname(__file__)
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(_BASE_DIR, '.env'))
 _DATA_DIR = os.path.join(_BASE_DIR, 'data')
 _MEDICINES_PATH = os.path.join(_DATA_DIR, 'medicines.json')
 _SCENARIOS_PATH = os.path.join(_DATA_DIR, 'scenarios.txt')
@@ -32,12 +46,23 @@ predictor = DiseasePredictionModel(
 )
 
 preprocessor = TextPreprocessor()
+medicine_retriever = MedicineRetriever(_MEDICINES_PATH)
 
-# medicines.json product catalog cache (contains disease/symptoms/dosage per item)
+# medicines.json product catalog cache (contains disease/symptoms/usage per item)
 _MEDICINE_CATALOG = None
 
 # Cache of symptom words (derived from known symptom phrases)
 _SYMPTOM_WORDS = None
+_CATALOG_BRAND_TOKENS = {
+    match.group(0).lower()
+    for item in medicine_retriever.catalog
+    for match in [re.search(r"[a-z]+", str(item.get("name") or ""), re.IGNORECASE)]
+    if match and len(match.group(0)) >= 5
+    and match.group(0).lower() not in {
+        "vitamin", "children", "childrens", "natural", "organic", "herbal",
+        "pain", "cold", "flu", "fever", "syrup", "tablets", "tablet",
+    }
+}
 
 
 def _html_escape(text: str) -> str:
@@ -53,11 +78,9 @@ def _html_escape(text: str) -> str:
 
 def _format_welcome() -> str:
     return (
-        f"<div><strong>Welcome</strong></div>"
-        f"<div style=\"margin-top:0.35rem;\">Hello! I’m <strong>{_BOT_NAME}</strong>, your medical assistant. I can help you understand symptoms and suggest medicines from our dataset (educational only).</div>"
-        f"<div style=\"margin-top:0.65rem;\"><strong>Name</strong></div>"
-        f"<div style=\"margin-top:0.35rem;\">May I know your name?</div>"
-        f"<div style=\"margin-top:0.65rem; color: rgba(255,255,255,0.78);\"><strong>Safety:</strong> If symptoms are severe or worsening, seek urgent medical care.</div>"
+        f"<div>Hello! I’m <strong>{_BOT_NAME}</strong>, your medical information assistant.</div>"
+        "<div style=\"margin-top:0.35rem;\">Tell me what’s bothering you and when it started. "
+        "If symptoms are severe, seek urgent medical care.</div>"
     )
 
 
@@ -89,24 +112,31 @@ def _extract_name(text: str) -> str | None:
 
 
 def _ensure_welcome_in_history():
-    """Ensure the very first bot message is the welcome + name prompt."""
+    """Ensure the welcome message exists and start in symptom-intake mode."""
     history = _get_chat_history()
     if not history:
-        session['stage'] = 'awaiting_name'
+        session['stage'] = 'awaiting_symptoms'
         session.pop('user_name', None)
         session['symptom_history'] = []
+        session['asked_followups'] = []
+        session['symptom_context'] = {}
+        session.pop('patient_context', None)
+        session.pop('displayed_products', None)
+        session.pop('pending_medicine_intent', None)
         _append_message('bot', _format_welcome())
         return
 
     # If history exists but stage is missing (older sessions), default safely.
     if 'stage' not in session:
-        session['stage'] = 'awaiting_name' if not session.get('user_name') else 'awaiting_symptoms'
+        session['stage'] = 'awaiting_symptoms'
     if 'symptom_history' not in session:
         session['symptom_history'] = []
+    if 'asked_followups' not in session:
+        session['asked_followups'] = []
 
 
 def _load_medicine_catalog(path: str = _MEDICINES_PATH):
-    """Load product catalog containing disease/symptoms/dosage fields."""
+    """Load product catalog containing disease/symptoms/usage fields."""
     global _MEDICINE_CATALOG
     if _MEDICINE_CATALOG is not None:
         return _MEDICINE_CATALOG
@@ -132,7 +162,7 @@ def _load_medicine_catalog(path: str = _MEDICINES_PATH):
             med_type = (it.get('@type') or '').strip()
             disease = (it.get('disease') or '').strip()
             symptoms = (it.get('symptoms') or '').strip()
-            dosage = (it.get('dosage') or '').strip()
+            usage = (it.get('usage') or '').strip()
             image = (it.get('image') or '').strip()
             url = (it.get('url') or '').strip()
 
@@ -145,7 +175,7 @@ def _load_medicine_catalog(path: str = _MEDICINES_PATH):
                 'name': name,
                 'disease': disease,
                 'symptoms': symptoms,
-                'dosage': dosage,
+                'usage': usage,
                 'image': image,
                 'url': url,
                 'symptom_tokens': symptom_tokens,
@@ -453,7 +483,7 @@ def _recommend_one_medicine_per_cluster(user_text: str, max_clusters: int = 3):
                 elif not (user_tokens & skin_tokens):
                     form_bonus -= 0.5
 
-            dosage_bonus, dosage_label = _dosage_simplicity(it.get('dosage') or '')
+            dosage_bonus, dosage_label = _dosage_simplicity(it.get('usage') or '')
 
             category_bonus, category_why = _category_boost(user_tokens, it)
 
@@ -610,6 +640,17 @@ def _get_symptom_words():
     return _SYMPTOM_WORDS
 
 
+def _is_flu_with_fatigue(text: str) -> bool:
+    """Recognize a flu-like illness reported with fatigue or unusual weakness."""
+    tokens = _normalize_tokens(text)
+    flu_terms = {'flu', 'influenza'}
+    fatigue_terms = {
+        'fatigue', 'tired', 'tiredness', 'weak', 'weakness', 'laziness',
+        'lethargy', 'exhaustion',
+    }
+    return bool(tokens & flu_terms) and bool(tokens & fatigue_terms)
+
+
 def _is_greeting(text: str) -> bool:
     t = (text or '').strip().lower()
     if not t:
@@ -632,123 +673,643 @@ def _append_message(role: str, text: str):
     return history
 
 
-def analyze_symptoms(text, user_name: str | None = None):
-    name_prefix = (f"{_html_escape(user_name)}, " if user_name else "")
-
-    tokens = preprocessor.preprocess(text)
-    symptom_words = _get_symptom_words()
-
-    # Use lightweight normalized tokens for matching against medicines.json strings.
-    norm_tokens = DiseasePredictionModel.normalize_text(text).split()
-    relevant_tokens = [t for t in norm_tokens if t in symptom_words]
-    unique_relevant_count = len(set(relevant_tokens))
-
-    # Some symptoms are specific enough to allow suggestions even if only one is present.
-    high_signal_single_symptoms = {
-        'diarrhea', 'diarrhoea', 'vomit', 'vomiting', 'nausea',
-        'burning', 'urination', 'uti',
-        'rash', 'itch', 'itching'
+def _store_symptom_context(structured):
+    session['symptom_context'] = {
+        "confirmed_symptoms": structured.confirmed,
+        "negated_symptoms": structured.negated,
+        "suspected_symptoms": structured.suspected,
+        "symptom_status": structured.symptom_status,
+        "symptom_sequence": structured.symptom_sequence,
+        "reported_food_context": structured.reported_food_context,
+        "duration": structured.duration,
+        "emergency_signals": structured.emergency_signals,
+        "suspected_emergency_signals": structured.suspected_emergency_signals,
     }
-    has_high_signal = bool(set(relevant_tokens) & high_signal_single_symptoms)
 
-    recommendations = _recommend_one_medicine_per_cluster(text, max_clusters=3)
 
-    # If the user only provided 0–1 symptom keywords, avoid guessing (common cause of wrong meds).
-    # Exception: allow high-signal single symptoms (e.g., diarrhea, vomiting, UTI-like burning).
-    if unique_relevant_count < 2 and not has_high_signal:
-        otc = None
-        token_set = set(tokens)
-        if {'fever', 'temperature', 'headache', 'pain', 'aches', 'ache'}.intersection(token_set):
-            otc = 'acetaminophen (paracetamol)'
+def _add_groq_response(analysis: dict, conversation: list[dict]) -> dict:
+    """Use Groq for the conversational reply while retaining app safety output."""
+    if not groq_is_enabled():
+        return analysis
+    structured = analysis.get("analysis")
+    if structured is None:
+        return analysis
+    context = {
+        "confirmed_symptoms": structured.confirmed,
+        "negated_symptoms": structured.negated,
+        "suspected_symptoms": structured.suspected,
+        "symptom_status": structured.symptom_status,
+        "symptom_sequence": structured.symptom_sequence,
+        "reported_food_context": structured.reported_food_context,
+        "duration": structured.duration,
+        "emergency_signals": structured.emergency_signals,
+        "suspected_emergency_signals": structured.suspected_emergency_signals,
+        "follow_up_questions": analysis.get("follow_up_questions", []),
+    }
+    response = generate_conversational_response(conversation, context)
+    if response and not _is_safe_groq_response(response, structured):
+        response = ""
+    if response:
+        analysis = dict(analysis)
+        safety_instruction = analysis.get("safety_instruction") or ""
+        response_html = f"<div>{_html_escape(response)}</div>"
+        if safety_instruction:
+            response_html += f"<div style=\"margin-top:.5rem;\">{_html_escape(safety_instruction)}</div>"
+        analysis["bot_message"] = response_html + (analysis.get("catalog_html") or "")
+    return analysis
 
-        bot_message = (
-            f"<div><strong>Symptoms</strong></div>"
-            f"<div style=\"margin-top:0.35rem;\">{name_prefix}I’m sorry you’re feeling unwell. I don’t have enough detail to name a likely condition yet.</div><br>"
-            + (f"<strong>Common OTC option:</strong> {otc} (follow the label directions)<br><br>" if otc else "")
-            + "<strong>Quick questions:</strong><br>"
-            + "1) How long have you had these symptoms?<br>"
-            + "2) What are the top 3 symptoms (for example: cough/sore throat, vomiting/diarrhea, burning urination, headache)?<br>"
-            + "3) Any emergency warning signs (chest pain, trouble breathing, confusion, blood in vomit/stool/urine)?<br><br>"
-            + "<strong>Safety note:</strong> Seek medical care urgently if symptoms are severe or worsening."
-            + _render_style_followups(text, limit=3)
+
+def _is_safe_groq_response(response: str, structured) -> bool:
+    lowered = response.lower()
+    prohibited_content = re.compile(
+        r"\b(?:diagnos(?:is|e|ed)|treat(?:ment|ing)?|prescri(?:be|bed|ption)|"
+        r"dosage|medicine|medication|drug)\b"
+        r"|\b\d+(?:\.\d+)?\s*(?:mg|mcg|μg|g|ml|millilit(?:er|re)s?)\b"
+        r"|\b(?:you (?:may|might|could|likely|probably) have|"
+        r"this (?:may|might|could|probably) be|most likely|sounds like)\b"
+        r"|\b(?:food poisoning|gastroenteritis|stomach bug)\b"
+        r"|\b(?:take|use|start|stop|try|increase|reduce)\s+[\w-]+\b",
+        re.IGNORECASE,
+    )
+    if prohibited_content.search(lowered):
+        return False
+    if structured.reported_food_context and re.search(
+        r"\b(?:cause|caused|causes|trigger|triggered|responsible|"
+        r"food poisoning|gastroenteritis)\b",
+        lowered,
+    ):
+        return False
+
+    if set(re.findall(r"[a-z]+", lowered)) & _CATALOG_BRAND_TOKENS:
+        return False
+
+    if structured.emergency_signals or structured.suspected_emergency_signals:
+        if re.search(
+            r"\b(?:not|no|doesn't|does not|isn't|is not)\b.{0,35}"
+            r"\b(?:urgent|emergency|serious|dangerous)\b"
+            r"|\b(?:don't worry|can wait|no need to (?:call|seek|go)|wait and see)\b",
+            lowered,
+        ):
+            return False
+    return True
+
+
+def _follow_up_questions(structured, asked_topics=None):
+    asked = set(asked_topics or [])
+    known = structured.symptom_status
+    candidates = []
+
+    if structured.emergency_signals:
+        return []
+    if structured.suspected_emergency_signals:
+        signal = structured.suspected_emergency_signals[0]
+        candidates.append((
+            f"clarify_{signal}",
+            f"Are you experiencing {signal} right now?",
+            None,
+        ))
+    elif not structured.confirmed:
+        if structured.suspected:
+            symptom = structured.suspected[0]
+            candidates.append((
+                f"clarify_{symptom}",
+                f"Are you experiencing {symptom} now, or is it only a possibility?",
+                None,
+            ))
+        elif structured.negated:
+            candidates.append((
+                "other_symptom",
+                "Is there another symptom bothering you?",
+                None,
+            ))
+        else:
+            candidates.append((
+                "identify_symptom",
+                "What symptom is bothering you most?",
+                None,
+            ))
+    elif "gastrointestinal" in structured.clusters:
+        candidates.extend([
+            ("vomiting", "Have you also been vomiting?", "vomiting"),
+            ("abdominal_pain", "Are you having significant abdominal pain?", "abdominal pain"),
+            ("blood_in_stool", "Have you noticed blood in your stool?", "blood in stool"),
+            ("fever", "Have you had a fever?", "fever"),
+        ])
+    elif "respiratory" in structured.clusters and set(structured.confirmed) & {
+        "cough", "sore throat", "runny nose"
+    }:
+        candidates.extend([
+            ("breathing", "Are you having any trouble breathing?", "trouble breathing"),
+            ("fever", "Have you had a fever?", "fever"),
+        ])
+    elif "skin" in structured.clusters:
+        candidates.extend([
+            ("swelling", "Is there any swelling or difficulty breathing?", None),
+            ("duration", "When did the rash or itching begin?", None),
+        ])
+    elif "urinary" in structured.clusters:
+        candidates.extend([
+            ("fever", "Have you had a fever?", "fever"),
+            ("back_pain", "Do you have pain in your back or side?", None),
+        ])
+
+    if structured.confirmed and not structured.duration:
+        candidates.append(("duration", "When did this start?", None))
+    elif structured.confirmed:
+        candidates.append(("course", "Is it getting better or worse?", None))
+
+    selected = []
+    selected_topics = set()
+    for topic, question, symptom in candidates:
+        if topic in asked or topic in selected_topics:
+            continue
+        if symptom and symptom in known:
+            continue
+        selected.append({"topic": topic, "question": question})
+        selected_topics.add(topic)
+        if len(selected) == 2:
+            break
+    return selected
+
+
+def _natural_list(items):
+    if len(items) < 2:
+        return ", ".join(items)
+    if len(items) == 2:
+        return " and ".join(items)
+    return ", ".join(items[:-1]) + ", and " + items[-1]
+
+
+def _fallback_conversation(structured, follow_ups, user_name=None):
+    if structured.emergency_signals:
+        signals = _natural_list(structured.emergency_signals)
+        response = f"You mentioned {signals}, and this needs urgent attention."
+    elif structured.suspected_emergency_signals:
+        response = (
+            f"You mentioned possible {structured.suspected_emergency_signals[0]}. "
+            "I want to make sure I understood you correctly."
         )
-        return {'bot_message': bot_message, 'had_recommendations': False}
-
-    # Use medicines.json as the medical knowledge base.
-    # Patient-facing response only (no confidence/stats)
-    if not recommendations:
-        bot_message = (
-            f"<div><strong>Symptoms</strong></div>"
-            f"<div style=\"margin-top:0.35rem;\">{name_prefix}I’m sorry you’re feeling unwell. I can’t name a likely condition from that alone.</div><br>"
-            "<strong>Quick questions:</strong><br>"
-            "1) How long have you had these symptoms?<br>"
-            "2) What other symptoms do you have (cough/sore throat, vomiting/diarrhea, shortness of breath)?<br><br>"
-            "<strong>Safety note:</strong> Seek medical care urgently if symptoms are severe or worsening."
-            + _render_style_followups(text, limit=3)
-        )
-        return {'bot_message': bot_message, 'had_recommendations': False}
-
-    # Render concise: one medicine per detected disease.
-    rec_lines = []
-    for rec in recommendations:
-        disease = rec.get('cluster_label') or 'Possible condition'
-        med = rec.get('medicine') or {}
-        med_name = (med.get('name') or '').strip() or 'a suitable medicine'
-        dosage = (med.get('dosage') or '').strip()
-        url = (med.get('url') or '').strip()
-        img = (med.get('image') or '').strip()
-
-        # Image is required by design; selection filters items without image.
-        img_html = (
-            f"<div style=\"margin-top:0.35rem;\">"
-            f"<img src=\"{img}\" alt=\"{_html_escape(med_name)}\" "
-            f"style=\"max-width:160px; width:160px; height:auto; border-radius:10px; border:1px solid rgba(255,255,255,0.06);\">"
-            f"</div>"
-        )
-
-        parts = [f"<strong>{_html_escape(disease)}:</strong> {med_name}"]
-        if dosage:
-            parts.append(f" — <em>Dosage:</em> {dosage}")
-        if url:
-            parts.append(f" <a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\">View</a>")
-
-        why = rec.get('why') or []
-        why_html = ''
-        if why:
-            why_html = (
-                "<div style=\"margin-top: 0.25rem; color: rgba(255,255,255,0.78);\">"
-                "<em>Why this medicine:</em> " + "; ".join(why[:3]) +
-                "</div>"
+    elif not structured.confirmed:
+        if structured.suspected:
+            response = f"You mentioned possible {_natural_list(structured.suspected)}."
+        elif structured.negated:
+            response = (
+                f"Thanks for clarifying that you don’t have "
+                f"{_natural_list(structured.negated)}."
             )
+        else:
+            response = "I’m not sure what symptom is bothering you yet."
+    elif structured.reported_food_context:
+        first = structured.symptom_sequence[0] if structured.symptom_sequence else structured.confirmed[0]
+        relation = structured.reported_food_context[0]
+        if len(structured.symptom_sequence) >= 2:
+            second = structured.symptom_sequence[1]
+            response = (
+                f"You noticed {first} {relation}, followed by {second}. "
+                "That timing is useful context, but it does not establish the cause."
+            )
+        else:
+            response = (
+                f"You noticed {first} {relation}. "
+                "That timing is useful context, but it does not establish the cause."
+            )
+    else:
+        symptoms = _natural_list(structured.confirmed)
+        if structured.duration:
+            timing = structured.duration
+            if timing.startswith("since "):
+                response = f"You’ve been experiencing {symptoms} {timing}."
+            elif timing.startswith("from "):
+                response = f"You’ve been experiencing {symptoms} since {timing[5:]}."
+            else:
+                response = f"Your {symptoms} started {timing}."
+        else:
+            response = f"I hear that you’re experiencing {symptoms}."
 
-        rec_lines.append(
-            "<li style=\"margin-bottom: 0.75rem;\">" + ''.join(parts) + img_html + why_html + "</li>"
+    questions = [item["question"] for item in follow_ups]
+    if questions:
+        response += " " + " ".join(questions)
+    if user_name:
+        response = f"{user_name}, {response[0].lower()}{response[1:]}"
+    return response
+
+
+def analyze_symptoms(
+    text,
+    user_name: str | None = None,
+    conversation_messages: list[str] | None = None,
+    asked_topics=None,
+    prior_symptom_context=None,
+    previously_displayed_products=None,
+):
+    structured = (
+        analyze_structured_conversation(
+            conversation_messages,
+            prior_context=prior_symptom_context,
+        )
+        if conversation_messages is not None
+        else analyze_structured_symptoms(text)
+    )
+
+    if structured.emergency_signals:
+        safety_instruction = (
+            "Please call your local emergency number or seek emergency care now."
+        )
+    elif structured.suspected_emergency_signals:
+        safety_instruction = (
+            "If you are experiencing this now, seek emergency care immediately."
+        )
+    else:
+        safety_instruction = ""
+
+    products = []
+    if (
+        not structured.emergency_signals
+        and not structured.suspected_emergency_signals
+        and not structured.insufficient_evidence
+    ):
+        products = medicine_retriever.retrieve(structured.confirmed, limit=3)
+    seen_products = {
+        (
+            _normalize_product_reference(item.get("name") or ""),
+            str(item.get("type") or ""),
+        )
+        for item in (previously_displayed_products or [])
+        if isinstance(item, dict)
+    }
+    products = [
+        product for product in products
+        if (
+            _normalize_product_reference(product.get("name") or ""),
+            str(product.get("type") or ""),
+        ) not in seen_products
+    ]
+    cards = format_product_cards(products)
+    follow_ups = _follow_up_questions(structured, asked_topics)
+    fallback = _fallback_conversation(structured, follow_ups, user_name)
+    safe_html = f"<div>{_html_escape(fallback)}</div>"
+    if safety_instruction:
+        safe_html += f"<div style=\"margin-top:.5rem;\">{_html_escape(safety_instruction)}</div>"
+    if cards:
+        safe_html += (
+            "<div style=\"margin-top:.65rem;\">These are catalogue items only, "
+            "not a diagnosis or a treatment recommendation. For a minor, a parent or "
+            "guardian should confirm suitability and dosage with a qualified healthcare "
+            "professional.</div>"
+            + cards
+        )
+    return {
+        "bot_message": safe_html,
+        "has_catalog_matches": bool(products),
+        "analysis": structured,
+        "follow_up_questions": follow_ups,
+        "safety_instruction": safety_instruction,
+        "catalog_html": cards,
+        "products": products,
+    }
+
+
+def _normalize_product_reference(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
+
+
+def _product_identity(product: dict) -> dict:
+    return {
+        "name": str(product.get("name") or ""),
+        "type": str(product.get("type") or product.get("@type") or ""),
+        "url": str(product.get("url") or ""),
+        "image": str(product.get("image") or ""),
+    }
+
+
+def _resolve_medicine_product(message: str, allow_single_displayed=False) -> dict | None:
+    original_text = message or ""
+    text = _normalize_product_reference(original_text)
+    identities = {}
+    for product in medicine_retriever.catalog:
+        name = str(product.get("name") or "").strip()
+        normalized_name = _normalize_product_reference(name)
+        if len(normalized_name) >= 5 and normalized_name in text:
+            identity = _product_identity(product)
+            key = (
+                _normalize_product_reference(identity["name"]),
+                _normalize_product_reference(identity["type"]),
+                identity["url"],
+                identity["image"],
+            )
+            identities[key] = identity
+
+    if not identities:
+        generic_brand_tokens = {
+            "natural", "children", "childrens", "baby", "cold", "flu", "fever",
+            "syrup", "tablet", "tablets", "capsule", "capsules", "medicine",
+            "pain", "vitamin", "herbal",
+        }
+        for product in medicine_retriever.catalog:
+            name = str(product.get("name") or "").strip()
+            brand = re.search(r"[a-z0-9]+", name, re.IGNORECASE)
+            if not brand:
+                continue
+            brand_token = brand.group(0).lower()
+            if len(brand_token) < 4 or brand_token in generic_brand_tokens:
+                continue
+            if not re.search(rf"\b{re.escape(brand_token)}\b", original_text, re.I):
+                continue
+            identity = _product_identity(product)
+            key = (
+                _normalize_product_reference(identity["name"]),
+                _normalize_product_reference(identity["type"]),
+                identity["url"],
+                identity["image"],
+            )
+            identities[key] = identity
+
+    if identities:
+        longest_name = max(len(key[0]) for key in identities)
+        identities = {key: value for key, value in identities.items() if len(key[0]) == longest_name}
+        return next(iter(identities.values())) if len(identities) == 1 else None
+
+    displayed = session.get("displayed_products") or []
+    singular_reference = re.search(
+        r"\b(?:this|that|it|the)\s+(?:medicine|product|one)\b|\bthis one\b",
+        message or "",
+        re.IGNORECASE,
+    )
+    plural_reference = re.search(
+        r"\b(?:these|those|them|all of them|the medicines|the products)\b",
+        message or "",
+        re.IGNORECASE,
+    )
+    ordinal = re.search(
+        r"\b(?:the\s+)?(?P<position>first|second|third|1st|2nd|3rd)\b",
+        message or "",
+        re.IGNORECASE,
+    )
+    if ordinal:
+        positions = {"first": 0, "1st": 0, "second": 1, "2nd": 1, "third": 2, "3rd": 2}
+        index = positions[ordinal.group("position").lower()]
+        if index < len(displayed):
+            return _product_identity(displayed[index])
+    generic_followup_words = {
+        "can", "could", "you", "tell", "me", "how", "much", "quantity", "of",
+        "the", "medicine", "medicines", "should", "i", "take", "use", "it",
+        "for", "this", "that", "one", "what", "is", "are", "a", "an",
+        "often", "frequently", "recommended", "dosage", "dose", "my", "your",
+        "these", "those", "them", "all", "please", "and", "do", "does",
+    }
+    mentions_unmatched_name = bool(
+        set(re.findall(r"[a-z0-9]+", original_text.casefold())) - generic_followup_words
+    )
+    if len(displayed) == 1 and (
+        singular_reference
+        or allow_single_displayed and not plural_reference and not mentions_unmatched_name
+    ):
+        return _product_identity(displayed[0])
+    return None
+
+
+def _medicine_unavailable_message(status: str, product_name: str) -> str:
+    if status == "missing_usage":
+        return (
+            f"I can see {product_name} in the catalogue, but its record has no usage "
+            "instructions, so I can’t provide recorded usage for it."
+        )
+    return (
+        f"I can’t provide recorded usage for {product_name}. Please check the package "
+        "leaflet or ask a pharmacist."
+    )
+
+
+def _answer_medicine_question(intent: str, product_identity: dict) -> str:
+    record = medicine_retriever.find_product_record(product_identity)
+    if record is None:
+        return (
+            "I can’t identify one exact catalogue entry from that product reference. "
+            "Could you share its full name, strength, and form from the package?"
         )
 
-    medicines_html = (
-        "<div><strong>Recommendations</strong></div>"
-        "<div style=\"margin-top:0.35rem;\">One best medicine per detected condition (not an exhaustive list).</div>"
-        "<ul style=\"margin: 0.5rem 0 0.75rem 1.25rem;\">"
-        + ''.join(rec_lines)
-        + "</ul>"
-        "<div style=\"color: rgba(255,255,255,0.75); font-size: 0.95em;\">"
-        "Educational only — always follow the label and consult a clinician if unsure."
-        "</div>"
+    if intent == "dosage":
+        result = medicine_retriever.get_product_usage(product_identity)
+        if result["status"] == "missing_usage":
+            return _medicine_unavailable_message(
+                "missing_usage",
+                str(record.get("name") or "this product"),
+            )
+        return (
+            f"The catalogue lists this recorded usage for "
+            f"{str(record.get('name') or 'this product')}: "
+            f"{result['usage']}. This is not a personalized dosing "
+            "recommendation. Follow the package leaflet and any instructions from "
+            "your doctor or pharmacist; if the catalogue says to consult a physician, "
+            "follow that advice. For a minor, a parent or guardian should confirm this "
+            "with a doctor or pharmacist."
+        )
+
+    if intent in {"indication", "side_effects"}:
+        detail_field = "indications" if intent == "indication" else "side_effects"
+        detail = record.get(detail_field)
+        if isinstance(detail, str):
+            detail = [detail]
+        if not isinstance(detail, list) or not detail:
+            return (
+                f"The catalogue does not list {intent.replace('_', ' ')} information for "
+                "this product. Please check its package leaflet or ask a pharmacist."
+            )
+        return "The catalogue lists: " + "; ".join(
+            str(item).strip() for item in detail if str(item).strip()
+        )
+
+    return (
+        "I can’t determine whether this medicine is suitable for this patient. "
+        "Please ask a doctor or pharmacist, especially if you need an individualized dose."
     )
 
-    safety = "Seek medical care urgently if symptoms are severe or worsening."
 
-    bot_message = (
-        f"<div><strong>Summary</strong></div>"
-        f"<div style=\"margin-top:0.35rem;\">{name_prefix}here’s what I found from your symptoms:</div><br>"
-        + medicines_html
-        + "<br>"
-        + _render_style_followups(text, limit=3)
-        + f"<div style=\"margin-top:0.65rem;\"><strong>Safety note:</strong> {safety}</div>"
+def _medicine_followup_matches(message: str) -> bool:
+    if session.get("awaiting_medicine_age"):
+        return bool(
+            re.search(r"\b(?:months?|mos?|years?|yrs?|yo|y/o|someone else|for me|"
+                      r"for my|for the|patient)\b", message, re.IGNORECASE)
+            or re.fullmatch(r"\s*\d{1,3}\s*", message or "")
+        )
+    if session.get("awaiting_medicine_product"):
+        return _resolve_medicine_product(message) is not None or bool(
+            re.search(
+                r"\b(?:this|that|it|the)\s+(?:medicine|product|one)\b|"
+                r"\b(?:first|second|third|1st|2nd|3rd)\b",
+                message,
+                re.I,
+            )
+        )
+    return False
+
+
+def _handle_medicine_question(message: str) -> str | None:
+    if is_possible_overdose(message):
+        session.pop("pending_medicine_intent", None)
+        session.pop("pending_medicine_product", None)
+        session.pop("awaiting_medicine_age", None)
+        session.pop("awaiting_medicine_product", None)
+        session.pop("awaiting_patient_field", None)
+        return (
+            "If you may have taken more than directed, contact your local poison center "
+            "or emergency service now for advice. If you feel very unwell, call your "
+            "local emergency number. Don’t wait for symptoms to get worse."
+        )
+
+    intent = classify_medicine_intent(message)
+    pending_intent = session.get("pending_medicine_intent")
+    is_followup = _medicine_followup_matches(message)
+    if not intent and not (pending_intent and is_followup):
+        return None
+
+    prior_context = session.get("symptom_context") or {}
+    safety_messages = list(session.get("symptom_history") or []) + [message]
+    emergency = analyze_structured_conversation(
+        safety_messages,
+        prior_context=prior_context,
     )
+    _store_symptom_context(emergency)
+    if emergency.emergency_signals:
+        session.pop("pending_medicine_intent", None)
+        session.pop("pending_medicine_product", None)
+        session.pop("awaiting_medicine_age", None)
+        session.pop("awaiting_medicine_product", None)
+        session.pop("awaiting_patient_field", None)
+        return (
+            "You mentioned a warning sign that needs urgent attention. Please call your "
+            "local emergency number or seek emergency care now."
+        )
+    if emergency.suspected_emergency_signals:
+        signal = emergency.suspected_emergency_signals[0]
+        session.pop("pending_medicine_intent", None)
+        session.pop("pending_medicine_product", None)
+        session.pop("awaiting_medicine_age", None)
+        session.pop("awaiting_medicine_product", None)
+        session.pop("awaiting_patient_field", None)
+        return (
+            f"You mentioned possible {signal}. Are you experiencing it right now? "
+            "If so, seek emergency care immediately."
+        )
 
-    return {'bot_message': bot_message, 'had_recommendations': True}
+    if intent:
+        if intent == "recommendation":
+            session.pop("pending_medicine_intent", None)
+            session.pop("pending_medicine_product", None)
+            products = medicine_retriever.retrieve(emergency.confirmed, limit=3)
+            if products:
+                displayed = session.get("displayed_products") or []
+                displayed_by_key = {
+                    (
+                        _normalize_product_reference(item.get("name") or ""),
+                        str(item.get("type") or ""),
+                    ): item
+                    for item in displayed
+                }
+                for product in products:
+                    identity = _product_identity(product)
+                    key = (
+                        _normalize_product_reference(identity["name"]),
+                        identity["type"],
+                    )
+                    displayed_by_key[key] = identity
+                session["displayed_products"] = list(displayed_by_key.values())[-30:]
+                return (
+                    Markup("<div>These are informational catalogue matches for reported symptoms, "
+                    "not personalized recommendations or prescriptions. A pharmacist or "
+                    "clinician can confirm suitability. For a minor, a parent or guardian "
+                    "should make that check with a qualified healthcare professional.</div>")
+                    + Markup(format_product_cards(products))
+                )
+            return (
+                "I couldn’t find a relevant medicine entry in the catalogue for the symptoms "
+                "you’ve shared. I can’t choose a medicine based on symptoms alone; a pharmacist "
+                "or clinician can check what may be suitable."
+            )
+        session["pending_medicine_intent"] = intent
+        session.pop("awaiting_medicine_age", None)
+        session.pop("awaiting_patient_field", None)
+    intent = intent or pending_intent
+    product = _resolve_medicine_product(
+        message,
+        allow_single_displayed=intent in {"dosage", "suitability", "side_effects", "indication"},
+    )
+    if product:
+        session["pending_medicine_product"] = product
+    else:
+        product = session.get("pending_medicine_product")
 
+    if product is None:
+        session["awaiting_medicine_product"] = True
+        return (
+            "Which one of the displayed products do you mean? Please share its exact "
+            "name, strength, and form from the package."
+        )
+
+    session.pop("awaiting_medicine_product", None)
+    session.pop("awaiting_patient_field", None)
+    session.pop("awaiting_medicine_age", None)
+    reply = _answer_medicine_question(intent, product)
+    if not session.get("awaiting_medicine_product"):
+        session.pop("pending_medicine_intent", None)
+        session.pop("pending_medicine_product", None)
+    return reply
+
+
+def _process_user_turn(message: str):
+    _append_message("user", message)
+    if _is_greeting(message):
+        bot_message = "Hello. How can I help? Please describe your symptoms and when they started."
+        session["stage"] = "awaiting_symptoms"
+        _append_message("bot", bot_message)
+        return
+
+    medicine_response = _handle_medicine_question(message)
+    if medicine_response is not None:
+        if isinstance(medicine_response, Markup):
+            _append_message("bot", str(medicine_response))
+        else:
+            _append_message("bot", f"<div>{_html_escape(medicine_response)}</div>")
+        return
+
+    session["stage"] = "awaiting_symptoms"
+    symptom_history = session.get("symptom_history") or []
+    symptom_history.append(message)
+    session["symptom_history"] = symptom_history[-12:]
+    asked_topics = session.get("asked_followups") or []
+    analysis = analyze_symptoms(
+        " ".join(symptom_history),
+        user_name=session.get("user_name"),
+        conversation_messages=symptom_history,
+        asked_topics=asked_topics,
+        prior_symptom_context=session.get("symptom_context"),
+        previously_displayed_products=session.get("displayed_products"),
+    )
+    _store_symptom_context(analysis["analysis"])
+    asked_topics.extend(
+        item["topic"] for item in analysis.get("follow_up_questions", [])
+        if item["topic"] not in asked_topics
+    )
+    session["asked_followups"] = asked_topics[-20:]
+    if analysis.get("products"):
+        displayed_products = session.get("displayed_products") or []
+        displayed_products.extend([
+            {
+                "name": product["name"],
+                "type": product.get("type", ""),
+                "url": product.get("url", ""),
+                "image": product.get("image", ""),
+            }
+            for product in analysis["products"]
+        ])
+        unique_products = {}
+        for product in displayed_products:
+            unique_products[
+                (_normalize_product_reference(product["name"]), product.get("type", ""))
+            ] = product
+        session["displayed_products"] = list(unique_products.values())[-30:]
+    analysis = _add_groq_response(analysis, _get_chat_history())
+    _append_message("bot", analysis.get("bot_message", ""))
 
 
 @app.route('/', methods=['GET'])
@@ -759,6 +1320,15 @@ def index():
         session.pop('user_name', None)
         session.pop('stage', None)
         session.pop('symptom_history', None)
+        session.pop('asked_followups', None)
+        session.pop('symptom_context', None)
+        session.pop('patient_context', None)
+        session.pop('displayed_products', None)
+        session.pop('pending_medicine_intent', None)
+        session.pop('pending_medicine_product', None)
+        session.pop('awaiting_medicine_age', None)
+        session.pop('awaiting_medicine_product', None)
+        session.pop('awaiting_patient_field', None)
 
     _ensure_welcome_in_history()
 
@@ -768,35 +1338,7 @@ def index():
     # Keep GET flow working (fallback if JS is disabled)
     query = (request.args.get('query', '') or '').strip()
     if query:
-        _append_message('user', query)
-
-        stage = session.get('stage') or 'awaiting_name'
-
-        if stage == 'awaiting_name':
-            name = _extract_name(query)
-            if not name:
-                bot_message = (
-                    "I didn’t catch your name. May I know your name?"
-                )
-            else:
-                session['user_name'] = name
-                session['stage'] = 'awaiting_symptoms'
-                bot_message = (
-                    f"Nice to meet you, <strong>{_html_escape(name)}</strong>!<br><br>"
-                    "<div><strong>Symptoms</strong></div>"
-                    "<div style=\"margin-top:0.35rem;\">How can I help today? Please describe your symptoms (and how long you’ve had them).</div>"
-                )
-            _append_message('bot', bot_message)
-        else:
-            symptom_history = session.get('symptom_history') or []
-            symptom_history.append(query)
-            session['symptom_history'] = symptom_history[-5:]
-            combined_text = ' '.join(session['symptom_history'])
-            analysis = analyze_symptoms(combined_text, user_name=session.get('user_name'))
-            bot_message = analysis.get('bot_message', '')
-            if analysis.get('had_recommendations'):
-                session['symptom_history'] = []
-            _append_message('bot', bot_message)
+        _process_user_turn(query)
 
     return render_template('index.html', chat_history=_get_chat_history(), welcome_message=welcome_message)
 
@@ -809,35 +1351,7 @@ def chat():
         return jsonify({'ok': False, 'error': 'empty_message'}), 400
 
     _ensure_welcome_in_history()
-    _append_message('user', message)
-
-    stage = session.get('stage') or 'awaiting_name'
-
-    if stage == 'awaiting_name':
-        name = _extract_name(message)
-        if not name:
-            bot_message = "I didn’t catch your name. May I know your name?"
-        else:
-            session['user_name'] = name
-            session['stage'] = 'awaiting_symptoms'
-            bot_message = (
-                f"Nice to meet you, <strong>{_html_escape(name)}</strong>!<br><br>"
-                "<div><strong>Symptoms</strong></div>"
-                "<div style=\"margin-top:0.35rem;\">How can I help today? Please describe your symptoms (and how long you’ve had them).</div>"
-            )
-        _append_message('bot', bot_message)
-        return jsonify({'ok': True, 'messages': _get_chat_history()})
-
-    # awaiting_symptoms
-    symptom_history = session.get('symptom_history') or []
-    symptom_history.append(message)
-    session['symptom_history'] = symptom_history[-5:]
-    combined_text = ' '.join(session['symptom_history'])
-    analysis = analyze_symptoms(combined_text, user_name=session.get('user_name'))
-    bot_message = analysis.get('bot_message', '')
-    if analysis.get('had_recommendations'):
-        session['symptom_history'] = []
-    _append_message('bot', bot_message)
+    _process_user_turn(message)
     return jsonify({'ok': True, 'messages': _get_chat_history()})
 
 

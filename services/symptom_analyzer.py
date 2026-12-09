@@ -1,0 +1,304 @@
+import re
+from dataclasses import dataclass, field
+
+
+@dataclass
+class SymptomAnalysis:
+    confirmed: list[str] = field(default_factory=list)
+    negated: list[str] = field(default_factory=list)
+    suspected: list[str] = field(default_factory=list)
+    duration: str | None = None
+    clusters: list[str] = field(default_factory=list)
+    emergency_signals: list[str] = field(default_factory=list)
+    suspected_emergency_signals: list[str] = field(default_factory=list)
+    insufficient_evidence: bool = True
+    symptom_status: dict[str, str] = field(default_factory=dict)
+    symptom_sequence: list[str] = field(default_factory=list)
+    reported_food_context: list[str] = field(default_factory=list)
+
+
+SYMPTOM_ALIASES = {
+    "flu-like illness": ("flu", "influenza", "flu-like", "the flu"),
+    "fever": ("fever", "high temperature", "temperature", "bukhar"),
+    "headache": ("headache", "head pain", "migraine"),
+    "body aches": ("body ache", "body aches", "muscle pain", "muscle aches"),
+    "cough": ("cough", "coughing"),
+    "sore throat": ("sore throat", "throat pain", "painful throat"),
+    "sneezing": ("sneezing", "sneeze"),
+    "nasal congestion": (
+        "nasal congestion", "nasal blockage", "blocked nose", "nose is blocked",
+        "stuffy nose", "congested nose",
+    ),
+    "runny nose": ("runny nose", "runnynose", "nasal discharge"),
+    "nausea": ("nausea", "feeling sick", "nauseated"),
+    "vomiting": ("vomit", "vomiting"),
+    "diarrhea": ("diarrhea", "diarrhoea", "loose stools"),
+    "abdominal pain": ("stomach pain", "abdominal pain", "cramps", "stomach ache"),
+    "chest pain": (
+        "chest pain", "crushing chest pain", "chest discomfort", "chest tightness",
+        "chest pressure", "pain in my chest", "pain in chest",
+        "pressure in my chest", "pressure in chest",
+    ),
+    "trouble breathing": (
+        "trouble breathing", "difficulty breathing", "can't breathe",
+        "cannot breathe", "shortness of breath",
+    ),
+    "rash": ("rash", "skin rash", "hives"),
+    "itching": ("itching", "itchy", "itch"),
+    "urinary burning": ("burning urination", "burning when urinating", "painful urination"),
+    "fatigue": ("fatigue", "tired", "tiredness", "weak", "weakness", "lazy", "laziness"),
+    "dizziness": ("dizzy", "dizziness", "lightheaded"),
+    "blood in stool": ("blood in stool", "bloody stool", "bloody diarrhea"),
+}
+
+EMERGENCY_ALIASES = {
+    "chest pain": (
+        "chest pain", "crushing chest pain", "chest discomfort", "chest tightness",
+        "chest pressure", "pain in my chest", "pain in chest",
+        "pressure in my chest", "pressure in chest",
+    ),
+    "trouble breathing": (
+        "trouble breathing", "difficulty breathing", "can't breathe",
+        "cannot breathe", "shortness of breath",
+    ),
+    "loss of consciousness": (
+        "fainted", "fainting", "passed out", "unconscious",
+        "loss of consciousness",
+    ),
+    "severe bleeding": ("severe bleeding", "bleeding heavily", "blood in vomit"),
+    "confusion": ("confusion", "confused", "hard to wake", "unresponsive"),
+    "stroke signs": ("face droop", "facial drooping", "one-sided weakness", "slurred speech"),
+    "suicidal thoughts": ("suicidal", "kill myself", "want to die", "self-harm"),
+}
+
+CLUSTER_SYMPTOMS = {
+    "respiratory": {
+        "fever", "cough", "sore throat", "sneezing", "nasal congestion",
+        "runny nose", "fatigue",
+    },
+    "pain_fever": {"fever", "headache", "body aches", "abdominal pain"},
+    "gastrointestinal": {"nausea", "vomiting", "diarrhea", "abdominal pain"},
+    "skin": {"rash", "itching"},
+    "urinary": {"urinary burning"},
+}
+
+_NEGATION = re.compile(
+    r"\b(?:no|not|never|without|denies?|don't|do not|doesn't|does not|"
+    r"didn't|did not|isn't|is not|aren't|are not|am not|hasn't|have not|"
+    r"haven't|has not)\b",
+    re.IGNORECASE,
+)
+_UNCERTAINTY = re.compile(
+    r"\b(?:maybe|might|may|possibly|perhaps|could be|think i have|"
+    r"think i might have|not sure if)\b",
+    re.IGNORECASE,
+)
+_CLAUSE_BREAK = re.compile(r"[.!?;]|\b(?:but|however|although|yet)\b", re.IGNORECASE)
+
+
+def _mention_status(clause: str, alias: str) -> str | None:
+    alias_pattern = re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)", re.IGNORECASE)
+    status = None
+    for match in alias_pattern.finditer(clause):
+        prefix = clause[max(0, match.start() - 90):match.start()]
+        words = re.findall(r"[a-z']+", prefix.lower())
+        recent_prefix = " ".join(words[-6:])
+        negation = list(_NEGATION.finditer(recent_prefix))
+        negated = bool(negation)
+        if negation:
+            after_negation = recent_prefix[negation[-1].end():]
+            if re.search(
+                r"\b(?:i|we|you|he|she|they)\s+"
+                r"(?:have|has|am|are|is|feel|feeling|experience|experiencing|"
+                r"suffer|suffering)\b",
+                after_negation,
+            ):
+                negated = False
+        if negated:
+            status = "negated"
+        elif _UNCERTAINTY.search(recent_prefix):
+            status = "suspected"
+        else:
+            status = "confirmed"
+    return status
+
+
+def _find_status(text: str, aliases: tuple[str, ...]) -> tuple[str | None, int | None]:
+    matches = []
+    start = 0
+    for boundary in list(_CLAUSE_BREAK.finditer(text)) + [None]:
+        end = boundary.start() if boundary else len(text)
+        clause = text[start:end]
+        for alias in aliases:
+            pattern = re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)", re.IGNORECASE)
+            for match in pattern.finditer(clause):
+                matches.append((start + match.start(), _mention_status(clause, alias)))
+        start = boundary.end() if boundary else len(text)
+    if not matches:
+        return None, None
+    _, status = max(matches, key=lambda match: match[0])
+    return status, min(match[0] for match in matches)
+
+
+def _extract_duration(text: str) -> str | None:
+    match = re.search(
+        r"\b(?:since\s+(?:last\s+)?(?:night|yesterday|today|this morning|"
+        r"this afternoon|this evening)|"
+        r"(?:from|for)\s+(?:last\s+)?(?:night|yesterday|today|this morning)|"
+        r"for\s+\d+\s*(?:hours?|days?|weeks?|months?)|"
+        r"yesterday|last night|today|this morning|this afternoon|this evening)\b",
+        text,
+    )
+    if not match:
+        return None
+    duration = match.group(0).strip()
+    if duration.startswith("for "):
+        duration = duration[4:]
+    return duration
+
+
+def _extract_food_context(text: str) -> list[str]:
+    contexts = []
+    pattern = re.compile(
+        r"\b(?:after|following)\s+(?:eating|having|consuming)"
+        r"(?:\s+(?:a|an|the))?(?:\s+[^,.;!?]{1,60})?",
+        re.IGNORECASE,
+    )
+    for match in pattern.finditer(text):
+        context = match.group(0).strip()
+        context = re.split(
+            r"\b(?:now|then|and then|i started|i have|i feel)\b",
+            context,
+            maxsplit=1,
+            flags=re.IGNORECASE,
+        )[0].strip()
+        context = re.sub(r"\s+", " ", context)
+        if context and context.lower() not in {item.lower() for item in contexts}:
+            contexts.append(context)
+    return contexts
+
+
+def analyze_symptoms(text: str) -> SymptomAnalysis:
+    normalized = re.sub(r"\s+", " ", (text or "").strip().lower())
+    result = SymptomAnalysis()
+    mentions = []
+
+    for symptom, aliases in SYMPTOM_ALIASES.items():
+        status, position = _find_status(normalized, aliases)
+        if status:
+            result.symptom_status[symptom] = status
+            if status == "confirmed":
+                result.confirmed.append(symptom)
+            elif status == "negated":
+                result.negated.append(symptom)
+            else:
+                result.suspected.append(symptom)
+            if position is not None:
+                mentions.append((position, symptom))
+
+    for label, aliases in EMERGENCY_ALIASES.items():
+        status, position = _find_status(normalized, aliases)
+        if status == "confirmed":
+            result.emergency_signals.append(label)
+        elif status == "suspected":
+            result.suspected_emergency_signals.append(label)
+        if status:
+            result.symptom_status.setdefault(label, status)
+            if position is not None:
+                mentions.append((position, label))
+
+    result.confirmed = [
+        symptom for symptom, status in result.symptom_status.items()
+        if status == "confirmed"
+    ]
+    result.negated = [
+        symptom for symptom, status in result.symptom_status.items()
+        if status == "negated"
+    ]
+    result.suspected = [
+        symptom for symptom, status in result.symptom_status.items()
+        if status == "suspected"
+    ]
+    result.symptom_sequence = list(dict.fromkeys(
+        symptom for _, symptom in sorted(mentions, key=lambda mention: mention[0])
+    ))
+    result.duration = _extract_duration(normalized)
+    result.reported_food_context = _extract_food_context(normalized)
+
+    for cluster, members in CLUSTER_SYMPTOMS.items():
+        if set(result.confirmed) & members:
+            result.clusters.append(cluster)
+
+    result.insufficient_evidence = len(result.confirmed) < 2 and not (
+        {"vomiting", "diarrhea", "urinary burning", "rash", "itching"}
+        & set(result.confirmed)
+    )
+    return result
+
+
+def analyze_conversation(messages: list[str], prior_context=None) -> SymptomAnalysis:
+    """Combine user reports while allowing a later correction to update status."""
+    combined = SymptomAnalysis()
+    prior_context = prior_context if isinstance(prior_context, dict) else {}
+    prior_status = prior_context.get("symptom_status")
+    status_by_symptom = prior_status.copy() if isinstance(prior_status, dict) else {}
+    emergency_statuses = {
+        label: status_by_symptom[label]
+        for label in EMERGENCY_ALIASES
+        if label in status_by_symptom
+    }
+    prior_sequence = prior_context.get("symptom_sequence")
+    sequence = list(prior_sequence) if isinstance(prior_sequence, list) else []
+    prior_foods = prior_context.get("reported_food_context")
+    foods = list(prior_foods)[-5:] if isinstance(prior_foods, list) else []
+    prior_duration = prior_context.get("duration")
+    combined.duration = prior_duration if isinstance(prior_duration, str) else None
+
+    for message in messages:
+        analysis = analyze_symptoms(message)
+        status_by_symptom.update(analysis.symptom_status)
+        for label, aliases in EMERGENCY_ALIASES.items():
+            status, _ = _find_status((message or "").lower(), aliases)
+            if status:
+                emergency_statuses[label] = status
+        for symptom in analysis.symptom_sequence:
+            if symptom not in sequence:
+                sequence.append(symptom)
+        for context in analysis.reported_food_context:
+            if context not in foods:
+                foods.append(context)
+        if analysis.duration:
+            combined.duration = analysis.duration
+
+    combined.symptom_status = status_by_symptom
+    combined.confirmed = [
+        symptom for symptom, status in status_by_symptom.items()
+        if status == "confirmed"
+    ]
+    combined.negated = [
+        symptom for symptom, status in status_by_symptom.items()
+        if status == "negated"
+    ]
+    combined.suspected = [
+        symptom for symptom, status in status_by_symptom.items()
+        if status == "suspected"
+    ]
+    combined.symptom_sequence = sequence
+    combined.reported_food_context = foods
+
+    combined.emergency_signals = [
+        label for label, status in emergency_statuses.items()
+        if status == "confirmed"
+    ]
+    combined.suspected_emergency_signals = [
+        label for label, status in emergency_statuses.items()
+        if status == "suspected"
+    ]
+    for cluster, members in CLUSTER_SYMPTOMS.items():
+        if set(combined.confirmed) & members:
+            combined.clusters.append(cluster)
+    combined.insufficient_evidence = len(combined.confirmed) < 2 and not (
+        {"vomiting", "diarrhea", "urinary burning", "rash", "itching"}
+        & set(combined.confirmed)
+    )
+    return combined

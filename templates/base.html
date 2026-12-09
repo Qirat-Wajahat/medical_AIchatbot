@@ -37,34 +37,44 @@
 
         body {
             background: var(--bg);
-            min-height: 100vh;
+            height: 100vh;
+            height: 100dvh;
             margin: 0;
             display: flex;
             flex-direction: column;
+            overflow: hidden;
             color: var(--text);
         }
 
         .content {
-            flex: 1;
-            overflow-y: auto;
-            /* leave space for fixed navbar + bottom chat bar */
-            padding: calc(var(--navbar-height, 88px) + 12px) 1.25rem calc(140px + env(safe-area-inset-bottom, 0px));
+            display: flex;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+            padding: 12px clamp(12px, 2vw, 32px);
         }
 
-        @media (min-width: 992px) {
-            .content {
-                padding-left: 2rem;
-                padding-right: 2rem;
-            }
+        .content > .container,
+        .content .row,
+        .content .col-12 {
+            display: flex;
+            flex: 1 1 0;
+            flex-direction: column;
+            min-height: 0;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .content .row {
+            flex-direction: row;
+            flex-wrap: nowrap;
         }
 
         .fixed-bottom-container {
             width: 100%;
-            position: fixed;
-            bottom: 0;
+            flex: 0 0 auto;
             background: var(--bg);
-            z-index: 1000;
-            padding: 12px 20px;
+            padding: 6px 20px max(6px, env(safe-area-inset-bottom, 0px));
             border-top: 1px solid var(--border-soft);
         }
 
@@ -76,17 +86,25 @@
         .programmer-text {
             text-align: center;
             color: #6c757d;
-            padding: 10px;
+            padding: 4px 8px 0;
             background: var(--bg);
-            font-size: 0.9rem;
+            font-size: 0.75rem;
+            line-height: 1.3;
         }
 
         .main-card {
+            display: flex;
+            flex: 1 1 0;
+            flex-direction: column;
+            min-height: 0;
+            min-width: 0;
+            overflow: hidden;
             background: var(--panel);
-            padding: 1.25rem;
+            padding: 0.75rem;
             border-radius: 8px;
             color: var(--text);
             max-width: var(--max-content);
+            width: 100%;
             margin: 0 auto;
         }
 
@@ -109,7 +127,14 @@
         }
 
         .chat-board {
-            margin-top: 0.25rem;
+            flex: 1 1 0;
+            min-height: 0;
+            min-width: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-gutter: stable;
+            margin-top: 0;
+            padding: 0.25rem;
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -117,6 +142,7 @@
 
         .chat-row {
             display: flex;
+            flex: 0 0 auto;
             width: 100%;
         }
 
@@ -174,22 +200,104 @@
             text-decoration: underline;
         }
 
-        .brand-logo {
-            width: 120px;
-            height: 120px;
+        .medicine-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .medicine-card {
+            background: #292929;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .medicine-card img {
+            width: 100%;
+            height: 150px;
             object-fit: contain;
+            background: #fff;
+        }
+
+        .medicine-card img.image-failed {
+            min-height: 150px;
+            background: #eee;
+        }
+
+        .medicine-card-body {
+            padding: 10px;
+        }
+
+        .medicine-card h4 {
+            font-size: 1rem;
+            margin: 0 0 6px;
+            color: var(--text-strong);
+        }
+
+        .medicine-card p {
+            font-size: 0.82rem;
+            line-height: 1.35;
+        }
+
+        .medicine-type {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            margin-bottom: 5px;
+        }
+
+        .medicine-review {
+            margin: 0;
+            padding: 8px 10px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .brand-mark {
+            display: inline-grid;
+            flex: 0 0 auto;
+            place-items: center;
+            width: clamp(44px, 3.5vw, 48px);
+            aspect-ratio: 1;
+            overflow: hidden;
+            background-image: url("{{ url_for('static', filename='logo.png') }}");
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: 350%;
+        }
+
+        .navbar {
+            padding: 0.25rem 0;
+        }
+
+        .navbar-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-right: 0;
+            padding: 0;
+            font-size: clamp(1rem, 2vw, 1.25rem);
+            line-height: 1.1;
         }
 
         /* Mobile polish */
         @media (max-width: 576px) {
+            .navbar {
+                padding: 0.2rem 0;
+            }
+
             .content {
-                padding-left: 0.9rem;
-                padding-right: 0.9rem;
-                padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+                padding: 8px;
+            }
+
+            .fixed-bottom-container {
+                padding-right: 8px;
+                padding-left: 8px;
             }
 
             .main-card {
-                padding: 0.95rem;
+                padding: 0.6rem;
                 border-radius: var(--radius-md);
             }
 
@@ -198,13 +306,9 @@
             }
 
             .programmer-text {
-                font-size: 0.85rem;
+                font-size: 0.7rem;
             }
 
-            .brand-logo {
-                width: 92px;
-                height: 92px;
-            }
         }
 </style>
 
@@ -212,10 +316,10 @@
 <body>
 
 <!-- Navbar -->
-<nav id="top-navbar" class="navbar navbar-dark fixed-top" style="background: var(--bg)">
+<nav id="top-navbar" class="navbar navbar-dark" style="background: var(--bg)">
     <div class="container-fluid mx-2 my-auto">
         <a class="navbar-brand" style="color: rgb(155 155 155)" href="/">
-            <img class="mx-2 brand-logo" src="{{ url_for('static', filename='logo.png') }}" alt="" onerror="this.style.display='none'">
+            <span class="brand-mark" aria-hidden="true"></span>
             Anna Balla
         </a>
         <a class="btn btn-outline-secondary" style="border-radius: 50%" href="/?reset=1">
@@ -230,8 +334,8 @@
 
 <div class="fixed-bottom-container">
     <div class="search-bar-container">
-        <form class="d-flex mb-2 justify-content-center" method="GET" id="chat-form" action="/">
-            <div class="input-group p-2" style="background: #2F2F2F; border-radius: 50px; width: 100%;">
+        <form class="d-flex mb-0 justify-content-center" method="GET" id="chat-form" action="/">
+            <div class="input-group p-1" style="background: #2F2F2F; border-radius: 50px; width: 100%;">
                 <input class="form-control"
                        type="text"
                        name="query"
@@ -259,23 +363,13 @@
 
 <script>
     (function () {
-        const navbar = document.getElementById('top-navbar');
         const form = document.getElementById('chat-form');
         const input = form ? form.querySelector('input[name="query"]') : null;
         const board = document.getElementById('chat-board');
 
-        function syncNavbarHeight() {
-            if (!navbar) return;
-            const h = Math.ceil(navbar.getBoundingClientRect().height);
-            if (h > 0) {
-                document.documentElement.style.setProperty('--navbar-height', h + 'px');
-            }
-        }
-
         function scrollToBottom() {
             if (!board) return;
-            board.scrollIntoView({block: 'end'});
-            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            board.scrollTop = board.scrollHeight;
         }
 
         function appendUser(text) {
@@ -338,10 +432,6 @@
                 }
             });
         }
-
-        // Ensure content isn't hidden under the fixed navbar
-        syncNavbarHeight();
-        window.addEventListener('resize', syncNavbarHeight);
 
         // Initial scroll on load
         setTimeout(scrollToBottom, 50);

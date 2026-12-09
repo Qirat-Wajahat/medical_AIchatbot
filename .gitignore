@@ -42,3 +42,6 @@ Thumbs.db
 
 # NLTK data (optional, if downloaded locally)
 nltk_data/
+
+# Secrets
+.env
