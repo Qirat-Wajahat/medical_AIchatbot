@@ -2,391 +2,156 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-
-
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
-          integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-
-    <!-- Favicon -->
-    <link rel="icon" type="image/png"JcXn/tWtIaxVXM href="{{ url_for('static', filename='logo.png') }}">
-
-
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0f14">
+    <meta name="description" content="Anna Balla – a medical information assistant for general health questions.">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <title>{% block title %}Anna Balla Chat_Bot{% endblock %}</title>
-
-<style>
-        :root {
-            --bg: #212121;
-            --panel: #2f2f2f;
-            --bubble-bot: #1f1f1f;
-            --bubble-user: #3a3a3a;
-            --text: #e6e6e6;
-            --text-strong: #ffffff;
-            --text-muted: rgba(255,255,255,0.78);
-            --border: rgba(255,255,255,0.06);
-            --border-soft: rgba(255,255,255,0.03);
-            --max-content: 960px;
-            --radius-lg: 16px;
-            --radius-md: 12px;
-        }
-
-        body {
-            background: var(--bg);
-            height: 100vh;
-            height: 100dvh;
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            color: var(--text);
-        }
-
-        .content {
-            display: flex;
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow: hidden;
-            padding: 12px clamp(12px, 2vw, 32px);
-        }
-
-        .content > .container,
-        .content .row,
-        .content .col-12 {
-            display: flex;
-            flex: 1 1 0;
-            flex-direction: column;
-            min-height: 0;
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        .content .row {
-            flex-direction: row;
-            flex-wrap: nowrap;
-        }
-
-        .fixed-bottom-container {
-            width: 100%;
-            flex: 0 0 auto;
-            background: var(--bg);
-            padding: 6px 20px max(6px, env(safe-area-inset-bottom, 0px));
-            border-top: 1px solid var(--border-soft);
-        }
-
-        .search-bar-container {
-            max-width: var(--max-content);
-            margin: 0 auto;
-        }
-
-        .programmer-text {
-            text-align: center;
-            color: #6c757d;
-            padding: 4px 8px 0;
-            background: var(--bg);
-            font-size: 0.75rem;
-            line-height: 1.3;
-        }
-
-        .main-card {
-            display: flex;
-            flex: 1 1 0;
-            flex-direction: column;
-            min-height: 0;
-            min-width: 0;
-            overflow: hidden;
-            background: var(--panel);
-            padding: 0.75rem;
-            border-radius: 8px;
-            color: var(--text);
-            max-width: var(--max-content);
-            width: 100%;
-            margin: 0 auto;
-        }
-
-        .bot-card {
-            background: var(--bubble-bot);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-        }
-
-        .bot-card .card-title {
-            margin-bottom: 0.5rem;
-            color: var(--text-strong);
-        }
-
-        .bot-card .card-text {
-            margin: 0;
-            line-height: 1.5;
-            color: rgba(255,255,255,0.9);
-        }
-
-        .chat-board {
-            flex: 1 1 0;
-            min-height: 0;
-            min-width: 0;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            scrollbar-gutter: stable;
-            margin-top: 0;
-            padding: 0.25rem;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .chat-row {
-            display: flex;
-            flex: 0 0 auto;
-            width: 100%;
-        }
-
-        .chat-row-user {
-            justify-content: flex-end;
-        }
-
-        .chat-row-bot {
-            justify-content: flex-start;
-        }
-
-        .chat-bubble {
-            max-width: min(720px, 92%);
-            border-radius: var(--radius-lg);
-            padding: 12px 14px;
-            border: 1px solid var(--border);
-            line-height: 1.55;
-            overflow-wrap: anywhere;
-            word-break: break-word;
-        }
-
-        .chat-bubble-user {
-            background: var(--bubble-user);
-            color: rgba(255,255,255,0.95);
-        }
-
-        .chat-bubble-bot {
-            background: var(--bubble-bot);
-            color: rgba(255,255,255,0.92);
-        }
-
-        .chat-name {
-            font-weight: 600;
-            margin-bottom: 6px;
-            color: var(--text-strong);
-        }
-
-        .chat-text {
-            white-space: normal;
-        }
-
-        /* Make bot-rendered content (images/links/lists) behave on small screens */
-        .chat-text img {
-            max-width: min(220px, 100%);
-            height: auto;
-            display: block;
-        }
-
-        .chat-text ul {
-            padding-left: 1.1rem;
-        }
-
-        .chat-text a {
-            color: rgba(255,255,255,0.92);
-            text-decoration: underline;
-        }
-
-        .medicine-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 12px;
-            margin-top: 10px;
-        }
-
-        .medicine-card {
-            background: #292929;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            overflow: hidden;
-        }
-
-        .medicine-card img {
-            width: 100%;
-            height: 150px;
-            object-fit: contain;
-            background: #fff;
-        }
-
-        .medicine-card img.image-failed {
-            min-height: 150px;
-            background: #eee;
-        }
-
-        .medicine-card-body {
-            padding: 10px;
-        }
-
-        .medicine-card h4 {
-            font-size: 1rem;
-            margin: 0 0 6px;
-            color: var(--text-strong);
-        }
-
-        .medicine-card p {
-            font-size: 0.82rem;
-            line-height: 1.35;
-        }
-
-        .medicine-type {
-            color: var(--text-muted);
-            font-size: 0.78rem;
-            margin-bottom: 5px;
-        }
-
-        .medicine-review {
-            margin: 0;
-            padding: 8px 10px;
-            border-top: 1px solid var(--border);
-            color: var(--text-muted);
-        }
-
-        .brand-mark {
-            display: inline-grid;
-            flex: 0 0 auto;
-            place-items: center;
-            width: clamp(44px, 3.5vw, 48px);
-            aspect-ratio: 1;
-            overflow: hidden;
-            background-image: url("{{ url_for('static', filename='logo.png') }}");
-            background-position: center;
-            background-repeat: no-repeat;
-            background-size: 350%;
-        }
-
-        .navbar {
-            padding: 0.25rem 0;
-        }
-
-        .navbar-brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            margin-right: 0;
-            padding: 0;
-            font-size: clamp(1rem, 2vw, 1.25rem);
-            line-height: 1.1;
-        }
-
-        /* Mobile polish */
-        @media (max-width: 576px) {
-            .navbar {
-                padding: 0.2rem 0;
-            }
-
-            .content {
-                padding: 8px;
-            }
-
-            .fixed-bottom-container {
-                padding-right: 8px;
-                padding-left: 8px;
-            }
-
-            .main-card {
-                padding: 0.6rem;
-                border-radius: var(--radius-md);
-            }
-
-            .chat-bubble {
-                max-width: 96%;
-            }
-
-            .programmer-text {
-                font-size: 0.7rem;
-            }
-
-        }
-</style>
-
 </head>
 <body>
+<a class="skip-link" href="#chat-input">Skip to message box</a>
 
-<!-- Navbar -->
-<nav id="top-navbar" class="navbar navbar-dark" style="background: var(--bg)">
-    <div class="container-fluid mx-2 my-auto">
-        <a class="navbar-brand" style="color: rgb(155 155 155)" href="/">
-            <span class="brand-mark" aria-hidden="true"></span>
-            Anna Balla
+<!-- Shared icon symbols -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>
+    </symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>
+    </symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>
+    </symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>
+    </symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/>
+    </symbol>
+</svg>
+
+<header class="app-header">
+    <div class="app-header-inner">
+        <a class="brand" href="/" aria-label="Anna Balla home">
+            <span class="brand-mark logo-mark" aria-hidden="true"></span>
+            <span class="brand-text">
+                <span class="brand-name">Anna Balla</span>
+                <span class="brand-tagline">Medical information assistant</span>
+            </span>
         </a>
-        <a class="btn btn-outline-secondary" style="border-radius: 50%" href="/?reset=1">
-            <i class="bi bi-arrow-counterclockwise" style="color: white"></i>
-        </a>
+        <div class="header-actions">
+            <span class="status-pill" title="General information only, not a diagnosis">
+                <span class="status-dot" aria-hidden="true"></span>Health information
+            </span>
+            <a class="btn-ghost" href="/?reset=1" title="Start a new conversation">
+                <svg aria-hidden="true"><use href="#i-reset"/></svg><span class="btn-label">New chat</span>
+                <span class="sr-only">Start a new conversation</span>
+            </a>
+        </div>
     </div>
-</nav>
+</header>
 
-<div class="content">
+<main class="chat-main" id="main">
     {% block body %}{% endblock %}
-</div>
+</main>
 
-<div class="fixed-bottom-container">
-    <div class="search-bar-container">
-        <form class="d-flex mb-0 justify-content-center" method="GET" id="chat-form" action="/">
-            <div class="input-group p-1" style="background: #2F2F2F; border-radius: 50px; width: 100%;">
-                <input class="form-control"
-                       type="text"
-                       name="query"
-                       required
-                      autocomplete="off"
-                      autofocus
-                       style="background: #2F2F2F; border: none; border-radius: 50px 0 0 50px; color: white; box-shadow: none; outline: none;"
-                       placeholder="Message Anna Balla"
-                       aria-label="Search">
-                <button class="btn btn-outline-secondary" style="border: none; background-color: #2F2F2F; border-radius: 50%; padding: 0 15px;" type="submit">
-                    <i class="bi bi-search" style="color: white;"></i>
-                </button>
-            </div>
-        </form>
+<div class="composer-wrap">
+    <form class="composer" method="GET" id="chat-form" action="/" novalidate>
+        <label class="sr-only" for="chat-input">Message Anna Balla</label>
+        <textarea id="chat-input"
+                  name="query"
+                  rows="1"
+                  required
+                  maxlength="2000"
+                  autocomplete="off"
+                  autofocus
+                  enterkeyhint="send"
+                  placeholder="Ask a health question or describe how you feel…"></textarea>
+        <button class="send-btn" id="send-btn" type="submit" aria-label="Send message">
+            <svg class="icon-send" aria-hidden="true"><use href="#i-send"/></svg>
+            <span class="spinner" aria-hidden="true"></span>
+        </button>
+    </form>
+    <div class="composer-hint">
+        <span>General information only — not a diagnosis. In an emergency, call your local emergency number.</span>
+        <span class="hint-keys"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
     </div>
-
-    <div class="programmer-text">
-        Anna Balla Chat_Bot is created by Syeda Qirat Wajahat Ali Peerzada
+    <div class="composer-hint programmer-text">
+        <span>Anna Balla Chat_Bot is created by Syeda Qirat Wajahat Ali Peerzada</span>
     </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
-        crossorigin="anonymous"></script>
 
 <script>
     (function () {
         const form = document.getElementById('chat-form');
-        const input = form ? form.querySelector('input[name="query"]') : null;
+        const input = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
         const board = document.getElementById('chat-board');
+        const thread = document.getElementById('chat-thread');
+        const live = document.getElementById('chat-live');
+        let pending = 0;
 
-        function scrollToBottom() {
+        function nearBottom() {
+            return !board || board.scrollHeight - board.scrollTop - board.clientHeight < 160;
+        }
+
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        function scrollToBottom(force) {
             if (!board) return;
-            board.scrollTop = board.scrollHeight;
+            if (force || nearBottom()) board.scrollTop = board.scrollHeight;
+        }
+
+        // New answers scroll so their first line is in view; long answers are
+        // then read from the top instead of jumping to their last line.
+        function revealReply(row) {
+            if (!board || !row) return;
+            const target = board.scrollTop + row.getBoundingClientRect().top
+                - board.getBoundingClientRect().top - 16;
+            board.scrollTo({ top: target, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        }
+
+        function avatar() {
+            const el = document.createElement('div');
+            el.className = 'avatar logo-mark';
+            el.setAttribute('aria-hidden', 'true');
+            return el;
+        }
+
+        function startConversation() {
+            if (thread) thread.classList.add('has-conversation');
         }
 
         function appendUser(text) {
-            if (!board) return;
+            if (!thread) return;
+            startConversation();
             const row = document.createElement('div');
-            row.className = 'chat-row chat-row-user';
+            row.className = 'chat-row chat-row-user is-new';
             const bubble = document.createElement('div');
             bubble.className = 'chat-bubble chat-bubble-user';
             bubble.textContent = text;
             row.appendChild(bubble);
-            board.appendChild(row);
+            thread.appendChild(row);
+            return row;
         }
 
-        function appendBot(html) {
-            if (!board) return;
+        // Place a bot row right after the user message it answers, so quick
+        // consecutive messages still read as question/answer pairs.
+        function place(row, anchor) {
+            if (anchor && anchor.parentNode === thread) anchor.after(row);
+            else thread.appendChild(row);
+        }
+
+        function botRow(extraClass) {
             const row = document.createElement('div');
-            row.className = 'chat-row chat-row-bot';
+            row.className = 'chat-row chat-row-bot is-new' + (extraClass ? ' ' + extraClass : '');
             const bubble = document.createElement('div');
             bubble.className = 'chat-bubble chat-bubble-bot';
             const name = document.createElement('div');
@@ -394,47 +159,171 @@
             name.textContent = 'Anna Balla';
             const text = document.createElement('div');
             text.className = 'chat-text';
-            text.innerHTML = html;
             bubble.appendChild(name);
             bubble.appendChild(text);
+            row.appendChild(avatar());
             row.appendChild(bubble);
-            board.appendChild(row);
+            return { row, text };
         }
 
-        if (form && input) {
-            form.addEventListener('submit', async (e) => {
-                // If JS is available, send as chat without full page reload.
-                e.preventDefault();
-                const message = (input.value || '').trim();
-                if (!message) return;
+        function appendBot(html, anchor) {
+            if (!thread) return;
+            const { row, text } = botRow();
+            text.innerHTML = html;
+            markBrokenImages(text);
+            place(row, anchor);
+            revealReply(row);
+            if (live) live.textContent = 'Anna Balla replied: ' + (text.textContent || '').trim().slice(0, 300);
+        }
 
-                appendUser(message);
-                scrollToBottom();
-                input.value = '';
-                input.focus();
+        function appendError(message, retryText, anchor) {
+            if (!thread) return;
+            const { row, text } = botRow('is-error');
+            text.textContent = 'Sorry — I couldn’t get a reply just now. Please check your connection and try again.';
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'btn-ghost retry-btn';
+            retry.textContent = 'Retry';
+            retry.addEventListener('click', () => {
+                const before = row.previousElementSibling;
+                row.remove();
+                queueSend(retryText, before);
+            });
+            text.appendChild(document.createElement('br'));
+            text.appendChild(retry);
+            place(row, anchor);
+            revealReply(row);
+            if (live) live.textContent = message;
+        }
 
-                try {
-                    const res = await fetch('/chat', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ message })
-                    });
-                    if (!res.ok) throw new Error('bad_response');
-                    const data = await res.json();
-                    const lastBot = (data.messages || []).slice().reverse().find(m => m.role === 'bot');
-                    if (lastBot && lastBot.text) {
-                        appendBot(lastBot.text);
-                        scrollToBottom();
-                    }
-                } catch (err) {
-                    appendBot('Sorry — something went wrong sending that message. Please try again.');
-                    scrollToBottom();
-                }
+        function showTyping(anchor) {
+            const { row, text } = botRow('is-typing');
+            text.innerHTML = '<span class="typing" role="status" aria-label="Anna Balla is typing">'
+                + '<span></span><span></span><span></span></span>'
+                + '<span class="typing-label">Thinking…</span>';
+            place(row, anchor);
+            scrollToBottom(true);
+            // Longer waits (e.g. a slow upstream model) get a reassuring label.
+            const slow = setTimeout(() => {
+                const label = row.querySelector('.typing-label');
+                if (label) label.textContent = 'Still working on it…';
+            }, 6000);
+            return () => { clearTimeout(slow); row.remove(); };
+        }
+
+        function markBrokenImages(root) {
+            root.querySelectorAll('img').forEach((img) => {
+                img.loading = 'lazy';
+                img.addEventListener('error', () => {
+                    img.classList.add('image-failed');
+                    img.alt = img.alt || 'Image unavailable';
+                }, { once: true });
             });
         }
 
-        // Initial scroll on load
-        setTimeout(scrollToBottom, 50);
+        function updateButton() {
+            const empty = !(input.value || '').trim();
+            sendBtn.disabled = empty && pending === 0;
+            sendBtn.classList.toggle('is-loading', pending > 0);
+            sendBtn.setAttribute('aria-label', pending > 0 ? 'Sending…' : 'Send message');
+        }
+
+        function autoGrow() {
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 180) + 'px';
+        }
+
+        // Session-consistency guard. The conversation state lives in a signed
+        // session cookie, so two overlapping /chat requests from this browser
+        // would both start from the same cookie and the later response would
+        // silently drop the other turn. Messages are therefore sent one at a
+        // time: a promise chain orders them within this tab, and the Web Locks
+        // API (where available) extends the same mutual exclusion to other tabs.
+        let sendChain = Promise.resolve();
+
+        function withChatLock(task) {
+            if (navigator.locks && navigator.locks.request) {
+                return navigator.locks.request('anna-balla-chat-session', task);
+            }
+            return task();
+        }
+
+        async function sendMessage(message, anchor) {
+            const hideTyping = showTyping(anchor);
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                if (!res.ok) throw new Error('bad_response');
+                const data = await res.json();
+                const lastBot = (data.messages || []).slice().reverse().find(m => m.role === 'bot');
+                hideTyping();
+                if (lastBot && lastBot.text) {
+                    appendBot(lastBot.text, anchor);
+                } else {
+                    appendError('No reply received.', message, anchor);
+                }
+            } catch (err) {
+                hideTyping();
+                appendError('The message could not be sent.', message, anchor);
+            } finally {
+                pending -= 1;
+                updateButton();
+            }
+        }
+
+        function queueSend(message, anchor) {
+            pending += 1;
+            updateButton();
+            sendChain = sendChain.then(() => withChatLock(() => sendMessage(message, anchor)));
+        }
+
+        function submit(message) {
+            message = (message || '').trim();
+            if (!message) return;
+            const userRow = appendUser(message);
+            scrollToBottom(true);
+            queueSend(message, userRow);
+        }
+
+        if (form && input) {
+            form.addEventListener('submit', (e) => {
+                // If JS is available, send as chat without full page reload.
+                e.preventDefault();
+                const message = (input.value || '').trim();
+                if (!message) { input.focus(); return; }
+                input.value = '';
+                autoGrow();
+                updateButton();
+                input.focus();
+                submit(message);
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                    e.preventDefault();
+                    form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
+                }
+            });
+            input.addEventListener('input', () => { autoGrow(); updateButton(); });
+            window.addEventListener('resize', autoGrow);
+            autoGrow();
+            updateButton();
+        }
+
+        document.querySelectorAll('[data-prompt]').forEach((card) => {
+            card.addEventListener('click', (e) => {
+                e.preventDefault();
+                submit(card.getAttribute('data-prompt'));
+                input.focus();
+            });
+        });
+
+        if (thread) markBrokenImages(thread);
+        // Initial position: newest message in view.
+        requestAnimationFrame(() => scrollToBottom(true));
     })();
 </script>
 

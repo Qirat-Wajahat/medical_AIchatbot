@@ -2,39 +2,64 @@
 
 {% block title %}Anna Balla Chat_Bot{% endblock %}
 
-{% block body %}
-<div class="container">
-    <div class="row">
-        <div class="col-12">
-            <div class="main-card">
-                <div id="chat-board" class="chat-board">
-                    {% if chat_history %}
-                        {% for m in chat_history %}
-                            {% if m.role == 'user' %}
-                                <div class="chat-row chat-row-user">
-                                    <div class="chat-bubble chat-bubble-user">{{ m.text }}</div>
-                                </div>
-                            {% elif m.role == 'bot' %}
-                                <div class="chat-row chat-row-bot">
-                                    <div class="chat-bubble chat-bubble-bot">
-                                        <div class="chat-name">Anna Balla</div>
-                                        <div class="chat-text">{{ m.text|safe }}</div>
-                                    </div>
-                                </div>
-                            {% endif %}
-                        {% endfor %}
-                    {% else %}
-                        <div class="chat-row chat-row-bot">
-                            <div class="chat-bubble chat-bubble-bot">
-                                <div class="chat-name">Anna Balla</div>
-                                <div class="chat-text">{{ welcome_message|safe }}</div>
-                            </div>
-                        </div>
-                    {% endif %}
-                </div>
-
-            </div>
-        </div>
+{% macro bot_row(html) -%}
+<div class="chat-row chat-row-bot">
+    <div class="avatar logo-mark" aria-hidden="true"></div>
+    <div class="chat-bubble chat-bubble-bot">
+        <div class="chat-name">Anna Balla</div>
+        <div class="chat-text">{{ html|safe }}</div>
     </div>
 </div>
+{%- endmacro %}
+
+{% block body %}
+{% set ns = namespace(has_user=false) %}
+{% for m in chat_history %}{% if m.role == 'user' %}{% set ns.has_user = true %}{% endif %}{% endfor %}
+<div id="chat-board" class="chat-board">
+    <div id="chat-thread" class="chat-thread{% if ns.has_user %} has-conversation{% endif %}"
+         role="log" aria-label="Conversation with Anna Balla" aria-relevant="additions">
+
+        <section class="welcome" aria-labelledby="welcome-title">
+            <div class="welcome-mark logo-mark" aria-hidden="true"></div>
+            <h1 id="welcome-title">How can I help with your health today?</h1>
+            <p class="welcome-lead">Ask about a condition, symptom or medicine, or tell me how you're feeling.
+                I'll explain things clearly and point out when to see a professional.</p>
+            <div class="prompt-grid">
+                <a class="prompt-card" href="/?query=Explain+diabetes+in+simple+terms" data-prompt="Explain diabetes in simple terms">
+                    <span class="prompt-icon" aria-hidden="true"><svg><use href="#i-book"/></svg></span>
+                    <span><span class="prompt-title">Understand a health condition</span>
+                        <span class="prompt-text">Explain diabetes in simple terms</span></span>
+                </a>
+                <a class="prompt-card" href="/?query=What+causes+headaches%3F" data-prompt="What causes headaches?">
+                    <span class="prompt-icon" aria-hidden="true"><svg><use href="#i-thermo"/></svg></span>
+                    <span><span class="prompt-title">Learn about common symptoms</span>
+                        <span class="prompt-text">What causes headaches?</span></span>
+                </a>
+                <a class="prompt-card" href="/?query=Tell+me+about+paracetamol" data-prompt="Tell me about paracetamol">
+                    <span class="prompt-icon" aria-hidden="true"><svg><use href="#i-pill"/></svg></span>
+                    <span><span class="prompt-title">General medicine information</span>
+                        <span class="prompt-text">Tell me about paracetamol</span></span>
+                </a>
+                <a class="prompt-card" href="/?query=What+are+healthy+habits%3F" data-prompt="What are healthy habits?">
+                    <span class="prompt-icon" aria-hidden="true"><svg><use href="#i-leaf"/></svg></span>
+                    <span><span class="prompt-title">Understand healthy habits</span>
+                        <span class="prompt-text">What are healthy habits?</span></span>
+                </a>
+            </div>
+            <p class="welcome-disclaimer">Anna Balla gives general information, not a diagnosis.
+                If symptoms are severe or sudden, seek urgent medical care.</p>
+        </section>
+
+        {% for m in chat_history %}
+            {% if m.role == 'user' %}
+                <div class="chat-row chat-row-user">
+                    <div class="chat-bubble chat-bubble-user">{{ m.text }}</div>
+                </div>
+            {% elif m.role == 'bot' and not (loop.first and m.text == welcome_message) %}
+                {{ bot_row(m.text) }}
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+<div id="chat-live" class="sr-only" aria-live="polite"></div>
 {% endblock %}

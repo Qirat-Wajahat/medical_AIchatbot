@@ -1,0 +1,3 @@
+# Benchmark-only dependencies (not needed to run the chatbot).
+# psutil: per-process RSS and CPU sampling of the Gunicorn master + worker tree.
+psutil>=5.9
