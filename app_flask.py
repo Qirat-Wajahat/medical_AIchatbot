@@ -1,12 +1,18 @@
-from flask import Flask, render_template, request, session, jsonify
+from flask import Flask, g, has_request_context, render_template, request, session, jsonify
+from werkzeug.exceptions import HTTPException
 from dotenv import load_dotenv
 from markupsafe import Markup
 import json
 import os
 import re
+import threading
 from models.disease_predictor import DiseasePredictionModel
-from utils.preprocessing import TextPreprocessor
-from services.groq_responder import generate_conversational_response, is_enabled as groq_is_enabled
+import time
+from services.groq_responder import (
+    generate_conversational_response,
+    get_stats as groq_stats,
+    is_enabled as groq_is_enabled,
+)
 from services.symptom_analyzer import (
     analyze_conversation as analyze_structured_conversation,
     analyze_symptoms as analyze_structured_symptoms,
@@ -36,16 +42,66 @@ app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
 # # Set secret key from environment variable with a safe development fallback
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'dev-secret-key-change-me')
 
-# Load models once on startup
 # `data/scenarios.txt` is used ONLY for communication style (questions/tone).
 # `data/medicines.json` is used as the medical knowledge base (disease/symptoms -> medicines).
-predictor = DiseasePredictionModel(
-    data_paths=[_MEDICINES_PATH],
-    scenario_path=_SCENARIOS_PATH,
-    use_scenarios_for_training=False,
-)
+#
+# Startup optimisation: the scenario follow-up retriever and the NLTK text
+# preprocessor are not used by any active route, so they are no longer built at
+# import time. Importing NLTK alone cost several seconds and hundreds of MB per
+# process, which every Gunicorn worker would pay. They are created on first use
+# (thread-safe, once per process) and stay available as `app_flask.predictor`
+# and `app_flask.preprocessor` for legacy callers.
+_LAZY_LOCK = threading.Lock()
+_LAZY_RESOURCES = {}
 
-preprocessor = TextPreprocessor()
+
+def _build_predictor():
+    return DiseasePredictionModel(
+        data_paths=[_MEDICINES_PATH],
+        scenario_path=_SCENARIOS_PATH,
+        use_scenarios_for_training=False,
+    )
+
+
+def _build_preprocessor():
+    from utils.preprocessing import TextPreprocessor
+    return TextPreprocessor()
+
+
+_LAZY_FACTORIES = {
+    "predictor": _build_predictor,
+    "preprocessor": _build_preprocessor,
+}
+
+
+def _get_lazy_resource(name: str):
+    resource = _LAZY_RESOURCES.get(name)
+    if resource is None:
+        with _LAZY_LOCK:
+            resource = _LAZY_RESOURCES.get(name)
+            if resource is None:
+                resource = _LAZY_FACTORIES[name]()
+                _LAZY_RESOURCES[name] = resource
+    return resource
+
+
+def get_predictor() -> DiseasePredictionModel:
+    return _get_lazy_resource("predictor")
+
+
+def get_preprocessor():
+    return _get_lazy_resource("preprocessor")
+
+
+def __getattr__(name):
+    # PEP 562: keeps `app_flask.predictor` / `app_flask.preprocessor` working.
+    if name in _LAZY_FACTORIES:
+        return _get_lazy_resource(name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+# The medicine catalogue (with its token index) IS on the request path, so it is
+# loaded eagerly once per process and treated as read-only afterwards.
 medicine_retriever = MedicineRetriever(_MEDICINES_PATH)
 
 # medicines.json product catalog cache (contains disease/symptoms/usage per item)
@@ -595,7 +651,7 @@ def _sanitize_style_line(line: str) -> str | None:
 
 def _render_style_followups(user_text: str, limit: int = 3) -> str:
     """Use scenarios.txt only for question style (sanitized)."""
-    lines = predictor.get_scenario_followups(user_text, top_k=max(6, limit * 2))
+    lines = get_predictor().get_scenario_followups(user_text, top_k=max(6, limit * 2))
     cleaned = []
     for ln in lines:
         s = _sanitize_style_line(ln)
@@ -687,12 +743,27 @@ def _store_symptom_context(structured):
     }
 
 
+def _requires_local_emergency_response(structured) -> bool:
+    """Deterministic emergency gate: True when Groq must not be consulted."""
+    return bool(
+        getattr(structured, "emergency_signals", None)
+        or getattr(structured, "suspected_emergency_signals", None)
+    )
+
+
 def _add_groq_response(analysis: dict, conversation: list[dict]) -> dict:
-    """Use Groq for the conversational reply while retaining app safety output."""
-    if not groq_is_enabled():
-        return analysis
+    """Use Groq for the conversational reply while retaining app safety output.
+
+    Emergency turns never reach Groq: a confirmed or suspected emergency signal
+    is answered with the locally generated instruction immediately, so a slow or
+    unavailable external API can never delay it.
+    """
     structured = analysis.get("analysis")
     if structured is None:
+        return analysis
+    if _requires_local_emergency_response(structured):
+        return analysis
+    if not groq_is_enabled():
         return analysis
     context = {
         "confirmed_symptoms": structured.confirmed,
@@ -706,7 +777,10 @@ def _add_groq_response(analysis: dict, conversation: list[dict]) -> dict:
         "suspected_emergency_signals": structured.suspected_emergency_signals,
         "follow_up_questions": analysis.get("follow_up_questions", []),
     }
+    groq_started = time.perf_counter()
     response = generate_conversational_response(conversation, context)
+    if has_request_context():
+        g.groq_seconds = time.perf_counter() - groq_started
     if response and not _is_safe_groq_response(response, structured):
         response = ""
     if response:
@@ -1353,6 +1427,51 @@ def chat():
     _ensure_welcome_in_history()
     _process_user_turn(message)
     return jsonify({'ok': True, 'messages': _get_chat_history()})
+
+
+def _benchmark_instrumentation_enabled() -> bool:
+    return os.getenv('ANNA_BENCHMARK_INSTRUMENTATION', '0').strip().lower() in {'1', 'true', 'yes'}
+
+
+@app.route('/healthz', methods=['GET'])
+def healthz():
+    """Liveness probe. Reports which worker process answered (for load-balancing checks)."""
+    body = {'ok': True, 'worker_pid': os.getpid()}
+    if _benchmark_instrumentation_enabled():
+        body['groq'] = groq_stats()
+    return jsonify(body)
+
+
+@app.before_request
+def _start_request_timer():
+    g.request_started = time.perf_counter()
+
+
+@app.after_request
+def _add_server_timing(response):
+    # Minimal, opt-in instrumentation used by the benchmark suite to separate
+    # application time from (real or simulated) Groq waiting time.
+    if _benchmark_instrumentation_enabled() and 'request_started' in g:
+        total_ms = (time.perf_counter() - g.request_started) * 1000
+        groq_ms = g.get('groq_seconds', 0.0) * 1000
+        response.headers['Server-Timing'] = (
+            f"app;dur={total_ms - groq_ms:.2f}, groq;dur={groq_ms:.2f}, total;dur={total_ms:.2f}"
+        )
+        response.headers['X-Worker-Pid'] = str(os.getpid())
+    return response
+
+
+@app.errorhandler(Exception)
+def _handle_unexpected_error(error):
+    if isinstance(error, HTTPException):
+        return error
+    app.logger.exception("Unhandled error while processing %s", request.path)
+    # Do not persist a half-applied turn: leaving the session unmodified means
+    # no Set-Cookie is sent and the browser keeps its last consistent state.
+    session.modified = False
+    if request.path == '/chat':
+        return jsonify({'ok': False, 'error': 'internal_error'}), 500
+    return "Internal Server Error", 500
 
 
 if __name__ == '__main__':

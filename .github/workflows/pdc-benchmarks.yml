@@ -1,0 +1,148 @@
+# Linux / Gunicorn PDC benchmarks for Anna Balla, run on a temporary GitHub runner.
+#
+# Runs on: a push to any branch named pdc/** (e.g. pdc/benchmarks), or manually
+# from the Actions tab once this file is on the default branch.
+#
+# Safety:
+#   * No secrets are referenced. GROQ_API_KEY is forced empty; Groq is either
+#     disabled or replaced by benchmarks/mock_groq.py on 127.0.0.1 (no network).
+#   * Load-test messages are fixed synthetic phrases (benchmarks/loadgen.py).
+#   * Only benchmark JSON/CSV/text results are uploaded as artifacts.
+#
+# Retrieve results:
+#   gh run list --workflow pdc-benchmarks.yml
+#   gh run download <run-id> -n pdc-benchmark-summary -D benchmarks/results/linux
+name: PDC benchmarks (Linux, Gunicorn)
+
+on:
+  push:
+    branches: ["pdc/**"]
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: "Measured seconds per run"
+        default: "15"
+      users:
+        description: "Concurrent user levels"
+        default: "1,5,10,20,50"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdc-benchmarks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GROQ_API_KEY: ""
+  GROQ_LLM_ENABLED: "0"
+  DISABLE_NLTK_DOWNLOADS: "1"
+  PYTHONUNBUFFERED: "1"
+  BASELINE_COMMIT: f914a11
+  DURATION: ${{ github.event.inputs.duration || '15' }}
+  USERS: ${{ github.event.inputs.users || '1,5,10,20,50' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt -r benchmarks/requirements.txt
+      - name: Unit, safety and concurrency tests
+        run: python -m unittest -v
+      - name: Gunicorn smoke test (2 processes x 2 threads, all workers answer)
+        run: |
+          ANNA_WORKERS=2 ANNA_THREADS=2 ANNA_BIND=127.0.0.1:8765 FLASK_SECRET_KEY=ci-only \
+            python -m gunicorn -c gunicorn.conf.py wsgi:application &
+          GPID=$!
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8765/healthz && break; sleep 0.5; done
+          pids=$(for i in $(seq 1 40); do curl -s http://127.0.0.1:8765/healthz; echo; done | python -c "import sys,json; print(len({json.loads(l)['worker_pid'] for l in sys.stdin if l.strip()}))")
+          echo "distinct worker pids: $pids"
+          test "$pids" -ge 2
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+            -d '{"message":"I have a cough"}' http://127.0.0.1:8765/chat)
+          test "$code" = "200"
+          kill -TERM "$GPID"; wait "$GPID" || true
+
+  bench:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        groq: ["off", "0", "500", "1000", "2000"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt -r benchmarks/requirements.txt
+      - name: Runner hardware
+        run: |
+          mkdir -p out
+          { nproc; lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core'; free -m; } | tee out/hardware-${{ matrix.groq }}.txt
+      - name: Export original (pre-PDC) code for baseline comparisons
+        if: matrix.groq == 'off'
+        run: |
+          mkdir -p "$RUNNER_TEMP/original"
+          git archive "$BASELINE_COMMIT" | tar -x -C "$RUNNER_TEMP/original"
+      - name: Startup time and memory, original vs optimized (Linux)
+        if: matrix.groq == 'off'
+        run: |
+          python -m benchmarks.startup_profile --app-dir "$RUNNER_TEMP/original" --runs 7 --label original-linux \
+            --disable-nltk-downloads --out out/startup_original_linux.json
+          python -m benchmarks.startup_profile --app-dir . --runs 7 --label optimized-linux \
+            --out out/startup_optimized_linux.json
+      - name: "Experiments A-D x users (Groq: ${{ matrix.groq }})"
+        run: |
+          PRELOAD=0
+          if [ "${{ matrix.groq }}" = "off" ]; then PRELOAD=both; fi
+          python -m benchmarks.run_matrix --experiments A,B,C,D --groq "${{ matrix.groq }}" \
+            --users "$USERS" --duration "$DURATION" --warmup 3 --preload "$PRELOAD" \
+            --out out/matrix-${{ matrix.groq }}.jsonl
+      - name: Original code under Gunicorn (A, B; Groq off)
+        if: matrix.groq == 'off'
+        run: |
+          python -m benchmarks.run_matrix --experiments A,B --groq off --users "$USERS" \
+            --duration "$DURATION" --warmup 3 --app-dir "$RUNNER_TEMP/original" --app-label original \
+            --out out/matrix-original.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdc-bench-${{ matrix.groq }}
+          path: out/
+          retention-days: 30
+
+  summary:
+    needs: bench
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pdc-bench-*
+          path: parts
+          merge-multiple: true
+      - name: Build report
+        run: |
+          mkdir -p summary
+          cp parts/* summary/ 2>/dev/null || true
+          cat parts/matrix-*.jsonl > summary/all-linux.jsonl
+          python -m benchmarks.report summary/all-linux.jsonl --csv summary/all-linux.csv | tee summary/report.txt
+          { echo '```'; cat summary/report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdc-benchmark-summary
+          path: summary/
+          retention-days: 30

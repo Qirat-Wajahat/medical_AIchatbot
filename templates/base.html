@@ -401,8 +401,43 @@
             board.appendChild(row);
         }
 
+        // Session-consistency guard. The conversation state lives in a signed
+        // session cookie, so two overlapping /chat requests from this browser
+        // would both start from the same cookie and the later response would
+        // silently drop the other turn. Messages are therefore sent one at a
+        // time: a promise chain orders them within this tab, and the Web Locks
+        // API (where available) extends the same mutual exclusion to other tabs.
+        let sendChain = Promise.resolve();
+
+        function withChatLock(task) {
+            if (navigator.locks && navigator.locks.request) {
+                return navigator.locks.request('anna-balla-chat-session', task);
+            }
+            return task();
+        }
+
+        async function sendMessage(message) {
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                if (!res.ok) throw new Error('bad_response');
+                const data = await res.json();
+                const lastBot = (data.messages || []).slice().reverse().find(m => m.role === 'bot');
+                if (lastBot && lastBot.text) {
+                    appendBot(lastBot.text);
+                    scrollToBottom();
+                }
+            } catch (err) {
+                appendBot('Sorry — something went wrong sending that message. Please try again.');
+                scrollToBottom();
+            }
+        }
+
         if (form && input) {
-            form.addEventListener('submit', async (e) => {
+            form.addEventListener('submit', (e) => {
                 // If JS is available, send as chat without full page reload.
                 e.preventDefault();
                 const message = (input.value || '').trim();
@@ -413,23 +448,7 @@
                 input.value = '';
                 input.focus();
 
-                try {
-                    const res = await fetch('/chat', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ message })
-                    });
-                    if (!res.ok) throw new Error('bad_response');
-                    const data = await res.json();
-                    const lastBot = (data.messages || []).slice().reverse().find(m => m.role === 'bot');
-                    if (lastBot && lastBot.text) {
-                        appendBot(lastBot.text);
-                        scrollToBottom();
-                    }
-                } catch (err) {
-                    appendBot('Sorry — something went wrong sending that message. Please try again.');
-                    scrollToBottom();
-                }
+                sendChain = sendChain.then(() => withChatLock(() => sendMessage(message)));
             });
         }
 
