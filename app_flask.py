@@ -23,6 +23,14 @@ from services.medicine_context import (
     classify_medicine_intent,
     is_possible_overdose,
 )
+from services import health_info
+from services.groq_responder import generate_educational_answer
+from services.intent_classifier import (
+    EMERGENCY, FOLLOW_UP, GENERAL_INFO, GREETING, INTRODUCTION, MEDICINE_INFO, PAST_SYMPTOM,
+    SMALL_TALK, SYMPTOM_REPORT, THIRD_PARTY, UNCLEAR,
+    classify as classify_intent,
+    topic_for_symptom,
+)
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(_BASE_DIR, '.env'))
@@ -119,6 +127,22 @@ _CATALOG_BRAND_TOKENS = {
         "pain", "cold", "flu", "fever", "syrup", "tablets", "tablet",
     }
 }
+# Brand names usable for medicine-intent detection: drop anything that is also a
+# health topic, symptom or common word so "relief" or "cough" never look like a brand.
+_COMMON_WORDS = {
+    "relief", "strong", "extra", "advanced", "forte", "nasal", "baby", "kids", "junior",
+    "adult", "adults", "daily", "night", "plus", "max", "ultra", "super", "fast", "rapid",
+    "original", "classic", "family", "health", "healthy", "care", "first", "aid", "allergy",
+    "sleep", "cough", "throat", "stomach", "digestive", "multi", "immune", "omega", "calcium",
+    "iron", "zinc", "magnesium", "protein", "skin", "hair", "oral", "eye", "ear", "drops",
+    "cream", "lotion", "spray", "capsules", "capsule", "sachet", "sachets", "powder", "liquid",
+    "suspension", "solution", "infant", "infants", "toddler", "sugar", "honey", "lemon",
+    "orange", "cherry", "mint", "fresh", "clear", "gentle", "sensitive", "control", "balance",
+}
+_CATALOG_BRAND_TOKENS_FOR_INTENT = frozenset(
+    token for token in _CATALOG_BRAND_TOKENS
+    if token not in _COMMON_WORDS and not health_info.find_mentions(token)
+)
 
 
 def _html_escape(text: str) -> str:
@@ -167,6 +191,11 @@ def _extract_name(text: str) -> str | None:
     return candidate
 
 
+_CONVERSATION_KEYS = (
+    "info_topic", "pending_clarification", "conversation_mode", "symptom_topic", "last_intent",
+)
+
+
 def _ensure_welcome_in_history():
     """Ensure the welcome message exists and start in symptom-intake mode."""
     history = _get_chat_history()
@@ -179,6 +208,8 @@ def _ensure_welcome_in_history():
         session.pop('patient_context', None)
         session.pop('displayed_products', None)
         session.pop('pending_medicine_intent', None)
+        for key in _CONVERSATION_KEYS:
+            session.pop(key, None)
         _append_message('bot', _format_welcome())
         return
 
@@ -1330,22 +1361,299 @@ def _handle_medicine_question(message: str) -> str | None:
     return reply
 
 
+def _append_medicine_reply(medicine_response):
+    if isinstance(medicine_response, Markup):
+        _append_message("bot", str(medicine_response))
+    else:
+        _append_message("bot", f"<div>{_html_escape(medicine_response)}</div>")
+
+
+def _medicine_followup_pending(message: str) -> bool:
+    return bool(
+        (session.get("awaiting_medicine_age") or session.get("awaiting_medicine_product"))
+        and session.get("pending_medicine_intent")
+        and _medicine_followup_matches(message)
+    )
+
+
+def _intent_context() -> dict:
+    return {
+        "last_topic": session.get("info_topic"),
+        "symptom_active": session.get("conversation_mode") == "symptoms",
+        "symptom_topic": session.get("symptom_topic"),
+        "pending": session.get("pending_clarification"),
+        "known_name": session.get("user_name"),
+        "products_displayed": bool(session.get("displayed_products")),
+    }
+
+
 def _process_user_turn(message: str):
+    """Route one user turn by intent (see services/intent_classifier.py).
+
+    Order matters for safety:
+      1. Overdose and in-progress medicine questions -> existing medicine handler.
+      2. Emergency signals -> local emergency reply (never Groq).
+      3. Everything else by intent; only personal symptom reports enter the
+         symptom-analysis pipeline, so questions and other people's symptoms
+         no longer become "your" symptoms.
+    """
     _append_message("user", message)
-    if _is_greeting(message):
-        bot_message = "Hello. How can I help? Please describe your symptoms and when they started."
-        session["stage"] = "awaiting_symptoms"
-        _append_message("bot", bot_message)
+    pending = session.pop("pending_clarification", None)
+
+    if is_possible_overdose(message) or _medicine_followup_pending(message):
+        _append_medicine_reply(_handle_medicine_question(message))
         return
 
-    medicine_response = _handle_medicine_question(message)
-    if medicine_response is not None:
-        if isinstance(medicine_response, Markup):
-            _append_message("bot", str(medicine_response))
+    context = _intent_context()
+    context["pending"] = pending
+    result = classify_intent(message, context, extra_medicine_names=_CATALOG_BRAND_TOKENS_FOR_INTENT)
+    session["last_intent"] = result.intent
+    if result.name and result.intent in (INTRODUCTION, SYMPTOM_REPORT, GREETING):
+        session["user_name"] = result.name
+
+    handler = _INTENT_HANDLERS.get(result.intent, _reply_unclear)
+    handler(message, result, pending)
+
+
+def _bot_html(html: str):
+    _append_message("bot", f"<div class=\"answer\">{html}</div>")
+
+
+def _first_name() -> str | None:
+    name = session.get("user_name")
+    return name.split()[0] if name else None
+
+
+def _reply_greeting(message, result, pending):
+    session["stage"] = "awaiting_symptoms"
+    name = _first_name()
+    if name:
+        _append_message("bot", f"Hello again, {_html_escape(name)}! How can I help you today?")
+    else:
+        _append_message("bot", "Hello. How can I help? Please describe your symptoms and when they started.")
+
+
+def _reply_introduction(message, result, pending):
+    if result.name:
+        name = _html_escape(result.name.split()[0])
+        _append_message("bot", f"Nice to meet you, {name}! How can I help you today?")
+    elif re.search(r"\bnew\b|first time", result.normalized):
+        _bot_html(
+            "<p>Welcome! I'm Anna Balla, a medical information assistant.</p>"
+            "<p>I can explain health topics, help you describe how you're feeling, or share general "
+            "medicine information. What would you like to do?</p>"
+        )
+    else:
+        _append_message("bot", "Nice to meet you too! How can I help you today?")
+
+
+_SMALL_TALK_REPLIES = {
+    "thanks": "You're welcome! Is there anything else I can help you with?",
+    "bye": "Take care! If anything changes or you have more questions, I'm here.",
+    "how_are_you": "I'm doing well, thank you for asking! How are you feeling today?",
+    "who_are_you": ("I'm Anna Balla, a medical information assistant. I can explain health topics, "
+                    "help you describe symptoms, and share general medicine information. "
+                    "I'm not a doctor and can't diagnose."),
+    "capabilities": ("I can explain health conditions and symptoms, help you describe how you're "
+                     "feeling and point out warning signs, and share general medicine information "
+                     "from my catalogue. What would you like to start with?"),
+    "ack": "Okay! Let me know if there's anything else you'd like to ask.",
+}
+
+
+def _reply_small_talk(message, result, pending):
+    _append_message("bot", _html_escape(_SMALL_TALK_REPLIES.get(result.small_talk_kind,
+                                                                 _SMALL_TALK_REPLIES["ack"])))
+
+
+def _reply_emergency(message, result, pending):
+    if result.subject == "third_party":
+        # Someone else's emergency: urgent local guidance, not stored as the user's symptoms.
+        who = f"your {result.relation}" if result.relation else "them"
+        signals = _natural_list(result.symptoms) or "these symptoms"
+        _bot_html(
+            f"<p>What you describe for {_html_escape(who)} — {_html_escape(signals)} — can be a "
+            "medical emergency.</p>"
+            "<p><strong>Please call your local emergency number or get them to emergency care "
+            "now.</strong> Stay with them while you wait for help.</p>"
+        )
+        return
+    _run_symptom_turn(message)
+
+
+def _reply_symptom_report(message, result, pending):
+    text = message
+    if result.follow_up_kind == "clarification" and pending:
+        # "yes" after "are you experiencing this now?" -> report the pending symptoms as current.
+        text = "I currently have " + _natural_list(list(pending.get("symptoms") or [])) \
+            if pending.get("symptoms") else message
+    elif result.normalized and result.normalized != message.lower():
+        # Typo-corrected text ("i hav a bad cof" -> "i have a bad cough") is used only
+        # when it reveals symptoms the raw text did not.
+        raw_found = analyze_structured_symptoms(message).symptom_status
+        fixed_found = analyze_structured_symptoms(result.normalized).symptom_status
+        if set(fixed_found) - set(raw_found):
+            text = result.normalized
+    _run_symptom_turn(text)
+
+
+def _reply_general_info(message, result, pending):
+    if result.topic:
+        session["info_topic"] = result.topic
+        if result.aspect == "relation" and result.second_topic:
+            html = health_info.answer_relation(result.topic, result.second_topic)
         else:
-            _append_message("bot", f"<div>{_html_escape(medicine_response)}</div>")
+            html = health_info.answer_topic(result.topic, result.aspect)
+        if result.emergency_note or health_info.emergency_topic(result.topic):
+            html += health_info.EMERGENCY_NOTE
+        _bot_html(html)
+        return
+    _answer_unknown_health_question(message, result)
+
+
+def _answer_unknown_health_question(message, result):
+    answer = generate_educational_answer(message, _get_chat_history()[:-1])
+    if answer and _is_safe_educational_answer(answer):
+        html = f"<p>{_html_escape(answer)}</p>" + health_info._note()
+        if result.emergency_note:
+            html += health_info.EMERGENCY_NOTE
+        _bot_html(html)
+        return
+    _bot_html(
+        "<p>I don't have reliable general information on that yet.</p>"
+        "<p>I can explain common topics such as fever, headaches, colds and flu, allergies, "
+        "diabetes, blood pressure, dehydration or healthy habits — or help you describe how "
+        "you're feeling. A doctor or pharmacist can answer more specific questions.</p>"
+    )
+
+
+def _is_safe_educational_answer(answer: str) -> bool:
+    lowered = answer.lower()
+    return not re.search(
+        r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|μg|g|ml|millilit(?:er|re)s?|tablets?|capsules?|puffs?)\b"
+        r"|\byou (?:have|probably have|likely have|may have|might have)\b"
+        r"|\b(?:take|stop taking|start taking)\s+(?:\w+\s+){0,2}(?:mg|tablets?|capsules?|dose)\b",
+        lowered,
+    ) and not (set(re.findall(r"[a-z]+", lowered)) & _CATALOG_BRAND_TOKENS)
+
+
+def _reply_follow_up(message, result, pending):
+    if result.follow_up_kind == "clarification":
+        if pending and pending.get("type") == "past":
+            _append_message("bot", "I'm glad it has gone away. If it comes back or anything new "
+                                   "starts, let me know. Is there anything else I can help with?")
+            return
+        if result.topic:
+            session["info_topic"] = result.topic
+            _bot_html(health_info.answer_topic(result.topic, "overview"))
+            return
+        _append_message("bot", "Okay! What would you like to know?")
+        return
+    if result.topic:
+        session["info_topic"] = result.topic
+        html = health_info.answer_topic(result.topic, result.aspect, follow_up=True)
+        if result.emergency_note:
+            html += health_info.EMERGENCY_NOTE
+        _bot_html(html)
+        return
+    _reply_unclear(message, result, pending)
+
+
+def _reply_third_party(message, result, pending):
+    who = f"your {result.relation}" if result.relation else "they"
+    lead = (f"I'm sorry {who} {'is' if result.relation else 'are'} not feeling well. "
+            "I can't assess someone else from here, but I can share general information.")
+    html = f"<p>{_html_escape(lead)}</p>"
+    if result.topic:
+        session["info_topic"] = result.topic
+        html += health_info.answer_topic(result.topic, "summary")
+    html += ("<p>If you're worried about how they're doing, a doctor or pharmacist can assess them. "
+             "Would you like to know more, for example what causes it or what usually helps?</p>")
+    _bot_html(html)
+
+
+def _reply_past_symptom(message, result, pending):
+    symptoms = result.symptoms or ([result.topic] if result.topic else [])
+    described = _natural_list(symptoms) or "that"
+    session["pending_clarification"] = {"type": "past", "symptoms": symptoms, "topic": result.topic}
+    if result.topic:
+        session["info_topic"] = result.topic
+    _append_message("bot", _html_escape(
+        f"Thanks for letting me know about the {described} you had. "
+        "Are you still experiencing it now, or has it gone away?"
+    ))
+
+
+def _reply_medicine(message, result, pending):
+    med_intent = classify_medicine_intent(message)
+    prior_emergency = (session.get("symptom_context") or {}).get("emergency_signals")
+    if result.medicine and med_intent in (None, "indication", "side_effects") \
+            and _resolve_medicine_product(message) is None:
+        if prior_emergency:
+            _append_medicine_reply(
+                "You mentioned a warning sign that needs urgent attention. Please call your "
+                "local emergency number or seek emergency care now."
+            )
+            return
+        aspect = "side_effects" if (result.aspect == "side_effects" or med_intent == "side_effects") \
+            else "summary"
+        html = health_info.answer_medicine(result.medicine, aspect)
+        entry = health_info.MEDICINES[result.medicine]
+        products = [] if result.medicine == "antibiotics" else medicine_retriever.search_by_name(
+            entry["aliases"], limit=3)
+        if products:
+            _remember_displayed_products(products)
+            html += ("<p>Matching items in the catalogue (catalogue entries only, not a "
+                     "recommendation):</p>" + format_product_cards(products))
+        _bot_html(html)
         return
 
+    reply = _handle_medicine_question(message)
+    if reply is not None:
+        _append_medicine_reply(reply)
+        return
+    if result.medicine or result.reasons and "medicine named" in result.reasons:
+        terms = list(health_info.MEDICINES[result.medicine]["aliases"]) if result.medicine else [
+            token for token in _CATALOG_BRAND_TOKENS_FOR_INTENT
+            if re.search(rf"\b{re.escape(token)}\b", result.normalized)]
+        products = medicine_retriever.search_by_name(terms, limit=3)
+        if products:
+            _remember_displayed_products(products)
+            _bot_html("<p>Here's what the catalogue lists. Ask me about the recorded usage or "
+                      "side effects of any of these.</p>" + format_product_cards(products))
+            return
+    _reply_unclear(message, result, pending)
+
+
+def _remember_displayed_products(products):
+    displayed = session.get("displayed_products") or []
+    by_key = {(_normalize_product_reference(p.get("name") or ""), str(p.get("type") or "")): p
+              for p in displayed}
+    for product in products:
+        identity = _product_identity(product)
+        by_key[(_normalize_product_reference(identity["name"]), identity["type"])] = identity
+    session["displayed_products"] = list(by_key.values())[-30:]
+
+
+def _reply_unclear(message, result, pending):
+    if result.topic:
+        title = health_info.topic_title(result.topic).lower()
+        session["pending_clarification"] = {
+            "type": "self_or_info", "symptoms": result.symptoms, "topic": result.topic,
+        }
+        _append_message("bot", _html_escape(
+            f"Just to make sure I understand: are you experiencing {title} yourself, "
+            "or would you like general information about it?"
+        ))
+        return
+    _append_message("bot", _html_escape(
+        "I'm not sure I understood. Are you asking about a health topic, or would you like "
+        "to tell me how you're feeling?"
+    ))
+
+
+def _run_symptom_turn(message: str):
+    """The existing personal symptom-analysis pipeline (unchanged behaviour)."""
     session["stage"] = "awaiting_symptoms"
     symptom_history = session.get("symptom_history") or []
     symptom_history.append(message)
@@ -1384,6 +1692,25 @@ def _process_user_turn(message: str):
         session["displayed_products"] = list(unique_products.values())[-30:]
     analysis = _add_groq_response(analysis, _get_chat_history())
     _append_message("bot", analysis.get("bot_message", ""))
+    session["conversation_mode"] = "symptoms"
+    confirmed = (session.get("symptom_context") or {}).get("confirmed_symptoms") or []
+    if confirmed:
+        session["symptom_topic"] = topic_for_symptom(confirmed[0])
+
+
+_INTENT_HANDLERS = {
+    GREETING: _reply_greeting,
+    INTRODUCTION: _reply_introduction,
+    SMALL_TALK: _reply_small_talk,
+    EMERGENCY: _reply_emergency,
+    SYMPTOM_REPORT: _reply_symptom_report,
+    GENERAL_INFO: _reply_general_info,
+    FOLLOW_UP: _reply_follow_up,
+    THIRD_PARTY: _reply_third_party,
+    PAST_SYMPTOM: _reply_past_symptom,
+    MEDICINE_INFO: _reply_medicine,
+    UNCLEAR: _reply_unclear,
+}
 
 
 @app.route('/', methods=['GET'])
@@ -1403,6 +1730,8 @@ def index():
         session.pop('awaiting_medicine_age', None)
         session.pop('awaiting_medicine_product', None)
         session.pop('awaiting_patient_field', None)
+        for key in _CONVERSATION_KEYS:
+            session.pop(key, None)
 
     _ensure_welcome_in_history()
 
