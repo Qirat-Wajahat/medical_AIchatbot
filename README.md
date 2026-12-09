@@ -266,10 +266,10 @@ Groq response generation is enabled when `GROQ_API_KEY` is configured and `GROQ_
 
 ## Project documentation
 
-- [Architecture](./ARCHITECTURE.md)
-- [Execution flow](./EXECUTION_FLOW.md)
-- [PDC implementation status](./PDC_IMPLEMENTATION.md)
-- [Performance analysis](./PERFORMANCE_ANALYSIS.md)
-- [Benchmarking guide](./BENCHMARKING.md)
-- [Testing guide](./TESTING.md)
-- [Improvement roadmap](./IMPROVEMENT_ROADMAP.md)
+- [Architecture](W:\uni projects\Data Science Project\medical_AIchatbot\docs\ARCHITECTURE.md)
+- [Execution flow](W:\uni projects\Data Science Project\medical_AIchatbot\docs\EXECUTION_FLOW.md)
+- [PDC implementation status](W:\uni projects\Data Science Project\medical_AIchatbot\docs\PDC_IMPLEMENTATION.md)
+- [Performance analysis](W:\uni projects\Data Science Project\medical_AIchatbot\docs\PERFORMANCE_ANALYSIS.md)
+- [Benchmarking guide](W:\uni projects\Data Science Project\medical_AIchatbot\docs\BENCHMARKING.md)
+- [Testing guide](W:\uni projects\Data Science Project\medical_AIchatbot\docs\TESTING.md)
+- [Improvement roadmap](W:\uni projects\Data Science Project\medical_AIchatbot\docs\IMPROVEMENT_ROADMAP.md)
