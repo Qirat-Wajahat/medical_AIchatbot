@@ -1,0 +1,18 @@
+{
+  "app_dir": "W:\\uni projects\\Data Science Project\\medical_AIchatbot",
+  "runs": 5,
+  "import_seconds_median": 1.0306135000428185,
+  "import_seconds_min": 0.7876133000245318,
+  "import_seconds_max": 1.0876743999542668,
+  "interpreter_rss_mb_median": 18.875,
+  "rss_after_import_mb_median": 45.9921875,
+  "nltk_loaded": false,
+  "legacy_modules_loaded": [
+    "models",
+    "models.disease_predictor"
+  ],
+  "python": "3.14.0",
+  "platform": "win32",
+  "label": "optimized",
+  "env_overrides": {}
+}

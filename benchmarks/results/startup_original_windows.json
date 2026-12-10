@@ -1,0 +1,28 @@
+{
+  "app_dir": "C:\\Users\\Hp\\AppData\\Local\\Temp\\claude\\s\\322166812322\\scratchpad\\baseline_src",
+  "runs": 5,
+  "import_seconds_median": 6.598437599954195,
+  "import_seconds_min": 4.412936800043099,
+  "import_seconds_max": 8.037626800010912,
+  "interpreter_rss_mb_median": 19.0,
+  "rss_after_import_mb_median": 419.26171875,
+  "nltk_loaded": true,
+  "legacy_modules_loaded": [
+    "models",
+    "models.disease_predictor",
+    "nltk",
+    "nltk.ccg",
+    "nltk.ccg.api",
+    "nltk.ccg.chart",
+    "nltk.ccg.combinator",
+    "nltk.ccg.lexicon",
+    "nltk.ccg.logic",
+    "nltk.chunk",
+    "nltk.chunk.api",
+    "nltk.chunk.named_entity"
+  ],
+  "python": "3.14.0",
+  "platform": "win32",
+  "label": "original",
+  "env_overrides": {}
+}

@@ -1,0 +1,30 @@
+{
+  "app_dir": "/home/runner/work/_temp/original",
+  "runs": 7,
+  "import_seconds_median": 1.270853797000001,
+  "import_seconds_min": 1.2682938749999977,
+  "import_seconds_max": 1.5408539559999994,
+  "interpreter_rss_mb_median": 13.59765625,
+  "rss_after_import_mb_median": 334.29296875,
+  "nltk_loaded": true,
+  "legacy_modules_loaded": [
+    "models",
+    "models.disease_predictor",
+    "nltk",
+    "nltk.ccg",
+    "nltk.ccg.api",
+    "nltk.ccg.chart",
+    "nltk.ccg.combinator",
+    "nltk.ccg.lexicon",
+    "nltk.ccg.logic",
+    "nltk.chunk",
+    "nltk.chunk.api",
+    "nltk.chunk.named_entity"
+  ],
+  "python": "3.14.10",
+  "platform": "linux",
+  "label": "original-linux",
+  "env_overrides": {
+    "DISABLE_NLTK_DOWNLOADS": "1"
+  }
+}
