@@ -1,0 +1,18 @@
+{
+  "app_dir": "/home/runner/work/medical_AIchatbot/medical_AIchatbot",
+  "runs": 7,
+  "import_seconds_median": 0.12813729299999466,
+  "import_seconds_min": 0.12781890300000498,
+  "import_seconds_max": 0.15290640099999564,
+  "interpreter_rss_mb_median": 13.609375,
+  "rss_after_import_mb_median": 41.56640625,
+  "nltk_loaded": false,
+  "legacy_modules_loaded": [
+    "models",
+    "models.disease_predictor"
+  ],
+  "python": "3.14.10",
+  "platform": "linux",
+  "label": "optimized-linux",
+  "env_overrides": {}
+}

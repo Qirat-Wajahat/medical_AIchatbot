@@ -22,7 +22,9 @@ from app_flask import app
 from services import groq_responder
 
 
-SAFE_GROQ_REPLY = "Thanks for sharing that. When did it start?"
+# The app chooses the follow-up question itself (and appends it when Groq's
+# wording has none), so the mocked Groq reply is an acknowledgement only.
+SAFE_GROQ_REPLY = "Thanks for sharing that."
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 

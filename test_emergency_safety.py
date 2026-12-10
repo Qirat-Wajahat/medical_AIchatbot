@@ -75,12 +75,14 @@ class EmergencyBypassesGroqTests(unittest.TestCase):
         # Control: the gate is specific to emergencies, not a global Groq switch-off.
         with patch(
             "app_flask.generate_conversational_response",
-            return_value="Thanks for telling me. When did the cough start?",
+            return_value="Thanks for telling me about the cough.",
         ) as groq:
             with app.test_client() as client:
                 text = self._post(client, "I have a cough and runny nose")
         groq.assert_called_once()
-        self.assertIn("When did the cough start?", text)
+        self.assertIn("Thanks for telling me about the cough.", text)
+        # The app still asks its own (safety) question after Groq's wording.
+        self.assertIn("trouble breathing", text)
 
     def test_overdose_is_answered_locally(self):
         with patch("app_flask.generate_conversational_response") as groq:

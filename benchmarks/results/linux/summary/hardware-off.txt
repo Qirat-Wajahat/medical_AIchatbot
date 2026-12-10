@@ -1,0 +1,8 @@
+4
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1036       14214          43        1065       14947
+Swap:           3071           0        3071

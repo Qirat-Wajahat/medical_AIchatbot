@@ -18,12 +18,12 @@ from services.symptom_analyzer import (
     analyze_symptoms as analyze_structured_symptoms,
 )
 from services.medicine_retriever import MedicineRetriever
-from services.response_formatter import format_product_cards
 from services.medicine_context import (
     classify_medicine_intent,
     is_possible_overdose,
 )
 from services import health_info
+from services import symptom_tracker
 from services.groq_responder import generate_educational_answer
 from services.intent_classifier import (
     EMERGENCY, FOLLOW_UP, GENERAL_INFO, GREETING, INTRODUCTION, MEDICINE_INFO, PAST_SYMPTOM,
@@ -39,6 +39,20 @@ _MEDICINES_PATH = os.path.join(_DATA_DIR, 'medicines.json')
 _SCENARIOS_PATH = os.path.join(_DATA_DIR, 'scenarios.txt')
 
 _BOT_NAME = "Anna Balla"
+
+# Medicine selection is deliberately not automated (see _handle_medicine_question).
+MEDICINE_SELECTION_MESSAGE = (
+    "I can help you understand your symptoms and the kind of medical care you may need, "
+    "but I cannot select a medicine for you. A qualified healthcare professional or "
+    "pharmacist can check what is appropriate for your age and medical history. "
+    "If you're under 18, please involve a parent or guardian."
+)
+PERSONAL_DOSE_MESSAGE = (
+    "I can’t give a personal dose. If you’re asking about a specific product, please share its "
+    "exact name, strength, and form from the package and I can show what its catalogue record "
+    "lists. A doctor or pharmacist can advise on the right dose for you; for a minor, a parent "
+    "or guardian should check with them."
+)
 
 # Define absolute paths for templates and static files
 template_dir = os.path.join(os.path.dirname(__file__), 'templates')
@@ -193,6 +207,7 @@ def _extract_name(text: str) -> str | None:
 
 _CONVERSATION_KEYS = (
     "info_topic", "pending_clarification", "conversation_mode", "symptom_topic", "last_intent",
+    "symptom_record",
 )
 
 
@@ -1027,42 +1042,16 @@ def analyze_symptoms(
     else:
         safety_instruction = ""
 
+    # Symptom reports never retrieve catalogue products: matching products to
+    # symptoms would present them as treatments. The catalogue is only used when
+    # the user names a specific product and asks about its recorded information.
     products = []
-    if (
-        not structured.emergency_signals
-        and not structured.suspected_emergency_signals
-        and not structured.insufficient_evidence
-    ):
-        products = medicine_retriever.retrieve(structured.confirmed, limit=3)
-    seen_products = {
-        (
-            _normalize_product_reference(item.get("name") or ""),
-            str(item.get("type") or ""),
-        )
-        for item in (previously_displayed_products or [])
-        if isinstance(item, dict)
-    }
-    products = [
-        product for product in products
-        if (
-            _normalize_product_reference(product.get("name") or ""),
-            str(product.get("type") or ""),
-        ) not in seen_products
-    ]
-    cards = format_product_cards(products)
+    cards = ""
     follow_ups = _follow_up_questions(structured, asked_topics)
     fallback = _fallback_conversation(structured, follow_ups, user_name)
     safe_html = f"<div>{_html_escape(fallback)}</div>"
     if safety_instruction:
         safe_html += f"<div style=\"margin-top:.5rem;\">{_html_escape(safety_instruction)}</div>"
-    if cards:
-        safe_html += (
-            "<div style=\"margin-top:.65rem;\">These are catalogue items only, "
-            "not a diagnosis or a treatment recommendation. For a minor, a parent or "
-            "guardian should confirm suitability and dosage with a qualified healthcare "
-            "professional.</div>"
-            + cards
-        )
     return {
         "bot_message": safe_html,
         "has_catalog_matches": bool(products),
@@ -1299,38 +1288,10 @@ def _handle_medicine_question(message: str) -> str | None:
 
     if intent:
         if intent == "recommendation":
+            # Medicine selection is never automated: no catalogue search, no cards.
             session.pop("pending_medicine_intent", None)
             session.pop("pending_medicine_product", None)
-            products = medicine_retriever.retrieve(emergency.confirmed, limit=3)
-            if products:
-                displayed = session.get("displayed_products") or []
-                displayed_by_key = {
-                    (
-                        _normalize_product_reference(item.get("name") or ""),
-                        str(item.get("type") or ""),
-                    ): item
-                    for item in displayed
-                }
-                for product in products:
-                    identity = _product_identity(product)
-                    key = (
-                        _normalize_product_reference(identity["name"]),
-                        identity["type"],
-                    )
-                    displayed_by_key[key] = identity
-                session["displayed_products"] = list(displayed_by_key.values())[-30:]
-                return (
-                    Markup("<div>These are informational catalogue matches for reported symptoms, "
-                    "not personalized recommendations or prescriptions. A pharmacist or "
-                    "clinician can confirm suitability. For a minor, a parent or guardian "
-                    "should make that check with a qualified healthcare professional.</div>")
-                    + Markup(format_product_cards(products))
-                )
-            return (
-                "I couldn’t find a relevant medicine entry in the catalogue for the symptoms "
-                "you’ve shared. I can’t choose a medicine based on symptoms alone; a pharmacist "
-                "or clinician can check what may be suitable."
-            )
+            return MEDICINE_SELECTION_MESSAGE
         session["pending_medicine_intent"] = intent
         session.pop("awaiting_medicine_age", None)
         session.pop("awaiting_patient_field", None)
@@ -1346,10 +1307,12 @@ def _handle_medicine_question(message: str) -> str | None:
 
     if product is None:
         session["awaiting_medicine_product"] = True
-        return (
-            "Which one of the displayed products do you mean? Please share its exact "
-            "name, strength, and form from the package."
-        )
+        if session.get("displayed_products"):
+            return (
+                "Which one of the displayed products do you mean? Please share its exact "
+                "name, strength, and form from the package."
+            )
+        return PERSONAL_DOSE_MESSAGE
 
     session.pop("awaiting_medicine_product", None)
     session.pop("awaiting_patient_field", None)
@@ -1376,10 +1339,14 @@ def _medicine_followup_pending(message: str) -> bool:
     )
 
 
+def _symptom_record() -> dict:
+    return symptom_tracker.ensure_record(session.get("symptom_record"))
+
+
 def _intent_context() -> dict:
     return {
         "last_topic": session.get("info_topic"),
-        "symptom_active": session.get("conversation_mode") == "symptoms",
+        "symptom_active": symptom_tracker.is_active(_symptom_record()),
         "symptom_topic": session.get("symptom_topic"),
         "pending": session.get("pending_clarification"),
         "known_name": session.get("user_name"),
@@ -1407,12 +1374,54 @@ def _process_user_turn(message: str):
     context = _intent_context()
     context["pending"] = pending
     result = classify_intent(message, context, extra_medicine_names=_CATALOG_BRAND_TOKENS_FOR_INTENT)
-    session["last_intent"] = result.intent
     if result.name and result.intent in (INTRODUCTION, SYMPTOM_REPORT, GREETING):
         session["user_name"] = result.name
 
-    handler = _INTENT_HANDLERS.get(result.intent, _reply_unclear)
+    intent = _route_with_symptom_context(message, result)
+    session["last_intent"] = intent
+    handler = _INTENT_HANDLERS.get(intent, _reply_unclear)
     handler(message, result, pending)
+
+
+# Intents that keep their own handler even during a symptom conversation, unless
+# the message also carries new information about the user's own symptoms.
+_CONTEXT_SENSITIVE_INTENTS = {FOLLOW_UP, PAST_SYMPTOM, UNCLEAR, SMALL_TALK, MEDICINE_INFO}
+
+
+def _route_with_symptom_context(message: str, result) -> str:
+    """Decide whether this turn belongs to the ongoing symptom conversation.
+
+    The classifier sees one message; the symptom record knows the conversation.
+    While symptoms are being discussed, a message that updates the record
+    ("getting worse", "also my throat", "not anymore", "no") is a symptom turn
+    even when its wording looks like a question or a past-tense statement.
+    Emergencies, educational questions, other people's symptoms, greetings and
+    introductions keep their own routes.
+    """
+    if result.intent in (EMERGENCY, SYMPTOM_REPORT):
+        return result.intent
+    record = _symptom_record()
+    if result.intent == MEDICINE_INFO and not result.medicine and "medicine named" not in result.reasons:
+        # "I'm suffering from flu since last night. What medicine should I take?"
+        # reports symptoms AND asks about medicine: record the symptoms, then answer
+        # the medicine part with the standard safe guidance.
+        reported = symptom_tracker.parse(result.normalized, record).mentions
+        if any(mention.status in ("present", "possible") for mention in reported):
+            return SYMPTOM_REPORT
+    if not symptom_tracker.is_active(record) or result.intent not in _CONTEXT_SENSITIVE_INTENTS:
+        return result.intent
+    if result.intent == MEDICINE_INFO and (result.medicine or "medicine named" in result.reasons):
+        return result.intent            # "tell me about paracetamol" stays an information request
+    asks_info = result.intent == FOLLOW_UP and result.follow_up_kind == "info"
+    updates = symptom_tracker.parse(result.normalized, record, question=asks_info)
+    if asks_info and not (updates.mentions or updates.progression or updates.onset or updates.severity
+                          or updates.still or updates.resolved):
+        return result.intent            # "what causes it?" -> educational follow-up
+    if result.intent == SMALL_TALK and not (record.get("pending") and (updates.yes or updates.no)):
+        return result.intent            # "thanks", "bye"
+    if updates.meaningful:
+        return SYMPTOM_REPORT
+    return result.intent
 
 
 def _bot_html(html: str):
@@ -1478,23 +1487,11 @@ def _reply_emergency(message, result, pending):
             "now.</strong> Stay with them while you wait for help.</p>"
         )
         return
-    _run_symptom_turn(message)
+    _run_symptom_turn(message, result, pending)
 
 
 def _reply_symptom_report(message, result, pending):
-    text = message
-    if result.follow_up_kind == "clarification" and pending:
-        # "yes" after "are you experiencing this now?" -> report the pending symptoms as current.
-        text = "I currently have " + _natural_list(list(pending.get("symptoms") or [])) \
-            if pending.get("symptoms") else message
-    elif result.normalized and result.normalized != message.lower():
-        # Typo-corrected text ("i hav a bad cof" -> "i have a bad cough") is used only
-        # when it reveals symptoms the raw text did not.
-        raw_found = analyze_structured_symptoms(message).symptom_status
-        fixed_found = analyze_structured_symptoms(result.normalized).symptom_status
-        if set(fixed_found) - set(raw_found):
-            text = result.normalized
-    _run_symptom_turn(text)
+    _run_symptom_turn(message, result, pending)
 
 
 def _reply_general_info(message, result, pending):
@@ -1597,42 +1594,22 @@ def _reply_medicine(message, result, pending):
             return
         aspect = "side_effects" if (result.aspect == "side_effects" or med_intent == "side_effects") \
             else "summary"
-        html = health_info.answer_medicine(result.medicine, aspect)
-        entry = health_info.MEDICINES[result.medicine]
-        products = [] if result.medicine == "antibiotics" else medicine_retriever.search_by_name(
-            entry["aliases"], limit=3)
-        if products:
-            _remember_displayed_products(products)
-            html += ("<p>Matching items in the catalogue (catalogue entries only, not a "
-                     "recommendation):</p>" + format_product_cards(products))
-        _bot_html(html)
+        # General information only: no catalogue search and no product cards.
+        _bot_html(health_info.answer_medicine(result.medicine, aspect))
         return
 
     reply = _handle_medicine_question(message)
     if reply is not None:
         _append_medicine_reply(reply)
         return
-    if result.medicine or result.reasons and "medicine named" in result.reasons:
-        terms = list(health_info.MEDICINES[result.medicine]["aliases"]) if result.medicine else [
-            token for token in _CATALOG_BRAND_TOKENS_FOR_INTENT
-            if re.search(rf"\b{re.escape(token)}\b", result.normalized)]
-        products = medicine_retriever.search_by_name(terms, limit=3)
-        if products:
-            _remember_displayed_products(products)
-            _bot_html("<p>Here's what the catalogue lists. Ask me about the recorded usage or "
-                      "side effects of any of these.</p>" + format_product_cards(products))
-            return
+    if result.medicine or "medicine named" in result.reasons:
+        _bot_html(
+            "<p>I don't have general information about that medicine. If you share its exact "
+            "name, strength and form from the package, I can show what its catalogue record "
+            "lists about its use or side effects. A pharmacist can tell you more.</p>"
+        )
+        return
     _reply_unclear(message, result, pending)
-
-
-def _remember_displayed_products(products):
-    displayed = session.get("displayed_products") or []
-    by_key = {(_normalize_product_reference(p.get("name") or ""), str(p.get("type") or "")): p
-              for p in displayed}
-    for product in products:
-        identity = _product_identity(product)
-        by_key[(_normalize_product_reference(identity["name"]), identity["type"])] = identity
-    session["displayed_products"] = list(by_key.values())[-30:]
 
 
 def _reply_unclear(message, result, pending):
@@ -1652,50 +1629,337 @@ def _reply_unclear(message, result, pending):
     ))
 
 
-def _run_symptom_turn(message: str):
-    """The existing personal symptom-analysis pipeline (unchanged behaviour)."""
+def _save_symptom_record(record: dict):
+    session["symptom_record"] = record
+    session["conversation_mode"] = "symptoms" if symptom_tracker.is_active(record) else None
+    focus = symptom_tracker.focus_symptom(record)
+    topic = topic_for_symptom(focus) if focus else None
+    if topic:
+        # "What causes it?" during a symptom conversation refers to the symptom
+        # being discussed, not to an older educational topic.
+        session["symptom_topic"] = topic
+        session["info_topic"] = topic
+
+
+def _run_symptom_turn(message: str, result=None, pending=None):
+    """One turn of the personal symptom conversation.
+
+    Order (safety first):
+      1. Extract updates from this message only, using the structured record as
+         context (never re-reading the whole conversation into a prompt).
+      2. Refresh the deterministic analyzer state that drives emergency gating.
+      3. Emergency -> local instruction immediately (no Groq).
+      4. Apply updates to the symptom record; a "yes" to a safety question
+         escalates locally.
+      5. Choose ONE next question from what is still unknown.
+      6. Reply = what changed this turn + any advice + that question.
+         Groq may phrase it, but the app validates the wording and the question.
+    """
     session["stage"] = "awaiting_symptoms"
-    symptom_history = session.get("symptom_history") or []
-    symptom_history.append(message)
+    record = _symptom_record()
+    was_empty = not record["symptoms"]
+    normalized = (result.normalized if result is not None and result.normalized else message.lower())
+    updates = symptom_tracker.parse(normalized, record)
+
+    analyzer_text = message
+    if result is not None and result.follow_up_kind == "clarification" and pending:
+        # "yes" after "are you still experiencing it?" / "is it you or general info?"
+        names = list(pending.get("symptoms") or [])
+        if names:
+            analyzer_text = "I currently have " + _natural_list(names)
+            known = {mention.key for mention in updates.mentions}
+            updates.mentions += [
+                mention for mention in symptom_tracker.find_mentions(analyzer_text.lower(), True)
+                if mention.key not in known
+            ]
+            updates.yes = updates.no = False
+    elif result is not None and result.normalized and result.normalized != message.lower():
+        # Typo-corrected text ("i hav a bad cof") is used only when it reveals symptoms.
+        raw_found = analyze_structured_symptoms(message).symptom_status
+        fixed_found = analyze_structured_symptoms(result.normalized).symptom_status
+        if set(fixed_found) - set(raw_found):
+            analyzer_text = result.normalized
+
+    # Deterministic analyzer state (negations, emergency signals) across turns.
+    previous_context = session.get("symptom_context") or {}
+    symptom_history = (session.get("symptom_history") or []) + [analyzer_text]
     session["symptom_history"] = symptom_history[-12:]
     asked_topics = session.get("asked_followups") or []
     analysis = analyze_symptoms(
-        " ".join(symptom_history),
+        analyzer_text,
         user_name=session.get("user_name"),
-        conversation_messages=symptom_history,
+        conversation_messages=session["symptom_history"],
         asked_topics=asked_topics,
-        prior_symptom_context=session.get("symptom_context"),
-        previously_displayed_products=session.get("displayed_products"),
+        prior_symptom_context=previous_context,
     )
-    _store_symptom_context(analysis["analysis"])
-    asked_topics.extend(
-        item["topic"] for item in analysis.get("follow_up_questions", [])
-        if item["topic"] not in asked_topics
+    structured = analysis["analysis"]
+    _store_symptom_context(structured)
+
+    changes = symptom_tracker.apply(record, updates)
+
+    if _requires_local_emergency_response(structured):
+        asked_topics.extend(item["topic"] for item in analysis.get("follow_up_questions", [])
+                            if item["topic"] not in asked_topics)
+        session["asked_followups"] = asked_topics[-20:]
+        symptom_tracker.mark_asked(record, None)
+        _save_symptom_record(record)
+        _append_message("bot", analysis["bot_message"])
+        return
+
+    warning_yes = next((change for change in changes if change["type"] == "warning_yes"), None)
+    if warning_yes:
+        symptom_tracker.mark_asked(record, None)
+        _save_symptom_record(record)
+        _bot_html(_urgent_warning_reply(record, warning_yes))
+        return
+
+    question = symptom_tracker.next_question(record)
+    acknowledgement = _symptom_acknowledgement(record, changes, was_empty, structured, previous_context)
+    advice = _symptom_advice(record, changes)
+    medicine_intent = classify_medicine_intent(message)
+    medicine_note = ""
+    if medicine_intent == "dosage":
+        medicine_note = PERSONAL_DOSE_MESSAGE
+    elif updates.medicine_question or medicine_intent == "recommendation":
+        medicine_note = MEDICINE_SELECTION_MESSAGE
+    summary = any(change["type"] == "summary" for change in changes)
+    if advice and medicine_note:
+        # The medicine message already reminds minors to involve a parent or guardian.
+        advice = advice.replace(" If you're under 18, tell a parent or guardian too.", "")
+
+    offer_summary = {"id": "offer_summary", "kind": "offer_summary", "symptoms": [],
+                     "text": "Would you like a short summary of what you've told me to share with them?"}
+    if advice and not (question and question["kind"] == "warning"):
+        # After advice, offer help organising the information instead of a new questionnaire item.
+        question = offer_summary if "offer_summary" not in record["asked"] else None
+
+    closing = ""
+    if question is None and "closing" not in record["advice"] and not advice:
+        record["advice"].append("closing")
+        closing = ("That covers my main questions for now. If anything changes, or you notice warning "
+                   "signs such as trouble breathing, chest pain or confusion, seek medical care promptly.")
+        question = {"id": "offer_summary", "kind": "offer_summary", "symptoms": [],
+                    "text": "Would you like a short summary you can share with a doctor, pharmacist, "
+                            "or a parent or guardian?"}
+    if not acknowledgement and not advice and not medicine_note and not summary and not closing:
+        acknowledgement = ["Thanks."] if question else [
+            "Thanks. Let me know if anything changes, or ask me anything else."]
+
+    reply_text = None
+    if not (advice or medicine_note or summary or closing):
+        reply_text = _groq_symptom_reply(record, structured, acknowledgement, question)
+    if reply_text is None:
+        parts = [f"<p>{_html_escape(' '.join(acknowledgement))}</p>"] if acknowledgement else []
+        if summary:
+            parts.append("<p>Here's what you've told me so far:</p><ul>" + "".join(
+                f"<li>{_html_escape(line)}</li>" for line in symptom_tracker.summary_lines(record)
+            ) + "</ul>")
+        for paragraph in (advice, medicine_note, closing):
+            if paragraph:
+                parts.append(f"<p>{_html_escape(paragraph)}</p>")
+        if question:
+            parts.append(f"<p>{_html_escape(question['text'])}</p>")
+        reply_html = "".join(parts)
+    else:
+        reply_html = f"<p>{_html_escape(reply_text)}</p>"
+
+    symptom_tracker.mark_asked(record, question)
+    _save_symptom_record(record)
+    _bot_html(reply_html)
+
+
+def _urgent_warning_reply(record: dict, change: dict) -> str:
+    keys = change.get("symptoms") or []
+    urgent = any(key != "urinary burning" for key in keys)
+    asked = change.get("question") or "that question"
+    if urgent:
+        return (
+            f"<p>Thank you for telling me. Because you answered yes to “{_html_escape(asked)}”, "
+            "please get urgent medical care now. If it is severe or getting worse quickly, call "
+            "your local emergency number.</p>"
+            "<p>If you're under 18, tell a parent or guardian right away.</p>"
+        )
+    return (
+        f"<p>Thank you for telling me. Because you answered yes to “{_html_escape(asked)}”, "
+        "please see a doctor soon, ideally today.</p>"
+        "<p>If you're under 18, please involve a parent or guardian.</p>"
     )
-    session["asked_followups"] = asked_topics[-20:]
-    if analysis.get("products"):
-        displayed_products = session.get("displayed_products") or []
-        displayed_products.extend([
-            {
-                "name": product["name"],
-                "type": product.get("type", ""),
-                "url": product.get("url", ""),
-                "image": product.get("image", ""),
-            }
-            for product in analysis["products"]
-        ])
-        unique_products = {}
-        for product in displayed_products:
-            unique_products[
-                (_normalize_product_reference(product["name"]), product.get("type", ""))
-            ] = product
-        session["displayed_products"] = list(unique_products.values())[-30:]
-    analysis = _add_groq_response(analysis, _get_chat_history())
-    _append_message("bot", analysis.get("bot_message", ""))
-    session["conversation_mode"] = "symptoms"
-    confirmed = (session.get("symptom_context") or {}).get("confirmed_symptoms") or []
-    if confirmed:
-        session["symptom_topic"] = topic_for_symptom(confirmed[0])
+
+
+def _names_of(record: dict, keys) -> str:
+    return _natural_list([symptom_tracker.label(record, key) for key in keys])
+
+
+def _is_are(record: dict, keys) -> str:
+    keys = list(keys)
+    plural = len(keys) > 1 or symptom_tracker.label(record, keys[0]).endswith(("symptoms", "aches", "chills"))
+    return "are" if plural else "is"
+
+
+def _symptom_acknowledgement(record, changes, was_empty, structured, previous_context) -> list[str]:
+    """Sentences describing only what changed this turn (never a stale recap)."""
+    symptoms = record["symptoms"]
+    added = [c["symptom"] for c in changes if c["type"] in ("added", "now_present")]
+    onset_change = next((c for c in changes if c["type"] == "onset"), None)
+    sentences = []
+
+    if added:
+        names = []
+        for key in added:
+            entry = symptoms[key]
+            name = entry["label"]
+            if entry.get("description"):
+                name += f" (“{entry['description']}”)"
+            names.append(name)
+        timing = ""
+        if onset_change and set(onset_change["symptoms"]) & set(added):
+            timing = _onset_clause(onset_change["onset"])
+            onset_change = None if set(onset_change["symptoms"]) <= set(added) else onset_change
+        if was_empty:
+            sentences.append(f"I understand. You mentioned {_natural_list(names)}{timing}.")
+        else:
+            sentences.append(f"I've added {_natural_list(names)}{timing} to what you've told me.")
+        described = [key for key in added if symptoms[key].get("self_described")]
+        if described:
+            sentences.append(
+                f"I'll note “{symptoms[described[0]]['terms'][0]}” as {symptoms[described[0]]['label']} "
+                "you're experiencing, not as a confirmed diagnosis."
+            )
+
+    for change in changes:
+        kind = change["type"]
+        if kind == "possible":
+            entry = symptoms[change["symptom"]]
+            sentences.append(
+                f"You mentioned you think you might have {entry['terms'][0]}. I'll note that as a "
+                "possibility, not a diagnosis."
+            )
+        elif kind == "past":
+            sentences.append(f"Thanks for letting me know about the {_names_of(record, [change['symptom']])} "
+                             "you had.")
+        elif kind == "denied":
+            sentences.append(f"Thanks — I've noted that you don't have {_names_of(record, [change['symptom']])}.")
+        elif kind == "already_noted" and not added:
+            sentences.append(f"I already have your {_names_of(record, [change['symptom']])} noted, so there's "
+                             "no need to repeat it.")
+        elif kind == "still":
+            keys = change.get("symptoms") or [change["symptom"]]
+            sentences.append(f"Thanks for confirming that your {_names_of(record, keys)} "
+                             f"{_is_are(record, keys)} still there.")
+        elif kind == "resolved":
+            gone = "have" if _is_are(record, change["symptoms"]) == "are" else "has"
+            sentences.append(f"I'm glad to hear your {_names_of(record, change['symptoms'])} {gone} gone away. "
+                             "I've noted that.")
+        elif kind == "progression":
+            verb = _is_are(record, change["symptoms"])
+            phrase = {"worse": f"{verb} getting worse", "better": f"{verb} getting better",
+                      "same": f"{verb} about the same"}[change["value"]]
+            sentences.append(f"I've noted that your {_names_of(record, change['symptoms'])} {phrase}.")
+        elif kind == "severity":
+            sentences.append(f"I've noted that your {_names_of(record, change['symptoms'])} "
+                             f"{_is_are(record, change['symptoms'])} {change['value']}.")
+        elif kind == "corrected":
+            sentences.append(f"Thanks for clarifying. I've updated that to {change['description']}.")
+        elif kind == "warning_no":
+            sentences.append("Thank you for clarifying.")
+        elif kind == "no_other_symptoms":
+            sentences.append("Okay, thank you.")
+        elif kind == "onset_unknown":
+            sentences.append("That's okay.")
+
+    if onset_change:
+        sentences.append(f"I've noted that your {_names_of(record, onset_change['symptoms'])} "
+                         f"started{_onset_clause(onset_change['onset'], lead='')}.")
+
+    new_food = [item for item in structured.reported_food_context
+                if item not in (previous_context.get("reported_food_context") or [])]
+    if new_food:
+        sentences.append("That timing is useful context, but it does not establish the cause.")
+    return sentences
+
+
+def _onset_clause(onset: str, lead: str = " that began") -> str:
+    if onset.endswith("ago") or onset.startswith(("last ", "this ", "yesterday", "today", "on ")):
+        return f"{lead} {onset}"
+    if re.match(r"(?:\d+|a|one|two|three|four|five|a few|a couple of|several|the past|the last)\b", onset):
+        return f"{lead} {onset} ago" if lead else f" about {onset} ago"
+    return f"{lead} {onset}"
+
+
+def _symptom_advice(record: dict, changes: list[dict]) -> str:
+    """Professional-care advice, each trigger given once per symptom."""
+    given = record["advice"]
+    for change in changes:
+        if change["type"] == "progression" and change["value"] == "worse":
+            keys = [k for k in change["symptoms"] if f"worse:{k}" not in given]
+            if keys:
+                given.extend(f"worse:{k}" for k in keys)
+                return (f"Since your {_names_of(record, keys)} {_is_are(record, keys)} getting worse, "
+                        "please get advice from a "
+                        "qualified healthcare professional, such as a doctor or pharmacist. If you're under "
+                        "18, tell a parent or guardian too.")
+        if change["type"] == "severity" and change["value"] in ("severe", "8/10", "9/10", "10/10"):
+            keys = [k for k in change["symptoms"] if f"severe:{k}" not in given]
+            if keys:
+                given.extend(f"severe:{k}" for k in keys)
+                return ("Because it feels severe, please contact a doctor or other healthcare professional "
+                        "soon. If you're under 18, tell a parent or guardian.")
+    return ""
+
+
+_QUESTION_KIND_CHECKS = {
+    "onset": re.compile(r"\bwhen\b|\bhow long\b"),
+    "other_symptoms": re.compile(r"\bother symptoms?\b|\banything else\b|\bwhat symptoms\b"),
+    "progression": re.compile(r"\bbetter\b|\bworse\b"),
+    "severity": re.compile(r"\bmild\b|\bsevere\b|\brate\b|\bhow bad\b"),
+    "past_check": re.compile(r"\bstill\b|\bgone\b"),
+    "offer_summary": re.compile(r"\bsummary\b"),
+}
+
+
+def _groq_symptom_reply(record, structured, acknowledgement, question) -> str | None:
+    """Optional Groq wording for an ordinary symptom turn, validated by the app.
+
+    Groq receives the structured record and the single question the app chose.
+    Its reply is rejected when it is unsafe or asks a different question; a reply
+    without a question gets the app's question appended. Returns None to use
+    the local wording.
+    """
+    if not groq_is_enabled():
+        return None
+    context = {
+        "confirmed_symptoms": structured.confirmed,
+        "negated_symptoms": structured.negated,
+        "suspected_symptoms": structured.suspected,
+        "symptom_status": structured.symptom_status,
+        "symptom_sequence": structured.symptom_sequence,
+        "reported_food_context": structured.reported_food_context,
+        "duration": structured.duration,
+        "emergency_signals": structured.emergency_signals,
+        "suspected_emergency_signals": structured.suspected_emergency_signals,
+        "symptom_record": symptom_tracker.compact(record),
+        "acknowledge_this_turn": " ".join(acknowledgement),
+        "next_question": question["text"] if question else None,
+        "follow_up_questions": [{"topic": question["id"], "question": question["text"]}] if question else [],
+    }
+    started = time.perf_counter()
+    response = generate_conversational_response(_get_chat_history(), context)
+    if has_request_context():
+        g.groq_seconds = time.perf_counter() - started
+    if not response or not _is_safe_groq_response(response, structured):
+        return None
+    questions = response.count("?")
+    if questions == 0:
+        return f"{response} {question['text']}" if question else response
+    if not question or questions > 1:
+        return None
+    if question["text"] in response:
+        return response
+    check = _QUESTION_KIND_CHECKS.get(question["kind"])
+    if question["kind"] == "warning":
+        keywords = set(re.findall(r"[a-z]{5,}", question["text"].lower())) - {"having", "noticed", "any"}
+        return response if keywords & set(re.findall(r"[a-z]{5,}", response.lower())) else None
+    return response if check and check.search(response.lower()) else None
 
 
 _INTENT_HANDLERS = {

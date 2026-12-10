@@ -533,6 +533,9 @@ _SYMPTOM_TO_TOPIC = {
     "trouble breathing": "asthma", "rash": "rash", "itching": "rash",
     "urinary burning": "uti", "fatigue": "fatigue", "dizziness": "dizziness",
     "body aches": "flu",
+    # symptom_tracker keys
+    "throat discomfort": "sore throat", "cold symptoms": "common cold", "chills": "fever",
+    "loss of appetite": "nausea",
 }
 
 

@@ -485,22 +485,6 @@ a { color: var(--accent); }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.composer-hint {
-    max-width: var(--content);
-    margin: 7px auto 0;
-    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    color: var(--text-muted);
-    font-size: 0.74rem;
-}
-.composer-hint kbd {
-    font-family: inherit; font-size: 0.7rem;
-    padding: 1px 5px; border-radius: 4px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
-}
-
-.programmer-text { text-align: right; }
-
 /* ---------- Responsive ---------- */
 
 @media (max-width: 720px) {
@@ -511,9 +495,6 @@ a { color: var(--accent); }
     .chat-bubble-user { max-width: 88%; }
     .avatar { width: 28px; height: 28px; border-radius: 9px; }
     .chat-bubble-bot { max-width: calc(100% - 40px); }
-    .composer-hint { justify-content: center; text-align: center; }
-    .composer-hint .hint-keys { display: none; }
-    .programmer-text { text-align: center; }
 }
 
 @media (max-width: 420px) {
