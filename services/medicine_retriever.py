@@ -79,46 +79,6 @@ class MedicineRetriever:
     def _tokens(text):
         return set(re.findall(r"[a-z0-9]+", (text or "").lower()))
 
-    def search_by_name(self, terms, limit=3):
-        """Catalogue products whose name contains one of `terms` (read-only).
-
-        Uses the same safety filters as `retrieve`: a valid image, no
-        antibiotics, no diagnostic/test kits. Returns the same record shape.
-        """
-        patterns = [re.compile(rf"\b{re.escape(t.lower())}\b") for t in terms if t and len(t) >= 3]
-        results, seen = [], set()
-        for item in self.catalog:
-            name = (item.get("name") or "").strip()
-            lowered = name.lower()
-            if not name or not any(p.search(lowered) for p in patterns):
-                continue
-            image = (item.get("image") or "").strip()
-            image_url = urlparse(image)
-            if image_url.scheme not in {"http", "https"} or not image_url.netloc:
-                continue
-            searchable = " ".join([lowered, str(item.get("description") or "").lower()])
-            if any(marker in searchable for marker in ANTIBIOTIC_MARKERS):
-                continue
-            if re.search(r"\b(?:test|testing|diagnostic|screening)\b", lowered):
-                continue
-            key = re.sub(r"[^a-z0-9]+", " ", lowered).strip()
-            if key in seen:
-                continue
-            seen.add(key)
-            description = (item.get("description") or "").strip()
-            description = re.split(r"\b(?:dosage|dose)\b\s*:", description, maxsplit=1,
-                                   flags=re.IGNORECASE)[0].strip()
-            results.append({
-                "name": name, "description": description,
-                "type": (item.get("@type") or "").strip(), "image": image,
-                "url": (item.get("url") or "").strip(),
-                "offers": item.get("offers") if isinstance(item.get("offers"), dict) else {},
-                "catalog_match": [], "professional_review_required": True,
-            })
-            if len(results) >= limit:
-                break
-        return results
-
     def retrieve(self, confirmed_symptoms, limit=3):
         if not confirmed_symptoms:
             return []

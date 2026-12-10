@@ -1,4 +1,5 @@
 import json
+import re
 import html
 import os
 import tempfile
@@ -200,10 +201,11 @@ class MedicalChatbotTests(unittest.TestCase):
         with client:
             first = client.post("/chat", json={"message": "I have fever and diarrhea"})
             first_text = html.unescape(first.get_json()["messages"][-1]["text"])
-            self.assertIn("vomiting", first_text.lower())
+            first_question = re.findall(r"[^.>]*\?", first_text)[-1].strip()
             second = client.post("/chat", json={"message": "I have no vomiting"})
-            second_text = second.get_json()["messages"][-1]["text"].lower()
-            self.assertNotIn("have you also been vomiting", second_text)
+            second_text = html.unescape(second.get_json()["messages"][-1]["text"])
+            self.assertNotIn(first_question, second_text)
+            self.assertIn("don't have vomiting", second_text)
 
     def test_structured_symptoms_survive_the_recent_message_window(self):
         with app.test_client() as client:
@@ -401,73 +403,70 @@ class MedicalChatbotTests(unittest.TestCase):
         self.assertIsNone(ambiguous["patient_age_months"])
         self.assertTrue(ambiguous["age_conflict"])
 
-    def test_exact_flu_and_nasal_symptom_conversation_retrieves_catalogue_cards(self):
+    def _seed_displayed_products(self, client, products):
+        with client.session_transaction() as flask_session:
+            flask_session["displayed_products"] = [
+                {
+                    "name": item["name"],
+                    "type": item.get("type") or item.get("@type") or "",
+                    "url": item.get("url") or "",
+                    "image": item.get("image") or "",
+                }
+                for item in products
+            ]
+
+    def test_exact_flu_and_nasal_symptom_conversation_never_retrieves_catalogue_cards(self):
         messages = [
             "Since last night I'm suffering from flu. What medicines should I take?",
             "I'm not getting much worse, but I've started sneezing, my nose is blocked, and I have a runny nose.",
             "What medicine do I take?",
         ]
-        retrievals = []
         from app_flask import medicine_retriever
-        original_retrieve = medicine_retriever.retrieve
-
-        def capture_retrieval(symptoms, limit=3):
-            retrievals.append((list(symptoms), limit))
-            return original_retrieve(symptoms, limit=limit)
-
-        with patch.object(medicine_retriever, "retrieve", side_effect=capture_retrieval):
+        with patch.object(medicine_retriever, "retrieve") as retrieve:
             with app.test_client() as client:
-                first = client.post("/chat", json={"message": messages[0]})
-                first_text = html.unescape(first.get_json()["messages"][-1]["text"])
-                self.assertIn("couldn’t find a relevant medicine entry", first_text.lower())
-                self.assertNotIn("you’ve been experiencing", first_text.lower())
-
-                second = client.post("/chat", json={"message": messages[1]})
-                second_text = html.unescape(second.get_json()["messages"][-1]["text"])
-                self.assertIn("medicine-card", second_text)
-
-                final = client.post("/chat", json={"message": messages[2]})
-                final_text = html.unescape(final.get_json()["messages"][-1]["text"])
+                texts = [
+                    html.unescape(client.post("/chat", json={"message": message}).get_json()["messages"][-1]["text"])
+                    for message in messages
+                ]
                 with client.session_transaction() as flask_session:
                     symptom_context = flask_session["symptom_context"]
-
+                    record = flask_session["symptom_record"]["symptoms"]
+        retrieve.assert_not_called()
+        for text in texts:
+            self.assertNotIn("medicine-grid", text)
+            self.assertNotIn("medicine-card", text)
+        self.assertIn("cannot select a medicine for you", texts[0])
+        self.assertIn("cannot select a medicine for you", texts[2])
+        self.assertIn("parent or guardian", texts[2].lower())
         self.assertEqual(
             set(symptom_context["confirmed_symptoms"]),
             {"flu-like illness", "sneezing", "nasal congestion", "runny nose"},
         )
-        self.assertTrue(any("sneezing" in symptoms and "runny nose" in symptoms for symptoms, _ in retrievals))
-        self.assertIn("medicine-grid", final_text)
-        self.assertIn("medicine-card", final_text)
-        self.assertRegex(final_text, r'<img src="https://[^"]+"')
-        self.assertIn("Rigix", final_text)
-        self.assertNotIn("Ige) Test", final_text)
-        self.assertIn("informational catalogue matches", final_text.lower())
-        self.assertIn("parent or guardian", final_text.lower())
+        self.assertEqual(set(record), {"flu-like illness", "sneezing", "nasal congestion", "runny nose"})
+        self.assertTrue(record["flu-like illness"]["self_described"])
 
-    def test_followup_medicine_question_retrieves_using_all_reported_symptoms(self):
+    def test_followup_medicine_question_after_symptoms_gives_safe_guidance_only(self):
         with app.test_client() as client:
             client.post("/chat", json={"message": "I have sneezing and a runny nose."})
             response = client.post("/chat", json={"message": "What medicine do I take?"})
             text = html.unescape(response.get_json()["messages"][-1]["text"])
             with client.session_transaction() as flask_session:
                 symptoms = flask_session["symptom_context"]["confirmed_symptoms"]
+                displayed = flask_session.get("displayed_products")
 
         self.assertIn("sneezing", symptoms)
         self.assertIn("runny nose", symptoms)
-        self.assertIn("medicine-grid", text)
-        self.assertIn("Rigix", text)
+        self.assertNotIn("medicine-grid", text)
+        self.assertIn("cannot select a medicine for you", text)
+        self.assertFalse(displayed)
 
-    def test_usage_followup_after_product_cards_displays_recorded_usage(self):
+    def test_usage_followup_for_a_referenced_product_displays_recorded_usage(self):
+        catalogue = MedicineRetriever(os.path.join("data", "medicines.json"))
+        product = catalogue.retrieve(["sneezing", "runny nose"], limit=1)[0]
+        usage_record = catalogue.get_product_usage(product)
         with app.test_client() as client:
-            client.post("/chat", json={"message": "I have sneezing and a runny nose."})
-            with client.session_transaction() as flask_session:
-                displayed = list(flask_session["displayed_products"])
-            self.assertTrue(displayed)
-            product = displayed[0]
-            usage_record = MedicineRetriever(
-                os.path.join("data", "medicines.json")
-            ).get_product_usage(product)
-
+            client.post("/chat", json={"message": "hello"})
+            self._seed_displayed_products(client, [product])
             response = client.post(
                 "/chat",
                 json={"message": "What is the recorded usage for this medicine?"},
@@ -477,26 +476,16 @@ class MedicalChatbotTests(unittest.TestCase):
         self.assertIn(usage_record["usage"], text)
         self.assertNotIn("medicine-grid", text)
 
-    def test_medicine_request_with_no_matching_products_explains_no_match(self):
-        catalog = [self.catalog_record(symptoms="cough")]
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
-            json.dump(catalog, handle)
-            path = handle.name
-        try:
-            retriever = MedicineRetriever(path)
-            with patch("app_flask.medicine_retriever", retriever):
-                with app.test_client() as client:
-                    client.post("/chat", json={"message": "I have a headache."})
-                    response = client.post(
-                        "/chat",
-                        json={"message": "What medicine do I take?"},
-                    )
-            text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
-            self.assertIn("couldn’t find a relevant medicine entry", text)
-            self.assertNotIn("you’ve been experiencing", text)
-            self.assertNotIn("medicine-grid", text)
-        finally:
-            os.unlink(path)
+    def test_medicine_request_after_symptoms_never_searches_the_catalogue(self):
+        from app_flask import medicine_retriever
+        with patch.object(medicine_retriever, "retrieve") as retrieve:
+            with app.test_client() as client:
+                client.post("/chat", json={"message": "I have a headache."})
+                response = client.post("/chat", json={"message": "What medicine do I take?"})
+        text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
+        retrieve.assert_not_called()
+        self.assertIn("cannot select a medicine for you", text)
+        self.assertNotIn("medicine-grid", text)
 
     def test_ambiguous_medicine_name_requests_clarification(self):
         records = [
@@ -510,40 +499,35 @@ class MedicalChatbotTests(unittest.TestCase):
             retriever = MedicineRetriever(path)
             with patch("app_flask.medicine_retriever", retriever):
                 with app.test_client() as client:
-                    with client.session_transaction() as flask_session:
-                        flask_session["displayed_products"] = [
-                            {
-                                "name": item["name"],
-                                "type": item["@type"],
-                                "url": item["url"],
-                                "image": item["image"],
-                            }
-                            for item in records
-                        ]
+                    client.post("/chat", json={"message": "hello"})
+                    self._seed_displayed_products(client, records)
                     response = client.post(
                         "/chat",
-                        json={
-                            "message": (
-                                "What is the recorded usage for Example 200 mg Tablets?"
-                            )
-                        },
+                        json={"message": "What is the recorded usage for Example 200 mg Tablets?"},
                     )
             text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
             self.assertIn("which one of the displayed products", text)
         finally:
             os.unlink(path)
 
-    def test_frontend_response_contains_renderable_product_cards(self):
+    def test_frontend_renders_replies_without_product_cards_for_symptoms(self):
+        from services.response_formatter import format_product_cards
         with app.test_client() as client:
             client.post("/chat", json={"message": "I have sneezing and a runny nose."})
             response = client.post("/chat", json={"message": "What medicine do I take?"})
             text = response.get_json()["messages"][-1]["text"]
             page = client.get("/").get_data(as_text=True)
 
-        self.assertIn('class="medicine-grid"', text)
-        self.assertIn('class="medicine-card"', text)
-        self.assertIn("<img src=", text)
+        self.assertNotIn('class="medicine-grid"', text)
         self.assertIn("text.innerHTML = html;", page)
+        # The card formatter itself still renders when a future, explicitly approved
+        # feature uses it.
+        cards = format_product_cards([{
+            "name": "Example", "type": "Tablet", "url": "/p/example",
+            "image": "https://example.test/example.jpg", "description": "",
+        }])
+        self.assertIn('class="medicine-grid"', cards)
+        self.assertIn('class="medicine-card"', cards)
 
     def test_dataset_usage_is_displayed_verbatim_without_age_or_groq_gate(self):
         catalog_path = os.path.join("data", "medicines.json")
@@ -619,7 +603,7 @@ class MedicalChatbotTests(unittest.TestCase):
             second_text = html.unescape(second.get_json()["messages"][-1]["text"]).lower()
 
         self.assertIn("does not establish the cause", first_text)
-        self.assertIn("which one of the displayed products", second_text)
+        self.assertIn("can’t give a personal dose", second_text)
         self.assertNotIn("patient's age", second_text)
         self.assertNotIn("medicine-grid", second_text)
         self.assertNotIn("catalogue items only", second_text)
@@ -627,6 +611,8 @@ class MedicalChatbotTests(unittest.TestCase):
         self.assertNotIn("vomiting", second_text)
 
     def test_dosage_followup_resolves_selected_and_switched_catalogue_products(self):
+        seeded = MedicineRetriever(os.path.join("data", "medicines.json")).retrieve(
+            ["diarrhea", "nausea"], limit=3)
         with app.test_client() as client:
             client.post(
                 "/chat",
@@ -637,6 +623,7 @@ class MedicalChatbotTests(unittest.TestCase):
                     )
                 },
             )
+            self._seed_displayed_products(client, seeded)
             client.post(
                 "/chat",
                 json={"message": "Can you tell me how much of these medicines I should take?"},
@@ -698,7 +685,7 @@ class MedicalChatbotTests(unittest.TestCase):
             )
 
         text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
-        self.assertIn("which one of the displayed products", text)
+        self.assertIn("can’t give a personal dose", text)
         self.assertNotIn("imodium", text)
 
     def test_symptom_keyword_matches_are_not_presented_as_medicine_recommendations(self):
@@ -708,10 +695,11 @@ class MedicalChatbotTests(unittest.TestCase):
                 json={"message": "I have diarrhea. What medicine should I take?"},
             )
         text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
-        self.assertIn("not personalized recommendations or prescriptions", text)
-        self.assertIn("pharmacist or clinician", text)
+        self.assertIn("cannot select a medicine for you", text)
+        self.assertIn("pharmacist", text)
         self.assertIn("parent or guardian", text)
         self.assertNotIn("200-400mg", text)
+        self.assertNotIn("medicine-grid", text)
 
     def test_groq_cannot_invent_or_change_catalogue_usage(self):
         record = self.catalog_record()
@@ -761,7 +749,7 @@ class MedicalChatbotTests(unittest.TestCase):
                 },
             )
         followup_text = html.unescape(followup.get_json()["messages"][-1]["text"])
-        self.assertIn("which one of the displayed products", followup_text.lower())
+        self.assertIn("can’t give a personal dose", followup_text.lower())
         self.assertNotIn(AGE_QUESTION, followup_text)
         with client.session_transaction() as flask_session:
             self.assertEqual(flask_session["symptom_context"]["symptom_status"]["chest pain"], "negated")
@@ -853,14 +841,13 @@ class MedicalChatbotTests(unittest.TestCase):
         finally:
             os.unlink(path)
 
-    def test_catalogue_cards_are_not_repeated_for_the_same_session(self):
+    def test_symptom_reports_never_show_catalogue_cards(self):
         with app.test_client() as client:
             first = client.post("/chat", json={"message": "I have fever and diarrhea"})
             first_text = first.get_json()["messages"][-1]["text"]
             second = client.post("/chat", json={"message": "I also have diarrhea"})
             second_text = second.get_json()["messages"][-1]["text"]
-        first_card_count = first_text.count("medicine-grid")
-        self.assertGreater(first_card_count, 0)
+        self.assertEqual(first_text.count("medicine-grid"), 0)
         self.assertEqual(second_text.count("medicine-grid"), 0)
 
     def test_get_and_post_chat_routes_share_dosage_intake(self):
@@ -869,7 +856,7 @@ class MedicalChatbotTests(unittest.TestCase):
                 "/?reset=1&query=How%20much%20medicine%20should%20I%20take%3F"
             )
         self.assertEqual(response.status_code, 200)
-        expected = b"Which one of the displayed products do you mean?"
+        expected = "I can’t give a personal dose.".encode("utf-8")
         self.assertIn(expected, response.data)
 
 

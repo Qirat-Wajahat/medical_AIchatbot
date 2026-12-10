@@ -196,7 +196,7 @@ class ConversationTests(unittest.TestCase):
             reply = self._chat(client, "fever")
             self.assertEqual(reply.count("?"), 1)
             self.assertIn("yourself", reply)
-            self.assertIn("When did this start", self._chat(client, "myself"))
+            self.assertIn("When did your fever start", self._chat(client, "myself"))
 
     def test_medicine_information_has_no_doses(self):
         with app.test_client() as client:
