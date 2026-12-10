@@ -24,11 +24,16 @@ from services.medicine_context import (
 )
 from services import health_info
 from services import symptom_tracker
+from services import clinical_knowledge
+from services import consultation
+from services import consultation_report
+from services import patient_profile
 from services.groq_responder import generate_educational_answer
 from services.intent_classifier import (
     EMERGENCY, FOLLOW_UP, GENERAL_INFO, GREETING, INTRODUCTION, MEDICINE_INFO, PAST_SYMPTOM,
     SMALL_TALK, SYMPTOM_REPORT, THIRD_PARTY, UNCLEAR,
     classify as classify_intent,
+    starts_with_salam,
     topic_for_symptom,
 )
 
@@ -46,6 +51,10 @@ MEDICINE_SELECTION_MESSAGE = (
     "but I cannot select a medicine for you. A qualified healthcare professional or "
     "pharmacist can check what is appropriate for your age and medical history. "
     "If you're under 18, please involve a parent or guardian."
+)
+NO_PROTOCOL_DOSE_NOTE = (
+    "No qualified clinician has authorized a dosing protocol in this system, so I won't state a dose, "
+    "frequency or duration for you."
 )
 PERSONAL_DOSE_MESSAGE = (
     "I can’t give a personal dose. If you’re asking about a specific product, please share its "
@@ -207,7 +216,7 @@ def _extract_name(text: str) -> str | None:
 
 _CONVERSATION_KEYS = (
     "info_topic", "pending_clarification", "conversation_mode", "symptom_topic", "last_intent",
-    "symptom_record",
+    "symptom_record", "consultation",
 )
 
 
@@ -768,11 +777,48 @@ def _set_chat_history(history):
     session['chat_history'] = history[-30:]
 
 
-def _append_message(role: str, text: str):
+def _append_message(role: str, text: str, card: str | None = None):
     history = _get_chat_history()
-    history.append({'role': role, 'text': text})
+    entry = {'role': role, 'text': text}
+    if card:
+        # Consultation cards are rendered from the structured state when the
+        # history is sent (see _rendered_history), which keeps the signed
+        # session cookie small.
+        entry['card'] = card
+    history.append(entry)
     _set_chat_history(history)
     return history
+
+
+_CARD_SLOT = "<!--consultation-card-->"
+
+
+def _render_consultation_card(kind: str) -> str:
+    cons = _consultation()
+    record = _symptom_record()
+    if not record["symptoms"]:
+        return ""
+    assessment = consultation.assess(cons, record, preliminary=(kind == "preliminary"))
+    plan = consultation.plan(cons, assessment)
+    return consultation_report.render(cons, assessment, plan, session.get("user_name"))
+
+
+def _rendered_history() -> list[dict]:
+    """Chat history with the latest consultation card expanded."""
+    history = _get_chat_history()
+    last_card = max((i for i, m in enumerate(history) if m.get('card')), default=None)
+    rendered = []
+    for index, message in enumerate(history):
+        if not message.get('card'):
+            rendered.append(message)
+            continue
+        if index == last_card:
+            card_html = _render_consultation_card(message['card'])
+        else:
+            card_html = ('<p class="info-note">An updated consultation summary appears later in '
+                         'this conversation.</p>')
+        rendered.append({'role': message['role'], 'text': message['text'].replace(_CARD_SLOT, card_html)})
+    return rendered
 
 
 def _store_symptom_context(structured):
@@ -1093,6 +1139,7 @@ def _resolve_medicine_product(message: str, allow_single_displayed=False) -> dic
             )
             identities[key] = identity
 
+    full_name_match = bool(identities)
     if not identities:
         generic_brand_tokens = {
             "natural", "children", "childrens", "baby", "cold", "flu", "fever",
@@ -1118,9 +1165,13 @@ def _resolve_medicine_product(message: str, allow_single_displayed=False) -> dic
             )
             identities[key] = identity
 
-    if identities:
+    if identities and full_name_match:
         longest_name = max(len(key[0]) for key in identities)
         identities = {key: value for key, value in identities.items() if len(key[0]) == longest_name}
+        return next(iter(identities.values())) if len(identities) == 1 else None
+    if identities:
+        # A bare brand ("Panadol") names several products (tablets, drops, night
+        # formulations with other ingredients): never pick one silently.
         return next(iter(identities.values())) if len(identities) == 1 else None
 
     displayed = session.get("displayed_products") or []
@@ -1189,6 +1240,14 @@ def _answer_medicine_question(intent: str, product_identity: dict) -> str:
                 "missing_usage",
                 str(record.get("name") or "this product"),
             )
+        if _usage_conflicts_with_formulation(record, result["usage"]):
+            return (
+                f"I won't show the catalogue's usage text for {str(record.get('name') or 'this product')}. "
+                "It is a generic adult entry that does not match this children's or infant formulation, "
+                "so it could lead to a wrong dose. Please follow the package leaflet, and ask a doctor or "
+                "pharmacist about the right amount for the child's age and weight. A parent or guardian "
+                "should always check this with them."
+            )
         return (
             f"The catalogue lists this recorded usage for "
             f"{str(record.get('name') or 'this product')}: "
@@ -1217,6 +1276,18 @@ def _answer_medicine_question(intent: str, product_identity: dict) -> str:
         "I can’t determine whether this medicine is suitable for this patient. "
         "Please ask a doctor or pharmacist, especially if you need an individualized dose."
     )
+
+
+_PAEDIATRIC_PRODUCT = re.compile(r"\b(?:child(?:ren)?'?s?|infants?|baby|babies|kids?|paediatric|pediatric|"
+                                 r"drops?|junior|6 ?plus)\b", re.IGNORECASE)
+_ADULT_MG_USAGE = re.compile(r"\b\d+(?:-\d+)?\s*mg\b", re.IGNORECASE)
+
+
+def _usage_conflicts_with_formulation(record: dict, usage: str) -> bool:
+    """Catalogue usage is templated (50 distinct strings for 3,245 products): an
+    adult milligram dose attached to a children's or infant product is withheld."""
+    name = f"{record.get('name') or ''} {record.get('@type') or ''}"
+    return bool(_PAEDIATRIC_PRODUCT.search(name) and _ADULT_MG_USAGE.search(usage or ""))
 
 
 def _medicine_followup_matches(message: str) -> bool:
@@ -1324,11 +1395,53 @@ def _handle_medicine_question(message: str) -> str | None:
     return reply
 
 
-def _append_medicine_reply(medicine_response):
+def _personal_medicine_warnings(message: str) -> list[str]:
+    """Patient-specific warnings for medicines named in ``message``.
+
+    Uses only the consultation's structured profile and data/clinical: medicines
+    already taken (duplicate active ingredients), reported allergies, conditions,
+    regular medicines and pattern cautions (e.g. NSAIDs while dengue is possible).
+    """
+    if not session.get("consultation"):
+        return []
+    cons = _consultation()
+    record = _symptom_record()
+    profile = cons["profile"]
+    pattern_ids = [p["id"] for p in consultation.assess(cons, record)["patterns"]] if record["symptoms"] else []
+    warnings = []
+    for med in clinical_knowledge.find_medicines(message):
+        for ingredient in med["ingredients"]:
+            review = clinical_knowledge.check_ingredient(ingredient, profile, pattern_ids)
+            if review["status"] == "option":
+                continue
+            for note in review["notes"]:
+                if note.startswith("Your allergy status is not confirmed"):
+                    continue
+                if review["status"] == "already_taken" and note.startswith("You have already taken") \
+                        and med["name"] not in review["taken_as"]:
+                    note = (f"{med['name']} contains {clinical_knowledge.short_name(ingredient).lower()}, and "
+                            f"you have already taken {', '.join(review['taken_as'])}, which contains it too. "
+                            "Taking both can add up to a double dose; check with a pharmacist first.")
+                warnings.append(note)
+    return list(dict.fromkeys(warnings))
+
+
+def _with_personal_warnings(message: str, html: str) -> str:
+    warnings = _personal_medicine_warnings(message)
+    if not warnings:
+        return html
+    notes = "".join(f"<p class=\"consult-note\">{_html_escape(w)}</p>" for w in warnings)
+    return notes + html
+
+
+def _append_medicine_reply(medicine_response, message: str | None = None):
     if isinstance(medicine_response, Markup):
-        _append_message("bot", str(medicine_response))
+        html = str(medicine_response)
     else:
-        _append_message("bot", f"<div>{_html_escape(medicine_response)}</div>")
+        html = f"<div>{_html_escape(medicine_response)}</div>"
+    if message:
+        html = _with_personal_warnings(message, html)
+    _append_message("bot", html)
 
 
 def _medicine_followup_pending(message: str) -> bool:
@@ -1368,7 +1481,8 @@ def _process_user_turn(message: str):
     pending = session.pop("pending_clarification", None)
 
     if is_possible_overdose(message) or _medicine_followup_pending(message):
-        _append_medicine_reply(_handle_medicine_question(message))
+        _append_medicine_reply(_handle_medicine_question(message),
+                               None if is_possible_overdose(message) else message)
         return
 
     context = _intent_context()
@@ -1401,6 +1515,22 @@ def _route_with_symptom_context(message: str, result) -> str:
     if result.intent in (EMERGENCY, SYMPTOM_REPORT):
         return result.intent
     record = _symptom_record()
+    cons = _consultation()
+    text = result.normalized or (message or "").lower()
+    if result.subject != "third_party":
+        # Answers to the consultation's own questions ("25", "no", "Panadol",
+        # "penicillin"), volunteered facts ("I took Panadol", "I'm allergic to
+        # sulfa") and requests for the assessment stay in the consultation.
+        if consultation.answers_pending(cons, record, text, message):
+            return SYMPTOM_REPORT
+        if consultation.carries_profile_facts(cons, text, message) and not (
+                result.intent == MEDICINE_INFO and patient_profile.is_question(text)):
+            return SYMPTOM_REPORT
+        if symptom_tracker.active_symptoms(record) and (
+                consultation.wants_assessment(text)
+                or (consultation.wants_plan(text) and not result.medicine
+                    and "medicine named" not in result.reasons)):
+            return SYMPTOM_REPORT
     if result.intent == MEDICINE_INFO and not result.medicine and "medicine named" not in result.reasons:
         # "I'm suffering from flu since last night. What medicine should I take?"
         # reports symptoms AND asks about medicine: record the symptoms, then answer
@@ -1436,10 +1566,18 @@ def _first_name() -> str | None:
 def _reply_greeting(message, result, pending):
     session["stage"] = "awaiting_symptoms"
     name = _first_name()
+    if starts_with_salam(message):
+        _append_message("bot", _html_escape(
+            "Wa Alaikum Assalam" + (f", {name}" if name else "") + ". Welcome. Please tell me what health "
+            "problems you're experiencing. You can explain everything together; I'll listen first and "
+            "then ask a few questions."))
+        return
     if name:
         _append_message("bot", f"Hello again, {_html_escape(name)}! How can I help you today?")
     else:
-        _append_message("bot", "Hello. How can I help? Please describe your symptoms and when they started.")
+        _append_message("bot", "Hello, welcome. Please tell me what health problems you're experiencing. "
+                               "You can explain everything together; I'll listen first and then ask a few "
+                               "questions.")
 
 
 def _reply_introduction(message, result, pending):
@@ -1595,12 +1733,14 @@ def _reply_medicine(message, result, pending):
         aspect = "side_effects" if (result.aspect == "side_effects" or med_intent == "side_effects") \
             else "summary"
         # General information only: no catalogue search and no product cards.
-        _bot_html(health_info.answer_medicine(result.medicine, aspect))
+        _bot_html(_with_personal_warnings(message, health_info.answer_medicine(result.medicine, aspect)))
         return
 
     reply = _handle_medicine_question(message)
     if reply is not None:
-        _append_medicine_reply(reply)
+        if reply == PERSONAL_DOSE_MESSAGE:
+            reply = f"{PERSONAL_DOSE_MESSAGE} {NO_PROTOCOL_DOSE_NOTE}"
+        _append_medicine_reply(reply, message)
         return
     if result.medicine or "medicine named" in result.reasons:
         _bot_html(
@@ -1641,25 +1781,47 @@ def _save_symptom_record(record: dict):
         session["info_topic"] = topic
 
 
+def _consultation() -> dict:
+    cons = consultation.ensure(session.get("consultation"))
+    if session.get("user_name") and not cons["profile"].get("name"):
+        cons["profile"]["name"] = session["user_name"]
+    return cons
+
+
+def _save_consultation(cons: dict):
+    session["consultation"] = cons
+
+
+_CHIEF_COMPLAINT = {"id": "chief_complaint", "kind": "other_symptoms", "symptoms": [],
+                    "text": "What symptoms or health problems are you having?"}
+_PLAN_PENDING_NOTE = (" Once I've asked a few more questions, I'll go through the general treatment "
+                      "options and the precautions that apply to you.")
+
+
 def _run_symptom_turn(message: str, result=None, pending=None):
-    """One turn of the personal symptom conversation.
+    """One turn of the consultation.
 
     Order (safety first):
-      1. Extract updates from this message only, using the structured record as
-         context (never re-reading the whole conversation into a prompt).
+      1. Extract symptom updates from this message (profile-only clauses such as
+         "I've had diabetes for 5 years" are kept out of the symptom record).
       2. Refresh the deterministic analyzer state that drives emergency gating.
       3. Emergency -> local instruction immediately (no Groq).
-      4. Apply updates to the symptom record; a "yes" to a safety question
-         escalates locally.
-      5. Choose ONE next question from what is still unknown.
-      6. Reply = what changed this turn + any advice + that question.
-         Groq may phrase it, but the app validates the wording and the question.
+      4. Apply updates; a "yes" to a red-flag question escalates locally.
+      5. Update the consultation: profile facts, focused answers, contradictions.
+      6. Choose ONE next question: listening invitation, red flags and symptom
+         details (symptom_tracker), then focused and profile questions
+         (consultation). With nothing left to ask, give the assessment card.
+      7. Reply = acknowledgement + notes + advice + card + that question.
+         Groq may phrase plain question turns; the app validates it.
     """
     session["stage"] = "awaiting_symptoms"
     record = _symptom_record()
+    cons = _consultation()
     was_empty = not record["symptoms"]
     normalized = (result.normalized if result is not None and result.normalized else message.lower())
-    updates = symptom_tracker.parse(normalized, record)
+    tracker_text = patient_profile.strip_profile_clauses(
+        normalized, lambda clause: bool(symptom_tracker.find_mentions(clause.lower())))
+    updates = symptom_tracker.parse(tracker_text, record)
 
     analyzer_text = message
     if result is not None and result.follow_up_kind == "clarification" and pending:
@@ -1695,6 +1857,16 @@ def _run_symptom_turn(message: str, result=None, pending=None):
     structured = analysis["analysis"]
     _store_symptom_context(structured)
 
+    statuses_before = {key: entry["status"] for key, entry in record["symptoms"].items()}
+    onsets_before = {key: entry.get("onset") for key, entry in record["symptoms"].items()}
+    pending_question = dict(record.get("pending") or {})
+    if pending_question.get("kind") in ("focus", "profile") and not updates.mentions:
+        # "yes, a little" to "Do you have a cough?" says nothing about other symptoms.
+        updates.severity = updates.progression = None
+        updates.still = updates.resolved = False
+        if pending_question.get("kind") == "profile":
+            updates.onset = None
+            updates.onset_by_symptom = {}
     changes = symptom_tracker.apply(record, updates)
 
     if _requires_local_emergency_response(structured):
@@ -1703,6 +1875,7 @@ def _run_symptom_turn(message: str, result=None, pending=None):
         session["asked_followups"] = asked_topics[-20:]
         symptom_tracker.mark_asked(record, None)
         _save_symptom_record(record)
+        _save_consultation(cons)
         _append_message("bot", analysis["bot_message"])
         return
 
@@ -1710,62 +1883,119 @@ def _run_symptom_turn(message: str, result=None, pending=None):
     if warning_yes:
         symptom_tracker.mark_asked(record, None)
         _save_symptom_record(record)
+        _save_consultation(cons)
         _bot_html(_urgent_warning_reply(record, warning_yes))
         return
 
-    question = symptom_tracker.next_question(record)
-    acknowledgement = _symptom_acknowledgement(record, changes, was_empty, structured, previous_context)
+    cons_out = consultation.update(cons, record, normalized, message, pending_question,
+                                   updates.yes, updates.no, statuses_before)
+    if cons_out["urgent"]:
+        symptom_tracker.mark_asked(record, None)
+        _save_symptom_record(record)
+        _save_consultation(cons)
+        _bot_html(f"<p>Thank you for telling me. {_html_escape(cons_out['urgent'])}</p>"
+                  "<p>If you're under 18, tell a parent or guardian right away.</p>")
+        return
+
+    # ---- choose the next question
+    consultation.reopen_interrupted(cons, record, pending_question, changes)
+    present_added = [c["symptom"] for c in changes
+                     if c["type"] == "added" and record["symptoms"][c["symptom"]]["status"] == "present"]
+    present = [k for k, e in record["symptoms"].items() if e["status"] == "present"]
+    if cons_out["follow_up"]:
+        question = cons_out["follow_up"]
+    elif was_empty and len(present_added) >= 2 and "other_symptoms" not in record["asked"]:
+        # The patient has started describing several complaints: listen before asking.
+        question = {"id": "other_symptoms", "kind": "other_symptoms", "symptoms": [],
+                    "text": consultation.LISTEN_QUESTION}
+    else:
+        question = symptom_tracker.next_question(record) or consultation.next_question(cons, record)
+    if question is None and not record["symptoms"] and "chief_complaint" not in record["asked"]:
+        question = dict(_CHIEF_COMPLAINT)
+
+    acknowledgement = _symptom_acknowledgement(record, changes, was_empty, structured, previous_context,
+                                               onsets_before)
+    acknowledgement += cons_out["acks"]
+    if starts_with_salam(message) and was_empty:
+        acknowledgement.insert(0, "Wa Alaikum Assalam.")
     advice = _symptom_advice(record, changes)
     medicine_intent = classify_medicine_intent(message)
+    asks_plan = bool(updates.medicine_question or medicine_intent == "recommendation"
+                     or consultation.wants_plan(normalized))
+    asks_assessment = consultation.wants_assessment(normalized)
+    summary = any(change["type"] == "summary" for change in changes)
+
+    card = None
+    previous_signature = cons.get("assessed")
+    changes_made = True
+    if present:
+        signature = consultation.signature(cons, record)
+        changes_made = signature != previous_signature
+        if question is None and cons.get("assessed") != signature:
+            card = "final"
+        elif asks_assessment or asks_plan or summary:
+            card = "final" if question is None else ("preliminary" if (asks_assessment or summary) else None)
+        if card == "final":
+            cons["assessed"] = signature
+            cons["stage"] = "assessed"
+        elif question is not None and question.get("kind") == "profile" and cons["stage"] != "assessed":
+            cons["stage"] = "profile"
+        elif cons["stage"] == "listening" and question is not None and question["kind"] != "other_symptoms":
+            cons["stage"] = "questions"
+
     medicine_note = ""
     if medicine_intent == "dosage":
-        medicine_note = PERSONAL_DOSE_MESSAGE
-    elif updates.medicine_question or medicine_intent == "recommendation":
-        medicine_note = MEDICINE_SELECTION_MESSAGE
-    summary = any(change["type"] == "summary" for change in changes)
+        medicine_note = PERSONAL_DOSE_MESSAGE + " " + NO_PROTOCOL_DOSE_NOTE
+    elif asks_plan and card is None:
+        medicine_note = MEDICINE_SELECTION_MESSAGE + (_PLAN_PENDING_NOTE if question else "")
+    personal_warnings = _personal_medicine_warnings(message) if (medicine_intent or asks_plan) else []
     if advice and medicine_note:
         # The medicine message already reminds minors to involve a parent or guardian.
         advice = advice.replace(" If you're under 18, tell a parent or guardian too.", "")
 
-    offer_summary = {"id": "offer_summary", "kind": "offer_summary", "symptoms": [],
-                     "text": "Would you like a short summary of what you've told me to share with them?"}
-    if advice and not (question and question["kind"] == "warning"):
-        # After advice, offer help organising the information instead of a new questionnaire item.
-        question = offer_summary if "offer_summary" not in record["asked"] else None
-
     closing = ""
-    if question is None and "closing" not in record["advice"] and not advice:
-        record["advice"].append("closing")
-        closing = ("That covers my main questions for now. If anything changes, or you notice warning "
-                   "signs such as trouble breathing, chest pain or confusion, seek medical care promptly.")
-        question = {"id": "offer_summary", "kind": "offer_summary", "symptoms": [],
-                    "text": "Would you like a short summary you can share with a doctor, pharmacist, "
-                            "or a parent or guardian?"}
-    if not acknowledgement and not advice and not medicine_note and not summary and not closing:
+    if question is None and card is None and not advice and present:
+        closing = ("If anything changes, or you notice any of the warning signs in your summary, please "
+                   "seek medical care promptly. You can also ask me about a medicine, or for your summary "
+                   "again.")
+    if not acknowledgement and not advice and not medicine_note and not card and not closing \
+            and not cons_out["notes"]:
         acknowledgement = ["Thanks."] if question else [
             "Thanks. Let me know if anything changes, or ask me anything else."]
+    lead = consultation.lead_in(question, record, cons) if card is None else ""
 
     reply_text = None
-    if not (advice or medicine_note or summary or closing):
+    if not (advice or medicine_note or summary or closing or card or cons_out["notes"] or lead
+            or personal_warnings or cons_out["follow_up"]):
         reply_text = _groq_symptom_reply(record, structured, acknowledgement, question)
     if reply_text is None:
         parts = [f"<p>{_html_escape(' '.join(acknowledgement))}</p>"] if acknowledgement else []
-        if summary:
-            parts.append("<p>Here's what you've told me so far:</p><ul>" + "".join(
-                f"<li>{_html_escape(line)}</li>" for line in symptom_tracker.summary_lines(record)
-            ) + "</ul>")
-        for paragraph in (advice, medicine_note, closing):
+        for note in cons_out["notes"] + personal_warnings:
+            parts.append(f"<p class=\"consult-note\">{_html_escape(note)}</p>")
+        for paragraph in (advice, medicine_note):
             if paragraph:
                 parts.append(f"<p>{_html_escape(paragraph)}</p>")
+        if card:
+            if card == "preliminary":
+                intro = "Here is a summary of our consultation so far."
+            elif question is None and (asks_assessment or asks_plan or summary) and not changes_made:
+                intro = "Here is your consultation summary, assessment and care plan again."
+            else:
+                intro = "Thank you, I have everything I need. Here is my assessment and care plan."
+            parts.append(f"<p>{intro}</p>{_CARD_SLOT}")
+        if closing:
+            parts.append(f"<p>{_html_escape(closing)}</p>")
         if question:
-            parts.append(f"<p>{_html_escape(question['text'])}</p>")
+            text = f"{lead} {question['text']}".strip()
+            parts.append(f"<p>{_html_escape(text)}</p>")
         reply_html = "".join(parts)
     else:
         reply_html = f"<p>{_html_escape(reply_text)}</p>"
 
     symptom_tracker.mark_asked(record, question)
     _save_symptom_record(record)
-    _bot_html(reply_html)
+    _save_consultation(cons)
+    _append_message("bot", f"<div class=\"answer\">{reply_html}</div>", card=card)
 
 
 def _urgent_warning_reply(record: dict, change: dict) -> str:
@@ -1796,7 +2026,8 @@ def _is_are(record: dict, keys) -> str:
     return "are" if plural else "is"
 
 
-def _symptom_acknowledgement(record, changes, was_empty, structured, previous_context) -> list[str]:
+def _symptom_acknowledgement(record, changes, was_empty, structured, previous_context,
+                             onsets_before=None) -> list[str]:
     """Sentences describing only what changed this turn (never a stale recap)."""
     symptoms = record["symptoms"]
     added = [c["symptom"] for c in changes if c["type"] in ("added", "now_present")]
@@ -1804,17 +2035,23 @@ def _symptom_acknowledgement(record, changes, was_empty, structured, previous_co
     sentences = []
 
     if added:
+        onset_changes = [c for c in changes if c["type"] == "onset"]
         names = []
+        timing = ""
+        shared = (len(onset_changes) == 1 and set(onset_changes[0]["symptoms"]) >= set(added))
         for key in added:
             entry = symptoms[key]
             name = entry["label"]
             if entry.get("description"):
                 name += f" (“{entry['description']}”)"
+            own = next((c for c in onset_changes if key in c["symptoms"]), None)
+            if own and not shared:
+                name += _short_onset(own["onset"])
             names.append(name)
-        timing = ""
-        if onset_change and set(onset_change["symptoms"]) & set(added):
-            timing = _onset_clause(onset_change["onset"])
-            onset_change = None if set(onset_change["symptoms"]) <= set(added) else onset_change
+        if shared:
+            timing = _onset_clause(onset_changes[0]["onset"])
+        if onset_change and set(onset_change["symptoms"]) <= set(added):
+            onset_change = None
         if was_empty:
             sentences.append(f"I understand. You mentioned {_natural_list(names)}{timing}.")
         else:
@@ -1839,11 +2076,14 @@ def _symptom_acknowledgement(record, changes, was_empty, structured, previous_co
                              "you had.")
         elif kind == "denied":
             sentences.append(f"Thanks — I've noted that you don't have {_names_of(record, [change['symptom']])}.")
-        elif kind == "already_noted" and not added:
+        elif kind == "already_noted" and not added and not (
+                change["symptom"] in {k for c in changes if c["type"] == "onset" for k in c["symptoms"]}):
             sentences.append(f"I already have your {_names_of(record, [change['symptom']])} noted, so there's "
                              "no need to repeat it.")
         elif kind == "still":
-            keys = change.get("symptoms") or [change["symptom"]]
+            keys = [k for k in (change.get("symptoms") or [change["symptom"]]) if k not in added]
+            if not keys:
+                continue
             sentences.append(f"Thanks for confirming that your {_names_of(record, keys)} "
                              f"{_is_are(record, keys)} still there.")
         elif kind == "resolved":
@@ -1868,14 +2108,28 @@ def _symptom_acknowledgement(record, changes, was_empty, structured, previous_co
             sentences.append("That's okay.")
 
     if onset_change:
-        sentences.append(f"I've noted that your {_names_of(record, onset_change['symptoms'])} "
-                         f"started{_onset_clause(onset_change['onset'], lead='')}.")
+        previous = {(onsets_before or {}).get(key) for key in onset_change["symptoms"]} - {None, "not sure"}
+        if previous and onset_change["onset"] not in previous:
+            sentences.append(f"Thanks for the correction. I've updated it: your "
+                             f"{_names_of(record, onset_change['symptoms'])} "
+                             f"started{_onset_clause(onset_change['onset'], lead='')}.")
+        else:
+            sentences.append(f"I've noted that your {_names_of(record, onset_change['symptoms'])} "
+                             f"started{_onset_clause(onset_change['onset'], lead='')}.")
 
     new_food = [item for item in structured.reported_food_context
                 if item not in (previous_context.get("reported_food_context") or [])]
     if new_food:
         sentences.append("That timing is useful context, but it does not establish the cause.")
     return sentences
+
+
+def _short_onset(onset: str) -> str:
+    if onset.endswith("ago"):
+        return f" starting {onset}"
+    if re.match(r"(?:\d+|a|one|two|three|four|five|a few|a couple of|several|the past|the last)\b", onset):
+        return f" for {onset}"
+    return f" since {onset}"
 
 
 def _onset_clause(onset: str, lead: str = " that began") -> str:
@@ -2007,7 +2261,7 @@ def index():
     if query:
         _process_user_turn(query)
 
-    return render_template('index.html', chat_history=_get_chat_history(), welcome_message=welcome_message)
+    return render_template('index.html', chat_history=_rendered_history(), welcome_message=welcome_message)
 
 
 @app.route('/chat', methods=['POST'])
@@ -2019,7 +2273,7 @@ def chat():
 
     _ensure_welcome_in_history()
     _process_user_turn(message)
-    return jsonify({'ok': True, 'messages': _get_chat_history()})
+    return jsonify({'ok': True, 'messages': _rendered_history()})
 
 
 def _benchmark_instrumentation_enabled() -> bool:
@@ -2069,4 +2323,4 @@ def _handle_unexpected_error(error):
 
 if __name__ == '__main__':
     # Run without the debug reloader to avoid repeated heavy imports during development
-    app.run(debug=False, use_reloader=False, host='0.0.0.0', port=5000)
+    app.run(debug=False, use_reloader=False, host='0.0.0.0', port=int(os.environ.get('PORT', '5000')))

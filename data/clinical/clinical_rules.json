@@ -1,0 +1,157 @@
+{
+  "meta": {
+    "purpose": "Deterministic consultation rules: focused follow-up questions per complaint, symptom patterns that list POSSIBLE explanations (never diagnoses), and warning signs.",
+    "compiled_by": "AI-assisted compilation (Claude Code) from public patient-information references listed per rule.",
+    "review_status": "NOT CLINICIAN-REVIEWED. Patterns are conservative prompts for discussion with a clinician, not diagnostic criteria. A qualified physician must review before clinical use.",
+    "verified_on": null,
+    "verified_by": null
+  },
+  "temperature": {
+    "fever_c": 38.0,
+    "high_c": 39.4,
+    "source": "NHS: High temperature (fever) in adults (nhs.uk/conditions/fever-in-adults)"
+  },
+  "focused_questions": [
+    {
+      "id": "dengue_signs",
+      "type": "red_flag",
+      "when_all": ["fever"],
+      "when_any": ["body aches", "headache", "fatigue", "rash", "flu-like illness"],
+      "text": "Have you noticed any bleeding from your gums or nose, unusual bruising, or black stools?",
+      "urgent_on": "yes",
+      "urgent_text": "Bleeding, bruising or black stools together with a fever can be a warning sign of severe dengue or another serious illness. Please get medical care today, at an emergency department if the bleeding is heavy or you feel faint.",
+      "source": "WHO: Dengue and severe dengue - warning signs (who.int)"
+    },
+    {
+      "id": "temperature",
+      "type": "temperature",
+      "when_any": ["fever", "flu-like illness", "chills"],
+      "text": "Have you measured your temperature, and if so, what was the highest reading?",
+      "source": "NHS: High temperature (fever) in adults"
+    },
+    {
+      "id": "hydration",
+      "type": "flag",
+      "when_any": ["fever", "vomiting", "diarrhea", "flu-like illness"],
+      "text": "Are you able to drink fluids and pass urine normally?",
+      "concern_on": "no",
+      "concern_text": "Not being able to keep fluids down or passing very little urine can mean dehydration. If this continues for more than a few hours, please see a doctor today.",
+      "source": "NHS: Dehydration (nhs.uk/conditions/dehydration)"
+    },
+    {
+      "id": "cough",
+      "type": "symptom",
+      "symptom": "cough",
+      "when_any": ["fever", "flu-like illness", "cold symptoms", "throat discomfort"],
+      "text": "Do you have a cough?",
+      "source": "NHS: Flu (nhs.uk/conditions/flu)"
+    },
+    {
+      "id": "sore_throat",
+      "type": "symptom",
+      "symptom": "throat discomfort",
+      "when_any": ["fever", "flu-like illness", "cold symptoms"],
+      "text": "Do you have a sore or irritated throat?",
+      "source": "NHS: Flu (nhs.uk/conditions/flu)"
+    },
+    {
+      "id": "urinary_frequency",
+      "type": "flag",
+      "when_any": ["urinary burning"],
+      "text": "Do you need to pass urine more often or more urgently than usual?",
+      "source": "NHS: Urinary tract infections (nhs.uk/conditions/urinary-tract-infections-utis)"
+    },
+    {
+      "id": "headache_features",
+      "type": "flag",
+      "when_all": ["headache"],
+      "when_none": ["fever", "flu-like illness"],
+      "text": "Does light or noise make the headache worse, or do you feel sick with it?",
+      "source": "NHS: Migraine (nhs.uk/conditions/migraine)"
+    }
+  ],
+  "max_focused_questions": 4,
+  "patterns": [
+    {
+      "id": "viral_respiratory",
+      "label": "A viral respiratory infection, such as influenza (flu) or a common cold",
+      "requires_any": [
+        ["fever", "flu-like illness", "cold symptoms", "chills"],
+        ["cough", "throat discomfort", "runny nose", "nasal congestion", "sneezing", "body aches", "headache", "flu-like illness", "cold symptoms"]
+      ],
+      "explanation": "Fever with aches, headache and cold- or flu-like symptoms is most often caused by a viral infection, which usually improves within about a week.",
+      "evaluation": "A doctor can examine you, check your throat and chest, and decide whether any test is needed.",
+      "warning_signs": ["Difficulty breathing or chest pain", "Symptoms that improve and then come back worse", "Confusion or severe weakness"],
+      "source": "NHS: Flu; NHS: Common cold (nhs.uk/conditions)"
+    },
+    {
+      "id": "dengue",
+      "label": "Dengue fever, which needs to be ruled out where dengue is common, such as in Pakistan",
+      "requires_all": ["fever"],
+      "requires_any": [["body aches", "headache", "rash", "fatigue"]],
+      "explanation": "Where dengue is common, fever with headache or body aches can be dengue. It cannot be confirmed or excluded from symptoms; a blood test is needed.",
+      "evaluation": "A doctor may advise blood tests, such as a complete blood count and a dengue NS1 antigen test, especially if the fever continues for more than two days.",
+      "warning_signs": ["Severe abdominal pain or repeated vomiting", "Bleeding from the gums or nose, blood in vomit or stool, or black stools", "Extreme tiredness, restlessness or feeling faint"],
+      "medicine_cautions": [
+        {"class": "nsaid", "text": "Until dengue has been ruled out, NSAID painkillers such as ibuprofen and aspirin should be avoided because they can increase bleeding risk."}
+      ],
+      "source": "WHO: Dengue and severe dengue; CDC: Dengue clinical guidance"
+    },
+    {
+      "id": "gastroenteritis",
+      "label": "A stomach or bowel infection (gastroenteritis) or a food-related upset",
+      "requires_any": [["diarrhea", "vomiting", "nausea", "abdominal pain"]],
+      "explanation": "Diarrhoea, vomiting, nausea or stomach cramps are often caused by a short-lived infection or something eaten, and usually settle within a few days.",
+      "evaluation": "A doctor should assess you if symptoms last more than a few days, or if there is blood, high fever or dehydration.",
+      "warning_signs": ["Blood in vomit or stool", "Signs of dehydration such as very little urine or dizziness", "Severe or constant abdominal pain"],
+      "source": "NHS: Diarrhoea and vomiting (nhs.uk/conditions/diarrhoea-and-vomiting)"
+    },
+    {
+      "id": "uti",
+      "label": "A urinary tract infection (UTI)",
+      "requires_any": [["urinary burning"]],
+      "explanation": "Burning when passing urine is a common symptom of a urinary tract infection, though other conditions can cause it.",
+      "evaluation": "A doctor or pharmacist usually checks a urine sample; antibiotics, if needed, must be prescribed.",
+      "warning_signs": ["Fever, shivering, or pain in the back or side", "Vomiting", "Blood in the urine"],
+      "source": "NHS: Urinary tract infections (nhs.uk/conditions/urinary-tract-infections-utis)"
+    },
+    {
+      "id": "primary_headache",
+      "label": "A tension-type headache or migraine",
+      "requires_all": ["headache"],
+      "excludes_any": ["fever", "flu-like illness", "cold symptoms"],
+      "explanation": "Headaches without fever are most often tension-type headaches or migraine, linked to stress, poor sleep, dehydration or screen time.",
+      "evaluation": "A doctor should assess a new pattern of headaches or headaches that keep getting worse.",
+      "warning_signs": ["A sudden, severe 'worst ever' headache", "Weakness, numbness, confusion or trouble speaking", "Headache after a head injury"],
+      "source": "NHS: Headaches; NHS: Migraine (nhs.uk/conditions)"
+    },
+    {
+      "id": "allergic_rhinitis",
+      "label": "An allergy such as hay fever (allergic rhinitis)",
+      "requires_any": [["sneezing", "runny nose", "nasal congestion"]],
+      "excludes_any": ["fever", "flu-like illness", "body aches"],
+      "explanation": "Sneezing and a runny or blocked nose without fever are often caused by an allergy or a mild cold.",
+      "evaluation": "A pharmacist or doctor can help if symptoms keep coming back.",
+      "warning_signs": ["Wheezing or difficulty breathing", "Swelling of the face, lips or tongue"],
+      "source": "NHS: Hay fever; NHS: Allergic rhinitis (nhs.uk/conditions)"
+    },
+    {
+      "id": "skin_irritation",
+      "label": "Skin irritation, an allergic skin reaction or eczema",
+      "requires_any": [["rash", "itching"]],
+      "excludes_any": ["fever"],
+      "explanation": "An itchy rash without fever is often caused by irritation, an allergic reaction or eczema.",
+      "evaluation": "A doctor should look at a rash that spreads, blisters, or does not improve.",
+      "warning_signs": ["Swelling of the face, lips or tongue, or difficulty breathing", "A rash that does not fade when a glass is pressed on it"],
+      "source": "NHS: Rashes in adults (nhs.uk/conditions/rashes)"
+    }
+  ],
+  "general_warning_signs": [
+    "Difficulty breathing or chest pain",
+    "Confusion, severe drowsiness or fainting",
+    "A stiff neck with a severe headache, or a rash that does not fade when pressed",
+    "Being unable to keep fluids down, or passing very little urine",
+    "A temperature of 39.4 °C (103 °F) or higher, or a fever lasting more than 3 days"
+  ],
+  "general_warning_source": "NHS: High temperature (fever) in adults; existing Anna Balla health_info content"
+}

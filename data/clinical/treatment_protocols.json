@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "purpose": "Treatment protocols the consultation may present. A protocol can produce an individual prescription table ONLY when its authorization.status is \"authorized\" AND every dosing field of a medicine option is filled in by the authorizing clinician.",
+    "review_status": "NO PROTOCOL IN THIS FILE IS AUTHORIZED. Supportive-care and follow-up text was compiled with AI assistance from the listed public sources and must be reviewed by a qualified physician. Dosing fields are intentionally empty.",
+    "authorization_rules": [
+      "authorization.status must be \"authorized\".",
+      "authorization.authorized_by, authorization.registration and authorization.date must be present.",
+      "Every medicine option must have strength, dose, frequency, timing, interval and duration supplied by the authorizing clinician.",
+      "The patient must meet the eligibility block, and age, allergies, regular medicines and medicines already taken must all be known."
+    ],
+    "dosing_fields": ["strength", "dose", "frequency", "timing", "interval", "duration"]
+  },
+  "protocols": [
+    {
+      "id": "adult_fever_flu_like",
+      "title": "Fever with flu-like or cold symptoms",
+      "applies_to_patterns": ["viral_respiratory", "dengue"],
+      "eligibility": {"min_age_years": 18, "max_age_years": null, "exclude_pregnancy": true},
+      "supportive_care": [
+        "Rest as much as you can.",
+        "Drink plenty of fluids such as water, soups and oral rehydration solution, little and often, so that your urine stays pale.",
+        "Wear light clothing and keep the room at a comfortable temperature.",
+        "Stay home while you have a fever, cover coughs and sneezes, and wash your hands often to protect others."
+      ],
+      "medicine_options": [
+        {"ingredient": "paracetamol", "purpose": "To reduce fever and relieve headache and body aches", "strength": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null},
+        {"ingredient": "ibuprofen", "purpose": "An alternative for pain and fever when NSAIDs are suitable", "strength": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null}
+      ],
+      "not_recommended": ["Antibiotics do not help viral infections such as flu or colds and should only be taken if a doctor prescribes them."],
+      "follow_up": [
+        "See a doctor if the fever lasts more than 3 days, reaches 39.4 °C (103 °F), or you are getting worse instead of better.",
+        "Where dengue is common, see a doctor for a blood test if the fever continues beyond 2 days.",
+        "Get urgent care at once for any of the warning signs listed."
+      ],
+      "sources": ["NHS: Flu", "NHS: High temperature (fever) in adults", "WHO: Dengue and severe dengue"],
+      "authorization": {"status": "not_authorized", "authorized_by": null, "registration": null, "date": null}
+    },
+    {
+      "id": "adult_gastroenteritis",
+      "title": "Diarrhoea, vomiting or stomach upset",
+      "applies_to_patterns": ["gastroenteritis"],
+      "eligibility": {"min_age_years": 18, "max_age_years": null, "exclude_pregnancy": false},
+      "supportive_care": [
+        "Drink plenty of fluids, taking small, frequent sips if you feel sick.",
+        "Oral rehydration solution replaces the salts lost through diarrhoea and vomiting.",
+        "Eat light, plain food when you feel able to.",
+        "Wash your hands with soap after using the toilet and before preparing food."
+      ],
+      "medicine_options": [
+        {"ingredient": "oral rehydration salts", "purpose": "To prevent and treat dehydration", "strength": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null}
+      ],
+      "not_recommended": ["Antibiotics are not usually needed and should only be taken if a doctor prescribes them."],
+      "follow_up": [
+        "See a doctor if diarrhoea lasts more than 3 days or vomiting more than 2 days.",
+        "Get urgent care for blood in vomit or stool, signs of dehydration, or severe pain."
+      ],
+      "sources": ["NHS: Diarrhoea and vomiting", "WHO: Oral rehydration salts"],
+      "authorization": {"status": "not_authorized", "authorized_by": null, "registration": null, "date": null}
+    },
+    {
+      "id": "adult_headache",
+      "title": "Headache without fever",
+      "applies_to_patterns": ["primary_headache"],
+      "eligibility": {"min_age_years": 18, "max_age_years": null, "exclude_pregnancy": true},
+      "supportive_care": [
+        "Rest in a quiet, dim room.",
+        "Drink water and eat regular meals.",
+        "Take regular breaks from screens and try gentle neck and shoulder stretches."
+      ],
+      "medicine_options": [
+        {"ingredient": "paracetamol", "purpose": "To relieve headache", "strength": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null},
+        {"ingredient": "ibuprofen", "purpose": "An alternative for headache when NSAIDs are suitable", "strength": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null}
+      ],
+      "not_recommended": ["Using painkillers on many days each month can itself cause headaches; a doctor can help if you need them often."],
+      "follow_up": ["See a doctor if headaches keep coming back, get worse, or change pattern."],
+      "sources": ["NHS: Headaches", "NHS: Medication overuse headache"],
+      "authorization": {"status": "not_authorized", "authorized_by": null, "registration": null, "date": null}
+    },
+    {
+      "id": "adult_allergic_rhinitis",
+      "title": "Sneezing, runny or blocked nose without fever",
+      "applies_to_patterns": ["allergic_rhinitis"],
+      "eligibility": {"min_age_years": 18, "max_age_years": null, "exclude_pregnancy": true},
+      "supportive_care": [
+        "Avoid known triggers such as dust, smoke or pollen where possible.",
+        "Saline nasal sprays or steam can ease a blocked nose."
+      ],
+      "medicine_options": [
+        {"ingredient": "cetirizine", "purpose": "An antihistamine for allergy symptoms", "strength": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null},
+        {"ingredient": "loratadine", "purpose": "A usually non-drowsy antihistamine for allergy symptoms", "strength": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null}
+      ],
+      "not_recommended": [],
+      "follow_up": ["See a doctor if symptoms last more than a few weeks or you develop wheezing."],
+      "sources": ["NHS: Hay fever", "NHS: Antihistamines"],
+      "authorization": {"status": "not_authorized", "authorized_by": null, "registration": null, "date": null}
+    }
+  ]
+}

@@ -99,7 +99,8 @@ _PROTECTED = {"what", "with", "this", "that", "they", "them", "then", "have", "h
               "please", "thanks", "hello", "hurts", "hurting", "since", "still", "every", "today",
               "night", "brother", "sister", "mother", "father", "friend", "people", "cures",
               "cured", "tired", "tried", "chess", "cheat", "these", "those", "their", "other",
-              "feeling", "feel", "fine", "pains", "paint", "breath", "breathe", "cold", "colds"}
+              "feeling", "feel", "fine", "pains", "paint", "breath", "breathe", "cold", "colds",
+              "allergic", "pregnant", "diabetic", "asthmatic", "panadol", "brufen", "calpol"}
 
 
 def normalize(text: str) -> str:
@@ -127,12 +128,20 @@ def normalize(text: str) -> str:
 
 # ---------------------------------------------------------------- feature patterns
 
+SALAM = (r"(?:as+-?\s*sala+m+(?:\s*[-']?\s*(?:u|o|o-|ul|ulaikum)?\s*[-']?\s*"
+         r"(?:a?lai?kum|alaykum|alykum|alekum|alaikom|alaikoum))?|salaa?m|aoa|slm)")
 _GREETING_ONLY = re.compile(
-    r"^(?:(?:hi|hey|hello|hiya|yo|salam|assalam(?:u|o)?\s*alaikum|greetings|good\s+"
-    r"(?:morning|afternoon|evening|day))(?:\s+(?:there|anna(?:\s+balla)?|again))?[\s!.,]*)+$")
+    rf"^(?:(?:hi|hey|hello|hiya|yo|{SALAM}|greetings|good\s+"
+    r"(?:morning|afternoon|evening|day))(?:\s*,?\s*(?:there|anna(?:\s+balla)?|again|doctor|doc|sir|"
+    r"madam|ma'am))?[\s!.,]*)+$")
 _GREETING_PREFIX = re.compile(
-    r"^(?:hi|hey|hello|hiya|salam|good\s+(?:morning|afternoon|evening))(?:\s+(?:there|anna"
-    r"(?:\s+balla)?))?[\s,!.]+")
+    rf"^(?:hi|hey|hello|hiya|{SALAM}|good\s+(?:morning|afternoon|evening))(?:\s*,?\s*(?:there|anna"
+    r"(?:\s+balla)?|doctor|doc|sir|madam))?[\s,!.]+")
+_SALAM_START = re.compile(rf"^\s*{SALAM}\b", re.IGNORECASE)
+
+
+def starts_with_salam(text: str) -> bool:
+    return bool(_SALAM_START.search((text or "").lower()))
 
 _NAME_PATTERNS = [
     re.compile(r"\bmy name(?:'s| is)\s+(?P<name>[a-z][a-z'\-]+(?:\s+[a-z][a-z'\-]+)?)"),

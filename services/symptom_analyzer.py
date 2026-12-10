@@ -21,7 +21,7 @@ SYMPTOM_ALIASES = {
     "flu-like illness": ("flu", "influenza", "flu-like", "the flu"),
     "fever": ("fever", "high temperature", "temperature", "bukhar"),
     "headache": ("headache", "head pain", "migraine"),
-    "body aches": ("body ache", "body aches", "muscle pain", "muscle aches"),
+    "body aches": ("body ache", "body aches", "body pain", "body pains", "muscle pain", "muscle aches"),
     "cough": ("cough", "coughing"),
     "sore throat": ("sore throat", "throat pain", "painful throat"),
     "sneezing": ("sneezing", "sneeze"),

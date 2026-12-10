@@ -1,0 +1,387 @@
+{
+  "meta": {
+    "purpose": "Active-ingredient knowledge used for medicine identification, duplicate-ingredient detection, allergy and condition checks, and interaction warnings during a consultation.",
+    "compiled_by": "AI-assisted compilation (Claude Code) from public patient-information references listed per entry.",
+    "review_status": "NOT CLINICIAN-REVIEWED. Must be reviewed and signed off by a qualified pharmacist or physician before any clinical use.",
+    "verified_on": null,
+    "verified_by": null,
+    "contains_dosing": false,
+    "notes": "This file deliberately contains no doses, strengths, frequencies, intervals or durations. Dosing may only come from a clinician-authorized protocol (data/clinical/treatment_protocols.json)."
+  },
+  "classes": {
+    "nsaid": {
+      "label": "NSAID anti-inflammatory painkillers",
+      "members": ["ibuprofen", "diclofenac", "mefenamic acid", "naproxen", "aspirin"]
+    },
+    "penicillin": {
+      "label": "penicillin-type antibiotics",
+      "members": ["amoxicillin"]
+    },
+    "sedating_antihistamine": {
+      "label": "sedating antihistamines",
+      "members": ["chlorphenamine", "diphenhydramine"]
+    },
+    "decongestant": {
+      "label": "decongestants",
+      "members": ["pseudoephedrine", "phenylephrine"]
+    },
+    "anticoagulant": {
+      "label": "blood thinners",
+      "members": ["warfarin", "rivaroxaban", "apixaban", "clopidogrel"]
+    },
+    "bp_ace_arb": {
+      "label": "ACE-inhibitor / ARB blood-pressure medicines",
+      "members": ["lisinopril", "enalapril", "ramipril", "losartan", "valsartan"]
+    }
+  },
+  "ingredients": {
+    "paracetamol": {
+      "generic_name": "Paracetamol (acetaminophen)",
+      "aliases": ["paracetamol", "acetaminophen"],
+      "class": "analgesic / antipyretic",
+      "indications": ["Mild to moderate pain such as headache and body aches", "Reducing fever"],
+      "formulations": ["tablets", "syrup or suspension", "oral drops", "suppositories"],
+      "warnings": [
+        "Taking more than the label directs can cause serious liver damage.",
+        "Many cold, flu and pain combination products also contain paracetamol, so it is easy to take a double amount by accident."
+      ],
+      "condition_cautions": {
+        "liver disease": "Liver disease needs advice from a doctor or pharmacist before using paracetamol.",
+        "regular alcohol use": "Regular heavy alcohol use increases the risk of liver harm from paracetamol."
+      },
+      "sources": ["NHS medicines A-Z: Paracetamol for adults (nhs.uk/medicines/paracetamol-for-adults)", "WHO Model List of Essential Medicines"]
+    },
+    "ibuprofen": {
+      "generic_name": "Ibuprofen",
+      "aliases": ["ibuprofen"],
+      "class": "nsaid",
+      "indications": ["Pain", "Fever", "Inflammation"],
+      "formulations": ["tablets", "suspension", "gel"],
+      "warnings": [
+        "Can irritate the stomach; usually taken with food.",
+        "Not suitable for everyone: stomach ulcers, kidney disease, some heart conditions, asthma and pregnancy need professional advice.",
+        "Should be avoided when dengue fever has not been ruled out, because it can increase bleeding risk."
+      ],
+      "condition_cautions": {
+        "asthma": "Some people with asthma react badly to NSAIDs such as ibuprofen.",
+        "stomach ulcer": "A history of stomach ulcers or bleeding is a reason to avoid NSAIDs unless a doctor advises otherwise.",
+        "kidney disease": "NSAIDs can worsen kidney function.",
+        "heart disease": "NSAIDs can be unsuitable with some heart conditions.",
+        "high blood pressure": "NSAIDs can raise blood pressure and reduce the effect of blood-pressure medicines.",
+        "bleeding disorder": "NSAIDs increase bleeding risk.",
+        "pregnancy": "NSAIDs are generally avoided in pregnancy unless a doctor advises them."
+      },
+      "sources": ["NHS medicines A-Z: Ibuprofen for adults (nhs.uk/medicines/ibuprofen-for-adults)", "CDC: Dengue - treatment (cdc.gov/dengue)"]
+    },
+    "diclofenac": {
+      "generic_name": "Diclofenac",
+      "aliases": ["diclofenac"],
+      "class": "nsaid",
+      "indications": ["Pain and inflammation"],
+      "formulations": ["tablets", "gel", "injection"],
+      "warnings": ["Same stomach, kidney, heart and bleeding precautions as other NSAIDs."],
+      "condition_cautions": {
+        "asthma": "Some people with asthma react badly to NSAIDs.",
+        "stomach ulcer": "Avoid with a history of stomach ulcers unless a doctor advises otherwise.",
+        "kidney disease": "NSAIDs can worsen kidney function.",
+        "heart disease": "Diclofenac is unsuitable for many people with heart disease.",
+        "pregnancy": "NSAIDs are generally avoided in pregnancy unless a doctor advises them."
+      },
+      "sources": ["NHS medicines A-Z: Diclofenac (nhs.uk/medicines/diclofenac)"]
+    },
+    "mefenamic acid": {
+      "generic_name": "Mefenamic acid",
+      "aliases": ["mefenamic acid"],
+      "class": "nsaid",
+      "indications": ["Pain, including period pain"],
+      "formulations": ["tablets", "capsules", "suspension"],
+      "warnings": ["Same stomach, kidney and bleeding precautions as other NSAIDs."],
+      "condition_cautions": {
+        "asthma": "Some people with asthma react badly to NSAIDs.",
+        "stomach ulcer": "Avoid with a history of stomach ulcers unless a doctor advises otherwise.",
+        "kidney disease": "NSAIDs can worsen kidney function."
+      },
+      "sources": ["NHS medicines A-Z: Mefenamic acid (nhs.uk/medicines/mefenamic-acid)"]
+    },
+    "naproxen": {
+      "generic_name": "Naproxen",
+      "aliases": ["naproxen"],
+      "class": "nsaid",
+      "indications": ["Pain and inflammation"],
+      "formulations": ["tablets"],
+      "warnings": ["Same stomach, kidney, heart and bleeding precautions as other NSAIDs."],
+      "condition_cautions": {
+        "asthma": "Some people with asthma react badly to NSAIDs.",
+        "stomach ulcer": "Avoid with a history of stomach ulcers unless a doctor advises otherwise.",
+        "kidney disease": "NSAIDs can worsen kidney function."
+      },
+      "sources": ["NHS medicines A-Z: Naproxen (nhs.uk/medicines/naproxen)"]
+    },
+    "aspirin": {
+      "generic_name": "Aspirin",
+      "aliases": ["aspirin", "acetylsalicylic acid"],
+      "class": "nsaid",
+      "indications": ["Pain and fever in adults", "Prevention of blood clots, only when prescribed (low strength)"],
+      "formulations": ["tablets", "soluble tablets", "enteric-coated low-strength tablets"],
+      "warnings": [
+        "Must not be given to children under 16 because of the risk of Reye's syndrome.",
+        "Increases bleeding risk and should be avoided when dengue fever has not been ruled out."
+      ],
+      "min_age_years": 16,
+      "condition_cautions": {
+        "asthma": "Aspirin can trigger asthma attacks in some people.",
+        "stomach ulcer": "Avoid with a history of stomach ulcers unless a doctor advises otherwise.",
+        "bleeding disorder": "Aspirin increases bleeding risk.",
+        "pregnancy": "Aspirin should only be used in pregnancy if a doctor advises it."
+      },
+      "sources": ["NHS medicines A-Z: Aspirin for pain relief (nhs.uk/medicines/aspirin-for-pain-relief)", "CDC: Dengue - treatment (cdc.gov/dengue)"]
+    },
+    "caffeine": {
+      "generic_name": "Caffeine",
+      "aliases": ["caffeine"],
+      "class": "stimulant (combination ingredient)",
+      "indications": ["Added to some painkiller combinations"],
+      "formulations": ["combination tablets"],
+      "warnings": ["Can cause sleeplessness and a fast heartbeat; count tea, coffee and energy drinks too."],
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Paracetamol for adults - combination products"]
+    },
+    "orphenadrine": {
+      "generic_name": "Orphenadrine",
+      "aliases": ["orphenadrine"],
+      "class": "muscle relaxant (combination ingredient)",
+      "indications": ["Muscle pain, in combination with a painkiller"],
+      "formulations": ["combination tablets"],
+      "warnings": ["Can cause drowsiness and dry mouth."],
+      "condition_cautions": {},
+      "sources": ["Product information (summary of product characteristics) for orphenadrine combinations"]
+    },
+    "diphenhydramine": {
+      "generic_name": "Diphenhydramine",
+      "aliases": ["diphenhydramine"],
+      "class": "sedating_antihistamine",
+      "indications": ["Allergy symptoms", "Night-time combination products"],
+      "formulations": ["tablets", "syrup"],
+      "warnings": ["Causes drowsiness; avoid driving and alcohol."],
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Antihistamines (nhs.uk/conditions/antihistamines)"]
+    },
+    "chlorphenamine": {
+      "generic_name": "Chlorphenamine (chlorpheniramine)",
+      "aliases": ["chlorphenamine", "chlorpheniramine"],
+      "class": "sedating_antihistamine",
+      "indications": ["Allergy symptoms", "Cold and flu combinations"],
+      "formulations": ["tablets", "syrup"],
+      "warnings": ["Causes drowsiness; avoid driving and alcohol."],
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Chlorphenamine (nhs.uk/medicines/chlorphenamine)"]
+    },
+    "pseudoephedrine": {
+      "generic_name": "Pseudoephedrine",
+      "aliases": ["pseudoephedrine"],
+      "class": "decongestant",
+      "indications": ["Blocked nose"],
+      "formulations": ["combination tablets", "syrup"],
+      "warnings": ["Can raise blood pressure and heart rate."],
+      "condition_cautions": {
+        "high blood pressure": "Decongestants can raise blood pressure.",
+        "heart disease": "Decongestants can be unsuitable with heart disease."
+      },
+      "sources": ["NHS: Decongestants (nhs.uk/conditions/decongestants)"]
+    },
+    "phenylephrine": {
+      "generic_name": "Phenylephrine",
+      "aliases": ["phenylephrine"],
+      "class": "decongestant",
+      "indications": ["Blocked nose"],
+      "formulations": ["combination tablets", "syrup", "nasal drops"],
+      "warnings": ["Can raise blood pressure."],
+      "condition_cautions": {
+        "high blood pressure": "Decongestants can raise blood pressure.",
+        "heart disease": "Decongestants can be unsuitable with heart disease."
+      },
+      "sources": ["NHS: Decongestants (nhs.uk/conditions/decongestants)"]
+    },
+    "cetirizine": {
+      "generic_name": "Cetirizine",
+      "aliases": ["cetirizine", "levocetirizine"],
+      "class": "antihistamine",
+      "indications": ["Hay fever and other allergies", "Itchy skin and hives"],
+      "formulations": ["tablets", "syrup"],
+      "warnings": ["Can cause drowsiness in some people."],
+      "condition_cautions": {"kidney disease": "Kidney disease can need a different amount; ask a pharmacist."},
+      "sources": ["NHS medicines A-Z: Cetirizine (nhs.uk/medicines/cetirizine)"]
+    },
+    "loratadine": {
+      "generic_name": "Loratadine",
+      "aliases": ["loratadine", "desloratadine"],
+      "class": "antihistamine",
+      "indications": ["Hay fever and other allergies", "Itchy skin and hives"],
+      "formulations": ["tablets", "syrup"],
+      "warnings": ["Usually non-drowsy, but can cause tiredness in some people."],
+      "condition_cautions": {"liver disease": "Liver disease needs advice from a pharmacist first."},
+      "sources": ["NHS medicines A-Z: Loratadine (nhs.uk/medicines/loratadine)"]
+    },
+    "fexofenadine": {
+      "generic_name": "Fexofenadine",
+      "aliases": ["fexofenadine"],
+      "class": "antihistamine",
+      "indications": ["Hay fever and other allergies", "Hives"],
+      "formulations": ["tablets"],
+      "warnings": ["Fruit juices and some antacids can reduce its absorption."],
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Fexofenadine (nhs.uk/medicines/fexofenadine)"]
+    },
+    "amoxicillin": {
+      "generic_name": "Amoxicillin",
+      "aliases": ["amoxicillin", "amoxycillin"],
+      "class": "penicillin",
+      "indications": ["Bacterial infections, only when prescribed by a doctor"],
+      "formulations": ["capsules", "suspension"],
+      "warnings": ["Prescription-only antibiotic; it does not work against viral infections such as colds and flu.", "Must not be used by anyone with a penicillin allergy."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Amoxicillin (nhs.uk/medicines/amoxicillin)"]
+    },
+    "clavulanic acid": {
+      "generic_name": "Clavulanic acid",
+      "aliases": ["clavulanic acid", "clavulanate"],
+      "class": "antibiotic combination ingredient",
+      "indications": ["Combined with amoxicillin for bacterial infections, only when prescribed"],
+      "formulations": ["tablets", "suspension"],
+      "warnings": ["Prescription-only."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Co-amoxiclav (nhs.uk/medicines/co-amoxiclav)"]
+    },
+    "azithromycin": {
+      "generic_name": "Azithromycin",
+      "aliases": ["azithromycin"],
+      "class": "macrolide antibiotic",
+      "indications": ["Bacterial infections, only when prescribed by a doctor"],
+      "formulations": ["tablets", "capsules", "suspension"],
+      "warnings": ["Prescription-only antibiotic; it does not work against viral infections."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Azithromycin (nhs.uk/medicines/azithromycin)"]
+    },
+    "omeprazole": {
+      "generic_name": "Omeprazole",
+      "aliases": ["omeprazole"],
+      "class": "proton pump inhibitor",
+      "indications": ["Heartburn and acid reflux", "Stomach ulcers, when advised by a doctor"],
+      "formulations": ["capsules", "tablets"],
+      "warnings": ["See a doctor if heartburn is persistent or comes with weight loss or difficulty swallowing."],
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Omeprazole (nhs.uk/medicines/omeprazole)"]
+    },
+    "oral rehydration salts": {
+      "generic_name": "Oral rehydration salts (ORS)",
+      "aliases": ["oral rehydration salts", "oral rehydration solution", "ors"],
+      "class": "rehydration",
+      "indications": ["Preventing and treating dehydration from diarrhoea, vomiting or fever"],
+      "formulations": ["sachets of powder"],
+      "warnings": ["Prepare exactly as the packet describes, with the stated amount of clean water."],
+      "condition_cautions": {"kidney disease": "Kidney disease needs advice from a doctor before using ORS."},
+      "sources": ["WHO: Oral rehydration salts (who.int)", "NHS: Diarrhoea and vomiting (nhs.uk/conditions/diarrhoea-and-vomiting)"]
+    },
+    "warfarin": {
+      "generic_name": "Warfarin",
+      "aliases": ["warfarin"],
+      "class": "anticoagulant",
+      "indications": ["Prevention of blood clots, prescribed and monitored by a doctor"],
+      "formulations": ["tablets"],
+      "warnings": ["Many medicines, including NSAID painkillers, change its effect or increase bleeding."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Warfarin (nhs.uk/medicines/warfarin)"]
+    },
+    "clopidogrel": {
+      "generic_name": "Clopidogrel",
+      "aliases": ["clopidogrel"],
+      "class": "anticoagulant",
+      "indications": ["Prevention of blood clots, when prescribed"],
+      "formulations": ["tablets"],
+      "warnings": ["Taking NSAIDs or aspirin with it increases bleeding risk unless a doctor planned this."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Clopidogrel (nhs.uk/medicines/clopidogrel)"]
+    },
+    "metformin": {
+      "generic_name": "Metformin",
+      "aliases": ["metformin"],
+      "class": "diabetes medicine",
+      "indications": ["Type 2 diabetes"],
+      "formulations": ["tablets"],
+      "warnings": ["Severe vomiting, diarrhoea or dehydration can make metformin unsafe for a while; ask a doctor or pharmacist."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Metformin (nhs.uk/medicines/metformin)"]
+    },
+    "lisinopril": {
+      "generic_name": "Lisinopril",
+      "aliases": ["lisinopril", "enalapril", "ramipril"],
+      "class": "bp_ace_arb",
+      "indications": ["High blood pressure, heart failure"],
+      "formulations": ["tablets"],
+      "warnings": ["NSAIDs can reduce its effect and, with dehydration, harm the kidneys."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Lisinopril (nhs.uk/medicines/lisinopril)"]
+    },
+    "losartan": {
+      "generic_name": "Losartan",
+      "aliases": ["losartan", "valsartan"],
+      "class": "bp_ace_arb",
+      "indications": ["High blood pressure"],
+      "formulations": ["tablets"],
+      "warnings": ["NSAIDs can reduce its effect and, with dehydration, harm the kidneys."],
+      "prescription_only": true,
+      "condition_cautions": {},
+      "sources": ["NHS medicines A-Z: Losartan (nhs.uk/medicines/losartan)"]
+    }
+  },
+  "brands": {
+    "panadol extra": ["paracetamol", "caffeine"],
+    "panadol night": ["paracetamol", "diphenhydramine"],
+    "panadol": ["paracetamol"],
+    "calpol": ["paracetamol"],
+    "febrol": ["paracetamol"],
+    "tylenol": ["paracetamol"],
+    "nuberol": ["paracetamol", "orphenadrine"],
+    "brufen": ["ibuprofen"],
+    "advil": ["ibuprofen"],
+    "nurofen": ["ibuprofen"],
+    "arinac": ["ibuprofen", "pseudoephedrine"],
+    "ponstan": ["mefenamic acid"],
+    "voltaren": ["diclofenac"],
+    "dicloran": ["diclofenac"],
+    "caflam": ["diclofenac"],
+    "naprosyn": ["naproxen"],
+    "disprin": ["aspirin"],
+    "ascard": ["aspirin"],
+    "loprin": ["aspirin"],
+    "zyrtec": ["cetirizine"],
+    "rigix": ["cetirizine"],
+    "claritin": ["loratadine"],
+    "telfast": ["fexofenadine"],
+    "amoxil": ["amoxicillin"],
+    "augmentin": ["amoxicillin", "clavulanic acid"],
+    "azomax": ["azithromycin"],
+    "zithromax": ["azithromycin"],
+    "risek": ["omeprazole"],
+    "losec": ["omeprazole"]
+  },
+  "allergy_groups": {
+    "nsaid": ["nsaid", "nsaids", "anti-inflammatory", "anti-inflammatories"],
+    "penicillin": ["penicillin", "penicillins"],
+    "paracetamol": ["paracetamol", "acetaminophen"]
+  },
+  "interactions": [
+    {"a": "class:nsaid", "b": "class:nsaid", "level": "avoid", "text": "Taking two NSAID painkillers together increases stomach-bleeding and kidney risks."},
+    {"a": "class:nsaid", "b": "class:anticoagulant", "level": "avoid", "text": "NSAID painkillers with a blood thinner increase the risk of serious bleeding."},
+    {"a": "class:nsaid", "b": "class:bp_ace_arb", "level": "caution", "text": "NSAID painkillers can reduce the effect of some blood-pressure medicines and strain the kidneys."},
+    {"a": "class:sedating_antihistamine", "b": "class:sedating_antihistamine", "level": "avoid", "text": "Two sedating antihistamines together cause excessive drowsiness."},
+    {"a": "class:decongestant", "b": "class:decongestant", "level": "avoid", "text": "Two decongestants together can raise blood pressure and heart rate."}
+  ]
+}

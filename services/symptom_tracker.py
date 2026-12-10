@@ -70,7 +70,8 @@ _LEXICON = {
     )),
     "sneezing": ("sneezing", None, False, (r"sneez(?:ing|es|e)\b",)),
     "body aches": ("body aches", "body", False, (
-        r"body ?aches?", r"muscle (?:pain|aches?)", r"aching (?:muscles|body|all over)",
+        r"body ?(?:aches?|pains?)", r"muscle (?:pain|aches?)", r"aching (?:muscles|body|all over)",
+        r"pain all over(?: my body)?", r"joint pains?",
         r"(?:my )?body (?:is |feels )?(?:aching|hurts|sore|painful)",
     )),
     "chills": ("chills", None, False, (r"chills", r"shivering", r"shivers")),
@@ -190,6 +191,7 @@ class Mention:
 class Updates:
     mentions: list[Mention] = field(default_factory=list)
     onset: str | None = None
+    onset_by_symptom: dict = field(default_factory=dict)
     onset_unknown: bool = False
     progression: str | None = None
     severity: str | None = None
@@ -224,9 +226,19 @@ def ensure_record(value) -> dict:
 
 
 def active_symptoms(record: dict) -> list[str]:
-    items = [(entry.get("added_turn", 0), key) for key, entry in record["symptoms"].items()
-             if entry.get("status") in ("present", "possible")]
-    return [key for _, key in sorted(items)]
+    keys = [key for key, entry in record["symptoms"].items() if entry.get("status") in ("present", "possible")]
+    return sorted(keys, key=lambda key: order_key(record, key))
+
+
+def order_key(record: dict, key: str) -> tuple:
+    """Order in which the patient reported symptoms. The session serializer sorts
+    dict keys, so the order is kept explicitly in ``seq``."""
+    entry = record["symptoms"][key]
+    return (entry.get("added_turn", 0), entry.get("seq", 0))
+
+
+def _next_seq(record: dict) -> int:
+    return max((entry.get("seq", 0) for entry in record["symptoms"].values()), default=0) + 1
 
 
 def is_active(record: dict) -> bool:
@@ -244,7 +256,7 @@ def focus_symptom(record: dict) -> str | None:
     for key, entry in record["symptoms"].items():
         if entry.get("status") not in ("present", "possible"):
             continue
-        rank = max(entry.get("added_turn", 0), entry.get("updated_turn", 0))
+        rank = (max(entry.get("added_turn", 0), entry.get("updated_turn", 0)), entry.get("seq", 0))
         if best is None or rank >= best[0]:
             best = (rank, key)
     return best[1] if best else None
@@ -277,6 +289,7 @@ def _mention_status(clause: str, start: int, had_is_present: bool) -> str:
 def find_mentions(text: str, had_is_present: bool = False) -> list[Mention]:
     """Symptoms mentioned in `text`, one per key, with the user's wording."""
     found: dict[str, Mention] = {}
+    first_seen: dict[str, int] = {}
     for offset, clause in _clauses(text):
         taken: list[tuple[int, int]] = []
         for key, patterns in _COMPILED.items():
@@ -293,8 +306,10 @@ def find_mentions(text: str, had_is_present: bool = False) -> list[Mention]:
                 status = _mention_status(clause, span[0], had_is_present)
                 if key not in found or found[key].status != "present":
                     found[key] = Mention(key, wording, status)
+                first_seen.setdefault(key, offset + span[0])
                 break
-    return list(found.values())
+    # In the order the patient said them, so the record and replies follow the patient.
+    return sorted(found.values(), key=lambda mention: first_seen[mention.key])
 
 
 def _onset_phrase(text: str) -> str | None:
@@ -321,6 +336,14 @@ def parse(text: str, record: dict, *, question: bool = False) -> Updates:
                 mention.status = "past"
 
     updates.onset = _onset_phrase(text)
+    sentences = [part for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
+    if updates.onset and len(sentences) > 1:
+        # "fever since last night. i also have a headache." dates only the fever.
+        for sentence in sentences:
+            phrase = _onset_phrase(sentence)
+            if phrase:
+                for mention in find_mentions(sentence, had_is_present=had_is_present):
+                    updates.onset_by_symptom.setdefault(mention.key, phrase)
     if pending.get("kind") == "onset" and _UNKNOWN_ONSET.search(text):
         updates.onset_unknown = True
     if _SAME.search(text):
@@ -405,6 +428,7 @@ def apply(record: dict, updates: Updates) -> list[dict]:
         spec = _LEXICON[mention.key]
         if entry is None:
             symptoms[mention.key] = {
+                "seq": _next_seq(record),
                 "label": spec[0], "terms": [mention.text], "description": None,
                 "status": mention.status, "onset": None, "progression": None, "severity": None,
                 "self_described": spec[2], "warning": None, "added_turn": turn, "updated_turn": turn,
@@ -431,7 +455,15 @@ def apply(record: dict, updates: Updates) -> list[dict]:
     targets = _targets(record, updates)
 
     # 3) attributes that refer to the targeted symptoms
-    if updates.onset:
+    if updates.onset and updates.onset_by_symptom:
+        by_phrase: dict[str, list[str]] = {}
+        for key, phrase in updates.onset_by_symptom.items():
+            if key in symptoms:
+                symptoms[key]["onset"] = phrase
+                by_phrase.setdefault(phrase, []).append(key)
+        for phrase, keys in by_phrase.items():
+            changes.append({"type": "onset", "symptoms": keys, "onset": phrase})
+    elif updates.onset:
         onset_targets = [m.key for m in updates.mentions if m.status in ("present", "past", "possible")]
         if not onset_targets and kind == "onset":
             onset_targets = [k for k in pending.get("symptoms") or [] if k in symptoms]
@@ -539,10 +571,17 @@ def next_question(record: dict) -> dict | None:
     newest_turn = max(symptoms[k]["added_turn"] for k in present)
     newest = [k for k in present if symptoms[k]["added_turn"] == newest_turn]
 
-    # a) safety check for a newly reported symptom
-    for key in reversed(newest):
+    # a) safety check, newest symptoms first, then any other current symptom.
+    #    Symptoms that share one safety question are asked about together, once.
+    asked_texts = _asked_warning_texts(record)
+    older = [k for k in reversed(present) if k not in newest]
+    for key in list(reversed(newest)) + older:
         if key in _WARNING_QUESTIONS and f"warning:{key}" not in asked and symptoms[key]["warning"] is None:
-            return _question(record, f"warning:{key}", "warning", [key], _WARNING_QUESTIONS[key])
+            text = _WARNING_QUESTIONS[key]
+            if text in asked_texts:
+                continue
+            keys = [k for k in present if _WARNING_QUESTIONS.get(k) == text and symptoms[k]["warning"] is None]
+            return _question(record, f"warning:{key}", "warning", keys, text)
     # b) onset of the newest symptoms
     missing = [k for k in newest if not symptoms[k].get("onset") and f"onset:{k}" not in asked]
     if missing:
@@ -562,16 +601,48 @@ def next_question(record: dict) -> dict | None:
     # e) progression of the main symptom
     if not symptoms[main].get("progression") and f"progression:{main}" not in asked:
         return _question(record, f"progression:{main}", "progression", [main],
-                         f"Is your {label(record, main)} getting better, staying the same, or getting worse?")
+                         f"{_is_are_cap(record, main)} your {label(record, main)} getting better, staying "
+                         "the same, or getting worse?")
     # f) severity of the main symptom
     if not symptoms[main].get("severity") and f"severity:{main}" not in asked:
         return _question(record, f"severity:{main}", "severity", [main],
                          f"How would you describe your {label(record, main)} — mild, moderate or severe?")
-    # g) remaining safety checks
-    for key in present:
-        if key in _WARNING_QUESTIONS and f"warning:{key}" not in asked and symptoms[key]["warning"] is None:
-            return _question(record, f"warning:{key}", "warning", [key], _WARNING_QUESTIONS[key])
     return None
+
+
+def _is_are_cap(record: dict, key: str) -> str:
+    return "Are" if label(record, key).endswith(("aches", "symptoms", "chills")) else "Is"
+
+
+def _asked_warning_texts(record: dict) -> set[str]:
+    asked = record.get("asked") or []
+    return {_WARNING_QUESTIONS[qid.split(":", 1)[1]] for qid in asked
+            if qid.startswith("warning:") and qid.split(":", 1)[1] in _WARNING_QUESTIONS}
+
+
+def add_symptom(record: dict, key: str, status: str, wording: str | None = None) -> dict | None:
+    """Record a symptom from a yes/no answer ("Do you have a cough?" -> "no").
+
+    Returns the change, or None when the symptom is unknown or already has that status.
+    """
+    if key not in _LEXICON:
+        return None
+    spec = _LEXICON[key]
+    turn = record.get("turn", 0)
+    entry = record["symptoms"].get(key)
+    if entry is None:
+        record["symptoms"][key] = {
+            "seq": _next_seq(record),
+            "label": spec[0], "terms": [wording or spec[0]], "description": None,
+            "status": status, "onset": None, "progression": None, "severity": None,
+            "self_described": spec[2], "warning": None, "added_turn": turn, "updated_turn": turn,
+        }
+        return {"type": {"present": "added", "denied": "denied"}.get(status, status), "symptom": key}
+    if entry["status"] == status:
+        return None
+    entry["status"] = status
+    entry["updated_turn"] = turn
+    return {"type": {"present": "now_present", "denied": "denied"}.get(status, status), "symptom": key}
 
 
 def mark_asked(record: dict, question: dict | None) -> None:
@@ -610,7 +681,7 @@ def describe(record: dict, key: str) -> str:
 
 
 def summary_lines(record: dict) -> list[str]:
-    order = sorted(record["symptoms"], key=lambda k: record["symptoms"][k].get("added_turn", 0))
+    order = sorted(record["symptoms"], key=lambda k: order_key(record, k))
     return [describe(record, key) for key in order]
 
 

@@ -1,0 +1,13 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "anna-balla",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["app_flask.py"],
+      "env": { "PORT": "5057" },
+      "port": 5057,
+      "autoPort": false
+    }
+  ]
+}
