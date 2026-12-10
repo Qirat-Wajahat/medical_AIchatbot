@@ -1,0 +1,12 @@
+{% extends 'rx_base.html' %}
+{% block title %}Prescription draft not prepared – Anna Balla{% endblock %}
+{% block body %}
+<section class="rx-card rx-message rx-message-error">
+    <h1>A prescription draft can't be prepared</h1>
+    <p>I can't prepare a prescription draft from this consultation, for these reasons:</p>
+    <ul class="rx-reasons">{% for b in blockers %}<li data-code="{{ b.code }}">{{ b.text }}</li>{% endfor %}</ul>
+    {% for e in excluded %}<p class="rx-small">Not included: {{ e.medicine }}. {% for r in e.reasons %}{{ r.text }} {% endfor %}</p>{% endfor %}
+    <p>Your consultation is still saved in the conversation. Please see a doctor or pharmacist, who can examine you and decide on treatment.</p>
+    <p class="rx-links"><a class="rx-button rx-button-quiet" href="/">Back to the chat</a></p>
+</section>
+{% endblock %}

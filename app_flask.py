@@ -28,6 +28,7 @@ from services import clinical_knowledge
 from services import consultation
 from services import consultation_report
 from services import patient_profile
+from services import clinician_auth
 from services.groq_responder import generate_educational_answer
 from services.intent_classifier import (
     EMERGENCY, FOLLOW_UP, GENERAL_INFO, GREETING, INTRODUCTION, MEDICINE_INFO, PAST_SYMPTOM,
@@ -799,8 +800,13 @@ def _render_consultation_card(kind: str) -> str:
     if not record["symptoms"]:
         return ""
     assessment = consultation.assess(cons, record, preliminary=(kind == "preliminary"))
-    plan = consultation.plan(cons, assessment)
-    return consultation_report.render(cons, assessment, plan, session.get("user_name"))
+    context = session.get("symptom_context") or {}
+    signals = list(context.get("emergency_signals") or []) + list(context.get("suspected_emergency_signals") or [])
+    plan = consultation.plan(cons, assessment, record, signals)
+    rx_form = None
+    if kind == "final" and (plan.get("rx") or {}).get("eligible"):
+        rx_form = {"action": "/prescriptions/draft", "csrf": clinician_auth.csrf_token(session)}
+    return consultation_report.render(cons, assessment, plan, session.get("user_name"), rx_form=rx_form)
 
 
 def _rendered_history() -> list[dict]:
@@ -2229,6 +2235,10 @@ _INTENT_HANDLERS = {
     MEDICINE_INFO: _reply_medicine,
     UNCLEAR: _reply_unclear,
 }
+
+
+from prescriptions_web import bp as _prescriptions_bp  # noqa: E402  (routes need `app` defined)
+app.register_blueprint(_prescriptions_bp)
 
 
 @app.route('/', methods=['GET'])

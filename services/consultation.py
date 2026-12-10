@@ -21,6 +21,7 @@ import re
 
 from services import clinical_knowledge as ck
 from services import patient_profile
+from services import prescription_engine
 from services import symptom_tracker
 
 LISTEN_QUESTION = ("Is there anything else you'd like to tell me about your symptoms before I ask "
@@ -49,7 +50,7 @@ _NOT_MEASURED = re.compile(r"\b(?:no|not|didn't|did not|haven't|have not|don't|d
 
 def new_state() -> dict:
     return {"stage": "listening", "profile": patient_profile.new_profile(), "findings": {},
-            "notes": [], "assessed": None, "turn_of_assessment": None}
+            "notes": [], "assessed": None, "turn_of_assessment": None, "contradictions": []}
 
 
 def ensure(value) -> dict:
@@ -59,7 +60,15 @@ def ensure(value) -> dict:
     state["profile"] = patient_profile.ensure(state.get("profile"))
     if not isinstance(state.get("findings"), dict):
         state["findings"] = {}
+    if not isinstance(state.get("contradictions"), list):
+        state["contradictions"] = []
     return state
+
+
+def _contradiction(state: dict, key: str, text: str) -> None:
+    """Record an unresolved contradiction once; prescription drafts stay blocked until a clinician clarifies."""
+    if not any(c["key"] == key and not c.get("resolved") for c in state["contradictions"]):
+        state["contradictions"].append({"key": key, "text": text, "resolved": False})
 
 
 def wants_assessment(text: str) -> bool:
@@ -132,6 +141,7 @@ def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
             else:
                 out["acks"].append(f"Thank you, I've noted your age as {profile['age_text']}.")
         elif kind == "age_conflict":
+            _contradiction(state, "age", f"age given as {change['previous']} and as {change['value']}")
             out["follow_up"] = {"id": "profile:confirm_age", "kind": "profile", "field": "confirm_age",
                                 "symptoms": [],
                                 "text": f"Earlier you told me you are {change['previous']}, and now "
@@ -153,11 +163,14 @@ def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
             out["acks"].append("Okay, no regular medicines.")
         elif kind == "allergy":
             if change.get("previous_status") == patient_profile.NONE:
+                _contradiction(state, f"allergy:{change['value']}",
+                               f"no allergies reported, then an allergy to {change['value']}")
                 out["notes"].append(f"Earlier you said you had no allergies; I've now recorded an "
                                     f"allergy to {change['value']}. Please correct me if that's wrong.")
             else:
                 out["acks"].append(f"I've noted your allergy to {change['value']}.")
         elif kind == "allergy_contradiction":
+            _contradiction(state, "allergy_none", f"allergy to {', '.join(change['items'])} reported, then none")
             out["notes"].append(
                 f"Earlier you mentioned an allergy to {', '.join(change['items'])}, so I've kept it on "
                 "record. If that was a mistake, tell me which allergy to remove.")
@@ -239,13 +252,19 @@ def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
         if not entry or entry["status"] == before:
             continue
         if before == "denied" and entry["status"] == "present":
+            _contradiction(state, f"symptom:{key}", f"{entry['label']} first denied, then reported")
             note = (f"Earlier you told me you didn't have {entry['label']}; I've now recorded it as "
                     "present. Please correct me if that's not right.")
             out["notes"].append(note)
         elif before == "present" and entry["status"] == "denied":
+            _contradiction(state, f"symptom:{key}", f"{entry['label']} first reported, then denied")
             out["notes"].append(f"Earlier you mentioned {entry['label']}; I've now recorded that you "
                                 "don't have it. Please correct me if that's not right.")
 
+    if not profile.get("age_conflict"):
+        for item in state["contradictions"]:
+            if item["key"] == "age":
+                item["resolved"] = True       # the patient confirmed which age is correct
     if state["stage"] == "listening" and pending.get("kind") == "other_symptoms":
         state["stage"] = "questions"
     return out
@@ -489,80 +508,41 @@ def assess(state: dict, record: dict, *, preliminary: bool = False) -> dict:
 
 # ---------------------------------------------------------------- treatment plan
 
-def plan(state: dict, assessment: dict) -> dict:
-    """Treatment information from the matching protocol, checked against the profile."""
+def plan(state: dict, assessment: dict, record: dict | None = None, emergency_signals=()) -> dict:
+    """Treatment information from the matching protocol, checked against the profile.
+
+    Whether a prescription draft can be prepared is decided by
+    services/prescription_engine.py; ``rx`` carries that decision.
+    """
     profile = state["profile"]
     pattern_ids = [p["id"] for p in assessment["patterns"]]
     protocol = ck.protocol_for(pattern_ids)
-    result = {"protocol": None, "supportive_care": [], "medicines": [], "prescription": None,
+    result = {"protocol": None, "supportive_care": [], "medicines": [], "rx": None,
               "prescription_blocked": [], "not_recommended": [], "follow_up": [],
               "minor": patient_profile.is_minor(profile), "sources": []}
-    if protocol is None:
-        result["prescription_blocked"].append(
-            "There is no treatment protocol in my knowledge base for this combination of symptoms, so I "
-            "can't suggest specific treatment. Please see a doctor, who can examine you.")
-        return result
-    result["protocol"] = {"id": protocol["id"], "title": protocol["title"]}
-    result["supportive_care"] = list(protocol.get("supportive_care") or [])
-    result["not_recommended"] = list(protocol.get("not_recommended") or [])
-    result["follow_up"] = list(protocol.get("follow_up") or [])
-    result["sources"] = list(protocol.get("sources") or [])
-
-    reviews = []
-    for option in protocol.get("medicine_options") or []:
-        review = ck.check_ingredient(option["ingredient"], profile, pattern_ids)
-        spec = ck.ingredient(option["ingredient"])
-        reviews.append((option, review))
-        result["medicines"].append({
-            "ingredient": option["ingredient"],
-            "name": ck.generic_name(option["ingredient"]),
-            "purpose": option.get("purpose", ""),
-            "status": review["status"],
-            "notes": review["notes"],
-            "warnings": list(spec.get("warnings") or []),
-            "sources": list(spec.get("sources") or []),
-        })
-
-    blocked = result["prescription_blocked"]
-    if not ck.protocol_authorized(protocol):
-        blocked.append("No qualified clinician has authorized a treatment protocol for this situation, "
-                       "so I can't give a dose, frequency, timing or duration. A doctor or pharmacist "
-                       "needs to decide these for you.")
-    if result["minor"]:
-        blocked.append("You are under 18, so medicine decisions must be made with a parent or guardian "
-                       "and a doctor or pharmacist.")
-    eligibility = protocol.get("eligibility") or {}
-    age = profile.get("age")
-    if age is None:
-        blocked.append("Your age is not known.")
-    elif eligibility.get("min_age_years") and age < eligibility["min_age_years"] and not result["minor"]:
-        blocked.append("This protocol does not cover your age group.")
-    if eligibility.get("exclude_pregnancy") and profile.get("pregnancy") in ("pregnant", "breastfeeding"):
-        blocked.append("This protocol does not cover pregnancy or breastfeeding.")
-    for field, label in (("allergies", "allergies"), ("regular_medicines", "regular medicines"),
-                         ("illness_medicines", "medicines already taken")):
-        if profile[field]["status"] in (patient_profile.UNKNOWN, patient_profile.NOT_SURE):
-            blocked.append(f"Your {label} are not confirmed.")
-    if assessment.get("see_doctor_today"):
-        blocked.append("Your answers mean a doctor should see you first.")
-
-    if not blocked:
-        rows = []
-        for option, review in reviews:
-            if review["status"] != "option" or not ck.option_complete(option):
+    if protocol is not None:
+        result["protocol"] = {"id": protocol["id"], "title": protocol["title"]}
+        result["supportive_care"] = list(protocol.get("supportive_care") or [])
+        result["not_recommended"] = list(protocol.get("not_recommended") or [])
+        result["follow_up"] = list(protocol.get("follow_up") or [])
+        result["sources"] = list(protocol.get("sources") or [])
+        for option in protocol.get("medicine_options") or []:
+            spec = ck.ingredient(option["ingredient"])
+            if not spec:
                 continue
-            auth = protocol["authorization"]
-            rows.append({
-                "medicine": ck.generic_name(option["ingredient"]),
+            review = ck.check_ingredient(option["ingredient"], profile, pattern_ids)
+            result["medicines"].append({
+                "ingredient": option["ingredient"],
+                "name": ck.generic_name(option["ingredient"]),
                 "purpose": option.get("purpose", ""),
-                **{field: option[field] for field in ck.DOSING_FIELDS},
-                "precautions": " ".join(review["notes"] + list(ck.ingredient(option["ingredient"])
-                                                               .get("warnings") or [])[:1]),
-                "source": f"{protocol['title']} — authorized by {auth['authorized_by']} "
-                          f"({auth['registration']}), {auth['date']}",
+                "status": review["status"],
+                "notes": review["notes"],
+                "warnings": list(spec.get("warnings") or []),
+                "sources": list(spec.get("sources") or []),
             })
-        if rows:
-            result["prescription"] = rows
-        else:
-            blocked.append("None of the protocol's medicines is suitable for you without a clinician's review.")
+    if record is None:
+        record = {"symptoms": {}}
+    decision = prescription_engine.evaluate(state, record, assessment, emergency_signals)
+    result["rx"] = decision
+    result["prescription_blocked"] = [b["text"] for b in decision["blockers"]]
     return result

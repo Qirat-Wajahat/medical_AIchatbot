@@ -1,0 +1,51 @@
+/* Prescription pages and clinician portal (extends app.css variables). */
+body.rx-page { overflow: auto; height: auto; min-height: 100vh; }
+.rx-main { width: 100%; max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
+.rx-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+           padding: 18px 20px; margin: 0 0 14px; box-shadow: var(--shadow-soft); }
+.rx-card h1 { font-size: 1.35rem; margin: 0 0 6px; }
+.rx-card h2 { font-size: 1rem; margin: 16px 0 6px; color: var(--text); }
+.rx-card h2:first-child { margin-top: 0; }
+.rx-narrow { max-width: 420px; margin: 30px auto; }
+.rx-small { font-size: 0.86rem; color: var(--text-soft); }
+.rx-muted { color: var(--text-muted); }
+.rx-who { color: var(--text-soft); font-size: 0.9rem; margin-right: 6px; }
+.rx-status { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: var(--radius-md);
+             margin: 0 0 14px; }
+.rx-status strong { letter-spacing: 0.02em; }
+.rx-status span { font-size: 0.9rem; }
+.rx-status-pending { background: #5a1414; border: 2px solid #e0574a; color: #fff; }
+.rx-status-authorized { background: #0d3f33; border: 2px solid var(--accent); color: #fff; }
+.rx-facts { display: grid; grid-template-columns: 190px 1fr; gap: 4px 14px; margin: 10px 0; font-size: 0.92rem; }
+.rx-facts dt { color: var(--text-muted); }
+.rx-facts dd { margin: 0; }
+.rx-table-wrap { overflow-x: auto; }
+.rx-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.rx-table th, .rx-table td { border: 1px solid var(--border-strong); padding: 6px 8px; text-align: left; vertical-align: top; }
+.rx-table th { background: var(--surface-2); color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+.rx-excluded { color: var(--danger); }
+.rx-error { background: var(--danger-soft); border: 1px solid var(--danger-border); color: #ffd9d4;
+            padding: 10px 14px; border-radius: var(--radius-md); }
+.rx-reasons li { margin: 4px 0; }
+.rx-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.rx-button { display: inline-block; background: var(--accent); color: #062a26; border: 0; border-radius: var(--radius-sm);
+             padding: 9px 14px; font-weight: 650; font-size: 0.92rem; cursor: pointer; text-decoration: none; }
+.rx-button:hover { background: var(--accent-strong); }
+.rx-button-quiet { background: var(--surface-3); color: var(--text); border: 1px solid var(--border-strong); }
+.rx-form { display: flex; flex-direction: column; gap: 10px; }
+.rx-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.rx-form input[type=password], .rx-form input:not([type]), .rx-form textarea {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); padding: 8px 10px; font: inherit; }
+.rx-form .rx-check { flex-direction: row; align-items: flex-start; gap: 8px; }
+.rx-inline { display: inline; }
+.rx-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 14px; align-items: start; }
+.rx-message-error h1 { color: #ffd9d4; }
+@media (max-width: 820px) { .rx-grid { grid-template-columns: 1fr; } .rx-facts { grid-template-columns: 1fr; } }
+
+/* Draft preview inside the chat consultation card */
+.consult-rx-draft { border: 2px solid #e0574a; border-radius: var(--radius-sm); padding: 10px 12px; margin: 8px 0; }
+.rx-pending-badge { margin: 0 0 6px; padding: 6px 10px; background: #5a1414; color: #fff; font-weight: 700;
+                    font-size: 0.82rem; border-radius: 6px; letter-spacing: 0.02em; }
+.rx-request { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.rx-request-note { font-size: 0.8rem; color: var(--text-muted); }

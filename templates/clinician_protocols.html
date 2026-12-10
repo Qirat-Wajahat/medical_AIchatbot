@@ -1,0 +1,30 @@
+{% extends 'clinician_base.html' %}
+{% block title %}Treatment protocols – Anna Balla{% endblock %}
+{% block body %}
+{% if error %}<p class="rx-error" role="alert">{{ {'password': 'Password not confirmed; nothing was approved.', 'attest': 'Please confirm the attestation; nothing was approved.', 'changed': 'The protocol changed after you opened the page; review it again.', 'registration': 'Your registration has not been checked, so you cannot approve protocols.'}.get(error, 'The protocol was not approved.') }}</p>{% endif %}
+<section class="rx-card">
+    <h1>Treatment protocols</h1>
+    <p class="rx-small rx-muted">An approval covers exactly the content shown (its hash). Any edit to a protocol voids its approval. File status: {{ review_status }}</p>
+</section>
+{% for row in rows %}{% set p = row.protocol %}
+<section class="rx-card">
+    <h2>{{ p.title }} <span class="rx-muted rx-small">{{ p.id }} · hash {{ row.hash[:16] }}{% if p.review_due %} · review due {{ p.review_due }}{% endif %}</span></h2>
+    {% if row.approval %}<p class="rx-status rx-status-authorized"><strong>Approved</strong><span>by {{ row.approval.full_name }} at {{ row.approval.approved_at }}</span></p>{% else %}<p class="rx-status rx-status-pending"><strong>Not approved</strong><span>Cannot produce prescription drafts.</span></p>{% endif %}
+    <p class="rx-small">Applies to: {{ p.applies_to_patterns|join(', ') }}. Eligibility: {% set e = p.eligibility or {} %}age {{ e.min_age_years if e.min_age_years is not none else 'any' }}–{{ e.max_age_years if e.max_age_years is not none else 'no upper limit' }}{% if e.exclude_pregnancy %}; not in pregnancy{% endif %}{% if e.requires_weight %}; weight required{% endif %}.</p>
+    <div class="rx-table-wrap"><table class="rx-table"><thead><tr><th>Ingredient</th><th>Formulation</th><th>Strength</th><th>Route</th><th>Dose</th><th>Frequency</th><th>Duration</th></tr></thead>
+    <tbody>{% for o in p.medicine_options %}<tr><td>{{ o.ingredient }}</td>{% for f in ['formulation','strength','route','dose','frequency','duration'] %}<td>{{ o[f] or 'MISSING' }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="7">No medicine options (medicine not indicated)</td></tr>{% endfor %}</tbody></table></div>
+    {% for ing, miss in row.incomplete %}<p class="rx-small rx-excluded">{{ ing }}: missing {{ miss|join(', ') }} – cannot be drafted.</p>{% endfor %}
+    {% if can_authorize %}
+    {% if not row.approval %}
+    <form method="post" action="{{ url_for('prescriptions.approve_protocol', protocol_id=p.id) }}" class="rx-form rx-inline-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="content_hash" value="{{ row.hash }}">
+        <label class="rx-check"><input type="checkbox" name="attest" value="yes"> I have reviewed this protocol and its sources and approve it for preparing drafts.</label>
+        <label>Your password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="rx-button" type="submit">Approve this version</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('prescriptions.revoke_protocol', protocol_id=p.id) }}" class="rx-inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="rx-button rx-button-quiet" type="submit">Revoke approval</button></form>
+    {% endif %}{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

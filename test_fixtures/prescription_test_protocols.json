@@ -1,0 +1,226 @@
+{
+  "meta": {
+    "purpose": "TEST FIXTURE ONLY for the automated prescription test suite and local demo. Loaded only when ANNA_PROTOCOLS_PATH points here or a test patches it in.",
+    "review_status": "NOT CLINICAL. Every dosing value is a TEST-ONLY sentinel string, not a dose. It exists to prove that values are copied verbatim from an approved protocol and that missing values block drafts. Never use for patients.",
+    "dosing_fields": [
+      "formulation",
+      "strength",
+      "route",
+      "dose",
+      "frequency",
+      "duration",
+      "timing",
+      "interval",
+      "max_dose",
+      "monitoring"
+    ]
+  },
+  "protocols": [
+    {
+      "id": "adult_fever_flu_like",
+      "title": "Fever with flu-like or cold symptoms",
+      "applies_to_patterns": [
+        "viral_respiratory",
+        "dengue"
+      ],
+      "eligibility": {
+        "min_age_years": 18,
+        "max_age_years": null,
+        "exclude_pregnancy": true
+      },
+      "supportive_care": [
+        "Rest as much as you can.",
+        "Drink plenty of fluids such as water, soups and oral rehydration solution, little and often, so that your urine stays pale.",
+        "Wear light clothing and keep the room at a comfortable temperature.",
+        "Stay home while you have a fever, cover coughs and sneezes, and wash your hands often to protect others."
+      ],
+      "medicine_options": [
+        {
+          "ingredient": "paracetamol",
+          "purpose": "To reduce fever and relieve headache and body aches",
+          "formulation": null,
+          "strength": null,
+          "route": null,
+          "dose": null,
+          "frequency": null,
+          "timing": null,
+          "interval": null,
+          "duration": null,
+          "max_dose": null,
+          "monitoring": null
+        },
+        {
+          "ingredient": "ibuprofen",
+          "purpose": "An alternative for pain and fever when NSAIDs are suitable",
+          "formulation": null,
+          "strength": null,
+          "route": null,
+          "dose": null,
+          "frequency": null,
+          "timing": null,
+          "interval": null,
+          "duration": null,
+          "max_dose": null,
+          "monitoring": null
+        }
+      ],
+      "not_recommended": [
+        "Antibiotics do not help viral infections such as flu or colds and should only be taken if a doctor prescribes them."
+      ],
+      "follow_up": [
+        "See a doctor if the fever lasts more than 3 days, reaches 39.4 °C (103 °F), or you are getting worse instead of better.",
+        "Where dengue is common, see a doctor for a blood test if the fever continues beyond 2 days.",
+        "Get urgent care at once for any of the warning signs listed."
+      ],
+      "sources": [
+        "NHS: Flu",
+        "NHS: High temperature (fever) in adults",
+        "WHO: Dengue and severe dengue"
+      ]
+    },
+    {
+      "id": "adult_gastroenteritis",
+      "title": "Diarrhoea, vomiting or stomach upset",
+      "applies_to_patterns": [
+        "gastroenteritis"
+      ],
+      "eligibility": {
+        "min_age_years": 18,
+        "max_age_years": null,
+        "exclude_pregnancy": false
+      },
+      "supportive_care": [
+        "Drink plenty of fluids, taking small, frequent sips if you feel sick.",
+        "Oral rehydration solution replaces the salts lost through diarrhoea and vomiting.",
+        "Eat light, plain food when you feel able to.",
+        "Wash your hands with soap after using the toilet and before preparing food."
+      ],
+      "medicine_options": [
+        {
+          "ingredient": "oral rehydration salts",
+          "purpose": "To prevent and treat dehydration",
+          "formulation": null,
+          "strength": null,
+          "route": null,
+          "dose": null,
+          "frequency": null,
+          "timing": null,
+          "interval": null,
+          "duration": null,
+          "max_dose": null,
+          "monitoring": null
+        }
+      ],
+      "not_recommended": [
+        "Antibiotics are not usually needed and should only be taken if a doctor prescribes them."
+      ],
+      "follow_up": [
+        "See a doctor if diarrhoea lasts more than 3 days or vomiting more than 2 days.",
+        "Get urgent care for blood in vomit or stool, signs of dehydration, or severe pain."
+      ],
+      "sources": [
+        "NHS: Diarrhoea and vomiting",
+        "WHO: Oral rehydration salts"
+      ]
+    },
+    {
+      "id": "adult_headache",
+      "title": "Headache without fever",
+      "applies_to_patterns": [
+        "primary_headache"
+      ],
+      "eligibility": {
+        "min_age_years": 18,
+        "max_age_years": null,
+        "exclude_pregnancy": true
+      },
+      "supportive_care": [
+        "Rest in a quiet, dim room.",
+        "Drink water and eat regular meals.",
+        "Take regular breaks from screens and try gentle neck and shoulder stretches."
+      ],
+      "medicine_options": [
+        {
+          "ingredient": "paracetamol",
+          "purpose": "To relieve headache",
+          "formulation": "TEST-ONLY tablet P",
+          "strength": "TEST-ONLY-STRENGTH-P",
+          "route": "TEST-ONLY-ROUTE-P",
+          "dose": "TEST-ONLY-DOSE-P",
+          "frequency": "TEST-ONLY-FREQUENCY-P",
+          "timing": null,
+          "interval": "TEST-ONLY-INTERVAL-P",
+          "duration": "TEST-ONLY-DURATION-P",
+          "max_dose": "TEST-ONLY-MAX-P",
+          "monitoring": "TEST-ONLY-MONITORING-P"
+        },
+        {
+          "ingredient": "ibuprofen",
+          "purpose": "An alternative for headache when NSAIDs are suitable",
+          "formulation": "TEST-ONLY tablet I",
+          "strength": "TEST-ONLY-STRENGTH-I",
+          "route": "TEST-ONLY-ROUTE-I",
+          "dose": "TEST-ONLY-DOSE-I",
+          "frequency": "TEST-ONLY-FREQUENCY-I",
+          "timing": null,
+          "interval": "TEST-ONLY-INTERVAL-I",
+          "duration": "TEST-ONLY-DURATION-I",
+          "max_dose": "TEST-ONLY-MAX-I",
+          "monitoring": "TEST-ONLY-MONITORING-I"
+        }
+      ],
+      "not_recommended": [
+        "Using painkillers on many days each month can itself cause headaches; a doctor can help if you need them often."
+      ],
+      "follow_up": [
+        "See a doctor if headaches keep coming back, get worse, or change pattern."
+      ],
+      "sources": [
+        "NHS: Headaches",
+        "NHS: Medication overuse headache"
+      ],
+      "review_due": "2099-12-31"
+    },
+    {
+      "id": "adult_allergic_rhinitis",
+      "title": "Sneezing, runny or blocked nose without fever",
+      "applies_to_patterns": [
+        "allergic_rhinitis"
+      ],
+      "eligibility": {
+        "min_age_years": 18,
+        "max_age_years": null,
+        "exclude_pregnancy": true
+      },
+      "supportive_care": [
+        "Avoid known triggers such as dust, smoke or pollen where possible.",
+        "Saline nasal sprays or steam can ease a blocked nose."
+      ],
+      "medicine_options": [
+        {
+          "ingredient": "cetirizine",
+          "purpose": "An antihistamine for allergy symptoms",
+          "formulation": "TEST-ONLY tablet C",
+          "strength": "TEST-ONLY-STRENGTH-C",
+          "route": "TEST-ONLY-ROUTE-C",
+          "dose": "TEST-ONLY-DOSE-C",
+          "frequency": "TEST-ONLY-FREQUENCY-C",
+          "timing": null,
+          "interval": "TEST-ONLY-INTERVAL-C",
+          "duration": "TEST-ONLY-DURATION-C",
+          "max_dose": "TEST-ONLY-MAX-C",
+          "monitoring": "TEST-ONLY-MONITORING-C"
+        }
+      ],
+      "not_recommended": [],
+      "follow_up": [
+        "See a doctor if symptoms last more than a few weeks or you develop wheezing."
+      ],
+      "sources": [
+        "NHS: Hay fever",
+        "NHS: Antihistamines"
+      ],
+      "review_due": "2099-12-31"
+    }
+  ]
+}

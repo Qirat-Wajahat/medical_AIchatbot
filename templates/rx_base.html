@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a0f14">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/rx.css') }}">
+    <title>{% block title %}Anna Balla{% endblock %}</title>
+</head>
+<body class="rx-page">
+<header class="app-header">
+    <div class="app-header-inner">
+        <a class="brand" href="/" aria-label="Anna Balla home">
+            <span class="brand-mark logo-mark" aria-hidden="true"></span>
+            <span class="brand-text">
+                <span class="brand-name">Anna Balla</span>
+                <span class="brand-tagline">{% block tagline %}Prescriptions{% endblock %}</span>
+            </span>
+        </a>
+        <div class="header-actions">{% block actions %}<a class="btn-ghost" href="/">Back to the chat</a>{% endblock %}</div>
+    </div>
+</header>
+<main class="rx-main" id="main">
+    {% block body %}{% endblock %}
+</main>
+</body>
+</html>

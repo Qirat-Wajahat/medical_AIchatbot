@@ -1,0 +1,23 @@
+{% extends 'clinician_base.html' %}
+{% block title %}Review queue – Anna Balla{% endblock %}
+{% block body %}
+{% if not can_authorize %}<p class="rx-error" role="alert">Your registration has not been checked by an administrator yet, so you can view drafts but cannot approve protocols or authorize prescriptions.</p>{% endif %}
+<section class="rx-card">
+    <h1>Drafts pending review</h1>
+    {% if pending %}
+    <div class="rx-table-wrap"><table class="rx-table">
+        <thead><tr><th>Draft</th><th>Patient</th><th>Age</th><th>Assessment</th><th>Medicines</th><th>Prepared</th></tr></thead>
+        <tbody>{% for rx in pending %}<tr>
+            <td><a href="{{ url_for('prescriptions.review', rx_id=rx.id) }}">{{ rx.id[:8] }} v{{ rx.version }}</a></td>
+            <td>{{ rx.draft.patient.name }}</td><td>{{ rx.draft.patient.age }}</td>
+            <td>{{ rx.draft.clinical.assessment|join('; ') }}</td>
+            <td>{% for i in rx.draft["items"] %}{{ i.medicine }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            <td>{{ rx.created_at }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p>No drafts are waiting for review.</p>{% endif %}
+</section>
+<section class="rx-card">
+    <h2>Recent decisions</h2>
+    {% if recent %}<ul>{% for rx in recent %}<li><a href="{{ url_for('prescriptions.review', rx_id=rx.id) }}">{{ rx.id[:8] }} v{{ rx.version }}</a> – {{ rx.status|replace('_', ' ') }} – {{ rx.draft.patient.name }}</li>{% endfor %}</ul>{% else %}<p>None yet.</p>{% endif %}
+</section>
+{% endblock %}

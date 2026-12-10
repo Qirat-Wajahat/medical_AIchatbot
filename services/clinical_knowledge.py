@@ -14,6 +14,7 @@ their own review status, which the consultation reports to the user.
 from __future__ import annotations
 
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -23,9 +24,14 @@ _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(_BASE_DIR, "data", "clinical")
 MEDICINES_PATH = os.path.join(DATA_DIR, "medicine_knowledge.json")
 RULES_PATH = os.path.join(DATA_DIR, "clinical_rules.json")
-PROTOCOLS_PATH = os.path.join(DATA_DIR, "treatment_protocols.json")
+# ANNA_PROTOCOLS_PATH lets a test or demo deployment load a separate protocol file.
+PROTOCOLS_PATH = os.environ.get("ANNA_PROTOCOLS_PATH") or os.path.join(DATA_DIR, "treatment_protocols.json")
 
-DOSING_FIELDS = ("strength", "dose", "frequency", "timing", "interval", "duration")
+# A prescription line needs every REQUIRED field, copied verbatim from an approved
+# protocol. OPTIONAL fields are copied verbatim when the protocol specifies them.
+REQUIRED_RX_FIELDS = ("formulation", "strength", "route", "dose", "frequency", "duration")
+OPTIONAL_RX_FIELDS = ("timing", "interval", "max_dose", "monitoring")
+DOSING_FIELDS = REQUIRED_RX_FIELDS + OPTIONAL_RX_FIELDS
 
 _LOCK = threading.Lock()
 _CACHE: dict = {}
@@ -55,6 +61,8 @@ def reload() -> None:
     """Drop cached files (tests swap in fixture protocols)."""
     with _LOCK:
         _CACHE.clear()
+    from services import retrieval  # local import: retrieval reads this module
+    retrieval.reset()
 
 
 def medicines() -> dict:
@@ -314,11 +322,40 @@ def protocol_for(pattern_ids: list[str]) -> dict | None:
     return None
 
 
+def protocol_hash(protocol: dict) -> str:
+    """Content hash of one protocol version. An approval covers exactly this content;
+    any edit to the protocol produces a new hash and needs a new approval. The
+    legacy free-text ``authorization`` block is ignored: it proves nothing."""
+    body = {k: v for k, v in (protocol or {}).items() if k != "authorization"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def protocol_approval(protocol: dict | None) -> dict | None:
+    """The active approval of this exact protocol version by a verified clinician, or None.
+
+    Approvals live in the prescription database (services/rx_store.py) and are
+    created only through the clinician portal. Reading never creates the database.
+    Raises rx_store.StoreError when the database exists but cannot be read.
+    """
+    if not protocol:
+        return None
+    from services import rx_store  # local import keeps chat startup light
+    if not os.path.exists(rx_store.db_path()):
+        return None
+    return rx_store.protocol_approval(protocol["id"], protocol_hash(protocol))
+
+
 def protocol_authorized(protocol: dict | None) -> bool:
-    auth = (protocol or {}).get("authorization") or {}
-    return (auth.get("status") == "authorized" and bool(auth.get("authorized_by"))
-            and bool(auth.get("registration")) and bool(auth.get("date")))
+    try:
+        return protocol_approval(protocol) is not None
+    except Exception:  # noqa: BLE001 - an unreadable database means "not authorized"
+        return False
 
 
 def option_complete(option: dict) -> bool:
-    return all(option.get(field) not in (None, "") for field in DOSING_FIELDS)
+    return all(str(option.get(field) or "").strip() for field in REQUIRED_RX_FIELDS)
+
+
+def missing_rx_fields(option: dict) -> list[str]:
+    return [field for field in REQUIRED_RX_FIELDS if not str(option.get(field) or "").strip()]

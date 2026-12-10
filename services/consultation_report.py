@@ -56,7 +56,39 @@ def _facts(profile: dict, user_name: str | None) -> str:
         f"<dt>{_q(label)}</dt><dd>{_q(value)}</dd>" for label, value in rows) + "</dl>")
 
 
-def render(state: dict, assessment: dict, plan: dict, user_name: str | None = None) -> str:
+_RX_COLUMNS = (("medicine", "Medicine"), ("formulation", "Formulation"), ("strength", "Strength"),
+               ("route", "Route"), ("dose", "Dose"), ("frequency", "Frequency"), ("duration", "Duration"))
+
+
+def _rx_preview(rx: dict, rx_form: dict | None) -> str:
+    """Preview of a prescription draft the patient may send for clinician review."""
+    protocol = rx.get("protocol") or {}
+    parts = ['<div class="consult-rx-draft">',
+             '<p class="rx-pending-badge">PENDING CLINICIAN REVIEW — NOT AN AUTHORIZED PRESCRIPTION</p>',
+             "<h6>Prescription draft from an approved protocol</h6>",
+             f'<p class="consult-caveat">Protocol: {_q(protocol.get("title", ""))}, approved by a verified '
+             "clinician. These lines are copied exactly from that protocol. A clinician "
+             "must review your consultation and authorize the prescription before you use it.</p>",
+             '<div class="consult-table-wrap"><table class="consult-table consult-rx"><thead><tr>']
+    parts.append("".join(f"<th>{label}</th>" for _, label in _RX_COLUMNS) + "</tr></thead><tbody>")
+    for item in rx.get("items") or []:
+        parts.append("<tr>" + "".join(f"<td>{_q(item.get(key) or '')}</td>" for key, _ in _RX_COLUMNS) + "</tr>")
+    parts.append("</tbody></table></div>")
+    for excluded in rx.get("excluded") or []:
+        reasons = " ".join(r["text"] for r in excluded["reasons"])
+        parts.append(f'<p class="consult-note">Not included: {_q(excluded["medicine"])}. {_q(reasons)}</p>')
+    if rx_form:
+        parts.append(f'<form class="rx-request" method="post" action="{_q(rx_form["action"])}">'
+                     f'<input type="hidden" name="csrf" value="{_q(rx_form["csrf"])}">'
+                     '<button type="submit" class="rx-button">Send to a clinician for review</button>'
+                     '<span class="rx-request-note">This saves your consultation summary so a clinician can '
+                     "review it.</span></form>")
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def render(state: dict, assessment: dict, plan: dict, user_name: str | None = None,
+           rx_form: dict | None = None) -> str:
     profile = state["profile"]
     parts = ['<div class="consult-card">',
              '<div class="consult-head"><span class="consult-kicker">Consultation summary</span>'
@@ -107,17 +139,9 @@ def render(state: dict, assessment: dict, plan: dict, user_name: str | None = No
             parts.append(f"<tr><td>{_q(med['name'])}</td><td>{_q(med['purpose'])}</td>"
                          f"<td><span class=\"badge {cls}\">{_q(badge)}</span>{_ul(notes)}</td></tr>")
         parts.append("</tbody></table></div>")
-    if plan.get("prescription"):
-        parts.append('<h6>Prescription (clinician-authorized protocol)</h6><div class="consult-table-wrap">'
-                     '<table class="consult-table consult-rx"><thead><tr>')
-        headers = ("Medicine", "Purpose", "Strength", "Dosage", "Frequency", "Timing", "Interval",
-                   "Duration", "Precautions", "Source")
-        keys = ("medicine", "purpose", "strength", "dose", "frequency", "timing", "interval", "duration",
-                "precautions", "source")
-        parts.append("".join(f"<th>{h}</th>" for h in headers) + "</tr></thead><tbody>")
-        for row in plan["prescription"]:
-            parts.append("<tr>" + "".join(f"<td>{_q(row.get(k, ''))}</td>" for k in keys) + "</tr>")
-        parts.append("</tbody></table></div>")
+    rx = plan.get("rx") or {}
+    if rx.get("eligible"):
+        parts.append(_rx_preview(rx, rx_form))
     elif plan["prescription_blocked"]:
         parts.append('<div class="consult-blocked"><strong>No individual prescription or dose</strong>'
                      + _ul(plan["prescription_blocked"]) + "</div>")

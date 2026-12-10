@@ -394,49 +394,80 @@ class TreatmentScenarioTests(_ConsultationCase):
 
 
 class AuthorizedProtocolTests(_ConsultationCase):
-    """The prescription table is rendered only from an authorized, complete protocol."""
+    """A prescription draft is offered only from a complete protocol approved in the database.
 
-    def _fixture(self, authorized: bool, complete: bool) -> str:
-        data = clinical_knowledge.protocols()
-        data = json.loads(json.dumps(data))
+    Text inside the protocol file can never authorize it. The dedicated prescription
+    workflow (draft, PDF, clinician authorization) is tested in test_prescription.py.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.tmp = tempfile.mkdtemp(prefix="anna-consult-rx-")
+        env = patch.dict(os.environ, {"ANNA_DB_PATH": os.path.join(self.tmp, "rx.db")})
+        env.start()
+        self.addCleanup(env.stop)
+        self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+
+    def _fixture(self, complete: bool, legacy_text_authorization: bool = False) -> str:
+        data = json.loads(json.dumps(clinical_knowledge.protocols()))
         protocol = next(p for p in data["protocols"] if p["id"] == "adult_headache")
+        protocol["review_due"] = "2099-12-31"
         protocol["medicine_options"] = [dict(
             protocol["medicine_options"][0],
-            strength="TEST-STRENGTH", dose="TEST-DOSE", frequency="TEST-FREQUENCY",
-            timing="TEST-TIMING", interval="TEST-INTERVAL" if complete else None, duration="TEST-DURATION",
+            formulation="TEST tablet", strength="TEST-STRENGTH", route="TEST-ROUTE", dose="TEST-DOSE",
+            frequency="TEST-FREQUENCY", timing="TEST-TIMING", interval="TEST-INTERVAL",
+            duration="TEST-DURATION" if complete else None,
         )]
-        protocol["authorization"] = (
-            {"status": "authorized", "authorized_by": "Dr Test Fixture", "registration": "TEST-REG-1",
-             "date": "2026-01-01"} if authorized else protocol["authorization"])
+        if legacy_text_authorization:
+            protocol["authorization"] = {"status": "authorized", "authorized_by": "Dr Test Fixture",
+                                         "registration": "TEST-REG-1", "date": "2026-01-01"}
         handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
         json.dump(data, handle)
         handle.close()
         self.addCleanup(os.unlink, handle.name)
         return handle.name
 
-    def _run(self, path: str) -> str:
+    def _approve(self):
+        from services import clinician_auth, rx_store
+        clinician_id = clinician_auth.register_clinician("dr.fixture", "fixture-password-1", "Dr Test Fixture",
+                                                         "TEST-COUNCIL", "TEST-REG-1")
+        rx_store.record_registration_check(clinician_id, "Test Admin")
+        protocol = next(p for p in clinical_knowledge.protocols()["protocols"] if p["id"] == "adult_headache")
+        rx_store.approve_protocol("adult_headache", clinical_knowledge.protocol_hash(protocol), clinician_id)
+
+    def _run(self, path: str, approve: bool) -> str:
         with patch.object(clinical_knowledge, "PROTOCOLS_PATH", path):
             clinical_knowledge.reload()
+            if approve:
+                self._approve()
             reply = self.complete("I have a headache since this morning",
                                   answer=lambda q: "No." if "medicine for these" in q.lower() else _auto_answer(q))
             clinical_knowledge.reload()
         return reply
 
-    def test_authorized_complete_protocol_renders_prescription_table(self):
-        reply = self._run(self._fixture(authorized=True, complete=True))
-        self.assertIn("Prescription (clinician-authorized protocol)", reply)
-        for value in ("TEST-STRENGTH", "TEST-DOSE", "TEST-FREQUENCY", "TEST-TIMING", "TEST-INTERVAL",
-                      "TEST-DURATION", "Dr Test Fixture", "TEST-REG-1"):
+    def test_approved_complete_protocol_offers_a_pending_draft(self):
+        reply = self._run(self._fixture(complete=True), approve=True)
+        self.assertIn("PENDING CLINICIAN REVIEW — NOT AN AUTHORIZED PRESCRIPTION", reply)
+        self.assertIn("Send to a clinician for review", reply)
+        for value in ("TEST tablet", "TEST-STRENGTH", "TEST-ROUTE", "TEST-DOSE", "TEST-FREQUENCY", "TEST-DURATION"):
             self.assertIn(value, reply)
+        self.assertNotIn("Dr Test Fixture", reply)            # the protocol approver is not a prescriber
 
     def test_incomplete_protocol_is_rejected(self):
-        reply = self._run(self._fixture(authorized=True, complete=False))
-        self.assertNotIn("Prescription (clinician-authorized protocol)", reply)
+        reply = self._run(self._fixture(complete=False), approve=True)
+        self.assertNotIn("TEST-DOSE", reply)
+        self.assertNotIn("Send to a clinician for review", reply)
         self.assertIn("None of the protocol's medicines is suitable", reply)
 
-    def test_unauthorized_protocol_is_rejected(self):
-        reply = self._run(self._fixture(authorized=False, complete=True))
+    def test_unapproved_protocol_is_rejected(self):
+        reply = self._run(self._fixture(complete=True), approve=False)
         self.assertNotIn("TEST-DOSE", reply)
+        self.assertIn("No qualified clinician has authorized", reply)
+
+    def test_text_authorization_in_the_protocol_file_is_ignored(self):
+        reply = self._run(self._fixture(complete=True, legacy_text_authorization=True), approve=False)
+        self.assertNotIn("TEST-DOSE", reply)
+        self.assertNotIn("Dr Test Fixture", reply)
         self.assertIn("No qualified clinician has authorized", reply)
 
 

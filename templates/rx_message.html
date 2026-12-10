@@ -1,0 +1,9 @@
+{% extends 'rx_base.html' %}
+{% block title %}{{ title }} – Anna Balla{% endblock %}
+{% block body %}
+<section class="rx-card rx-message rx-message-{{ kind }}">
+    <h1>{{ title }}</h1>
+    <p>{{ text }}</p>
+    {% if links %}<p class="rx-links">{% for href, label in links %}<a class="rx-button rx-button-quiet" href="{{ href }}">{{ label }}</a>{% endfor %}</p>{% endif %}
+</section>
+{% endblock %}
