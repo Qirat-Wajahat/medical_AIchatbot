@@ -204,8 +204,11 @@ class MedicalChatbotTests(unittest.TestCase):
             first_question = re.findall(r"[^.>]*\?", first_text)[-1].strip()
             second = client.post("/chat", json={"message": "I have no vomiting"})
             second_text = html.unescape(second.get_json()["messages"][-1]["text"])
-            self.assertNotIn(first_question, second_text)
+            self.assertIn(first_question, second_text)  # the unanswered warning screen stays open
             self.assertIn("don't have vomiting", second_text)
+            third = client.post("/chat", json={"message": "No, I don't have trouble breathing or chest pain"})
+            third_text = html.unescape(third.get_json()["messages"][-1]["text"])
+            self.assertNotIn(first_question, third_text)
 
     def test_structured_symptoms_survive_the_recent_message_window(self):
         with app.test_client() as client:
@@ -435,8 +438,8 @@ class MedicalChatbotTests(unittest.TestCase):
         for text in texts:
             self.assertNotIn("medicine-grid", text)
             self.assertNotIn("medicine-card", text)
-        self.assertIn("cannot select a medicine for you", texts[0])
-        self.assertIn("cannot select a medicine for you", texts[2])
+        self.assertIn("safety checks", texts[0])
+        self.assertIn("safety checks", texts[2])
         self.assertIn("parent or guardian", texts[2].lower())
         self.assertEqual(
             set(symptom_context["confirmed_symptoms"]),
@@ -457,7 +460,7 @@ class MedicalChatbotTests(unittest.TestCase):
         self.assertIn("sneezing", symptoms)
         self.assertIn("runny nose", symptoms)
         self.assertNotIn("medicine-grid", text)
-        self.assertIn("cannot select a medicine for you", text)
+        self.assertIn("safety checks", text)
         self.assertFalse(displayed)
 
     def test_usage_followup_for_a_referenced_product_displays_recorded_usage(self):
@@ -484,7 +487,7 @@ class MedicalChatbotTests(unittest.TestCase):
                 response = client.post("/chat", json={"message": "What medicine do I take?"})
         text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
         retrieve.assert_not_called()
-        self.assertIn("cannot select a medicine for you", text)
+        self.assertIn("safety checks", text)
         self.assertNotIn("medicine-grid", text)
 
     def test_ambiguous_medicine_name_requests_clarification(self):
@@ -695,7 +698,7 @@ class MedicalChatbotTests(unittest.TestCase):
                 json={"message": "I have diarrhea. What medicine should I take?"},
             )
         text = html.unescape(response.get_json()["messages"][-1]["text"]).lower()
-        self.assertIn("cannot select a medicine for you", text)
+        self.assertIn("safety checks", text)
         self.assertIn("pharmacist", text)
         self.assertIn("parent or guardian", text)
         self.assertNotIn("200-400mg", text)

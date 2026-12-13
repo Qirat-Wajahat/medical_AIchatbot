@@ -243,6 +243,10 @@ _ELLIPTICAL = re.compile(
 _AFFIRM = re.compile(r"^(?:yes|yeah|yep|yup|ya|y|sure|correct|right|i do|i am|i have|still|"
                      r"it's me|me|myself|for me|i'm the one|yes i (?:do|am|have)|"
                      r"yes,? (?:still|it's me|me|myself)|still have it|i still have it)\b")
+_ONSET_ONLY = re.compile(r"^(?:it |i've had it |i have had it )?(?:started |began |since |from |for )?(?:about |around )?"
+                         r"(?:today|yesterday|last night|this (?:morning|afternoon|evening)|tonight|"
+                         r"(?:\d+|a|an|one|two|three|four|five|six|seven|a few|a couple of) "
+                         r"(?:hours?|days?|weeks?)(?: ago)?)\W*$")
 _NEGATE = re.compile(r"^(?:no|nope|nah|not really|no it's gone|it's gone|gone|not anymore|"
                      r"no longer|it went away|just curious|general|information|info|"
                      r"just (?:info|information|asking|wondering)|i'm just asking)\b")
@@ -284,6 +288,13 @@ def _detect_aspect(text: str) -> str:
     return "summary"
 
 
+_STATE_VERBS = frozenset((
+    "drooling", "vomiting", "bleeding", "coughing", "sneezing", "shaking", "shivering", "sweating",
+    "wheezing", "fainting", "itching", "burning", "aching", "choking", "struggling", "suffering",
+    "feeling", "having", "getting", "hurting", "dying", "gasping", "panting", "fine", "okay", "sick",
+))
+
+
 def _extract_name(text: str) -> str | None:
     for pattern in _NAME_PATTERNS:
         match = pattern.search(text)
@@ -294,6 +305,8 @@ def _extract_name(text: str) -> str | None:
         for word in words:
             if word in _NOT_NAMES or word in _INFORMAL.values() or len(word) < 2:
                 break
+            if pattern is not _NAME_PATTERNS[0] and word in _STATE_VERBS:
+                break         # "I'm drooling", "I'm vomiting" describe the patient, not a name
             if any(word in alias.split() for aliases in SYMPTOM_ALIASES.values() for alias in aliases):
                 break
             clean.append(word)
@@ -302,9 +315,16 @@ def _extract_name(text: str) -> str | None:
     return None
 
 
+# "My throat is very sore" / "my throat hurts": a symptom report the fixed aliases miss.
+_THROAT_REPORT = re.compile(r"\bthroat (?:is |feels |has been )?(?:very |really |so |quite |a bit |a little |"
+                            r"extremely )?(?:sore|painful|scratchy|raw|hurting|hurts|aching|irritated)\b")
+
+
 def _symptoms_in(text: str):
     analysis = analyze_symptoms(text)
     symptoms = list(dict.fromkeys(analysis.confirmed + analysis.suspected + analysis.negated))
+    if _THROAT_REPORT.search(text) and "sore throat" not in symptoms:
+        symptoms.append("sore throat")
     for match in _BODY_PAIN.finditer(text):
         mapped = _BODY_PART_SYMPTOM.get(match.group("part"), f"{match.group('part')} pain")
         if mapped not in symptoms:
@@ -391,7 +411,9 @@ def classify(message: str, context: dict | None = None, extra_medicine_names=())
 
     # 2) Pending clarification answers
     if pending.get("type") in ("past", "self_or_info") and len(core.split()) <= 8:
-        if _AFFIRM.search(core):
+        # "fever" -> "are you experiencing it yourself?" -> "today" / "since 2 days": telling us
+        # when it started is a yes.
+        if _AFFIRM.search(core) or (pending.get("type") == "self_or_info" and _ONSET_ONLY.match(core)):
             result.intent = SYMPTOM_REPORT
             result.subject = "self"
             result.temporal = "current"

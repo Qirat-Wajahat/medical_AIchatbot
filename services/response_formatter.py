@@ -8,7 +8,10 @@ def format_product_cards(products):
 
     cards = []
     for product in products:
-        image = escape(str(product.get("image") or ""), quote=True)
+        raw_image = str(product.get("image") or "").strip()
+        parsed_image = urlparse(raw_image)
+        image = (escape(raw_image, quote=True)
+                 if parsed_image.scheme == "https" and parsed_image.netloc else "")
         name = escape(str(product.get("name") or ""))
         description = escape(str(product.get("description") or ""))
         product_type = escape(str(product.get("type") or ""))
@@ -21,10 +24,17 @@ def format_product_cards(products):
 
         details = f"<div class=\"medicine-type\">{product_type}</div>" if product_type else ""
         link_html = f"<a href=\"{link}\" target=\"_blank\" rel=\"noopener noreferrer\">View catalog product</a>" if link else ""
+        image_html = (
+            '<div class="medicine-image-wrap">'
+            f'<img src="{image}" alt="{name}" loading="lazy">'
+            '<span class="medicine-image-fallback" hidden>Product image unavailable</span></div>'
+            if image else
+            '<div class="medicine-image-wrap"><span class="medicine-image-fallback">'
+            "No product image available</span></div>"
+        )
         cards.append(
             "<article class=\"medicine-card\">"
-            f"<img src=\"{image}\" alt=\"{name}\" loading=\"lazy\" "
-            "onerror=\"this.classList.add('image-failed'); this.removeAttribute('src');\">"
+            f"{image_html}"
             f"<div class=\"medicine-card-body\"><h4>{name}</h4>{details}"
             f"<p>{description}</p>{link_html}</div>"
             "<p class=\"medicine-review\">Catalog match only. Suitability requires professional review "

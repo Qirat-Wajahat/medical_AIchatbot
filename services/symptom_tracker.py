@@ -22,7 +22,7 @@ Each symptom entry:
     progression    worse | better | same | None
     severity       mild | moderate | severe | "N/10" | None
     self_described True when the user named a condition ("flu"), not a symptom
-    warning        None | "no" | "yes"   (answer to the safety question)
+    warning        legacy field, unused (see services/warning_signs.py)
     added_turn     turn number when first recorded
 """
 
@@ -54,8 +54,26 @@ _LEXICON = {
         r"throat (?:pain|ache|irritation|soreness|discomfort|abrasion)",
         r"(?:my )?throat (?:is |feels |has been |keeps )?(?:sore|scratchy|itchy|irritated|dry|"
         r"raw|burning|hurting|hurts|painful|aching|tight)",
-        r"(?:it )?hurts to swallow", r"pain (?:when|while) swallowing",
         r"(?:also |and )?my throat\b",
+    )),
+    # Pain on swallowing (odynophagia) is a symptom of its own. It is NOT difficulty
+    # swallowing (dysphagia), which is a warning sign handled by services/warning_signs.py.
+    "painful swallowing": ("pain when swallowing", "throat", False, (
+        r"(?:it )?(?:hurts|is painful|is sore|burns) (?:\w+ ){0,2}(?:when|while|to|as|if) (?:i )?swallow(?:ing)?(?: \w+)?",
+        r"pain(?:ful)? (?:when|while|on|with) swallowing", r"painful to swallow", r"swallowing (?:is |feels )?(?:painful|sore)",
+        r"swallowing hurts",
+    )),
+    "swollen glands": ("swollen neck glands", "neck", False, (
+        r"swollen (?:neck )?glands?", r"glands? (?:in my neck )?(?:are |is |feel )?(?:swollen|tender|up)",
+        r"lumps? (?:in|on) (?:my )?neck", r"swollen (?:lymph )?nodes?",
+    )),
+    "light sensitivity": ("sensitivity to light or noise", None, False, (
+        r"(?:sensitiv\w+|sensitive) to (?:light|noise|sound)", r"light (?:hurts|bothers) my eyes",
+        r"(?:light|bright light|noise) makes? (?:it|the headache|my headache) worse",
+    )),
+    "urinary frequency": ("needing to pass urine more often", None, False, (
+        r"(?:pee|peeing|urinat\w+|wee\w*) (?:more )?(?:often|frequently|a lot)", r"frequent urination",
+        r"keep needing to (?:pee|wee|urinate)",
     )),
     "cough": ("cough", None, False, (r"dry cough", r"wet cough", r"cough(?:ing|s)?\b",)),
     "headache": ("headache", "head", False, (
@@ -114,26 +132,18 @@ _COMPILED = {
     for key, spec in _LEXICON.items()
 }
 
-# Safety question per symptom: (question, "urgent" when a yes means emergency care).
-_WARNING_QUESTIONS = {
-    "throat discomfort": "Are you having any difficulty swallowing or breathing?",
-    "cough": "Are you having any trouble breathing or chest pain?",
-    "flu-like illness": "Are you having any trouble breathing or chest pain?",
-    "headache": "Is it a sudden, severe headache, or do you have a stiff neck or confusion?",
-    "abdominal pain": "Is the pain severe, or have you noticed any blood in your vomit or stool?",
-    "vomiting": "Have you noticed any blood, or are you unable to keep fluids down?",
-    "diarrhea": "Have you noticed any blood in your stool, or signs of dehydration such as very little urine?",
-    "dizziness": "Have you fainted, or do you have chest pain or trouble breathing?",
-    "rash": "Is there any swelling of your face, lips or tongue, or any difficulty breathing?",
-    "urinary burning": "Do you also have a fever or pain in your back or side?",
-}
+# Warning signs are no longer asked from here. Each sign is a separate concept in
+# data/clinical/clinical_rules.json and is handled by services/warning_signs.py, so a
+# "yes" can never be assigned to several signs at once or to pain that the patient
+# confused with difficulty swallowing.
 
 # ---------------------------------------------------------------- message cues
 
 _CLAUSE_BREAK = re.compile(r"[.!?;,]|\b(?:but|however|although|and then)\b")
 _ONSET = re.compile(
-    r"\b(?:since|from)\s+(?P<a>(?:last|this|yesterday|today|the)\s*\w*(?:\s+(?:morning|night|evening|"
-    r"afternoon|week))?|\w+day|\d+\s*(?:days?|hours?|weeks?)(?:\s+ago)?)"
+    r"\b(?:since|from)\s+(?P<a>(?:(?:last|this|the)\s+\w+|yesterday|today)(?:\s+(?:morning|night|evening|"
+    r"afternoon|week))?|\w+day|(?:\d+|one|two|three|four|five|six|seven|a few|a couple of)\s*"
+    r"(?:days?|hours?|weeks?)(?:\s+ago)?)"
     r"|\b(?:started|began|begun|start|begin)\s+(?P<b>(?:last|this)\s+\w+|yesterday|today|"
     r"\d+\s*(?:days?|hours?|weeks?)\s+ago|a (?:few|couple of) (?:days|hours) ago|on \w+day)"
     r"|\bfor\s+(?P<c>(?:the (?:past|last)\s+)?(?:\d+|a|one|two|three|four|five|a few|a couple of|several)"
@@ -172,6 +182,8 @@ _MEDICINE_QUESTION = re.compile(
     r"\b(?:what|which|any|recommend|suggest|give me|need)\b.{0,25}\b(?:medicines?|medications?|"
     r"meds|tablets?|pills?|drugs?|syrups?)\b|\b(?:medicines?|medications?|tablets?|pills?)\b.{0,20}"
     r"\b(?:should|can|could|do|did|to)\s+(?:i|it|we)\b|\bwhat (?:should|can|do) i take\b")
+_TAKEN_NONE = re.compile(r"\b(?:haven't|have not|didn't|did not|not|never|no)\b[^.?!]{0,20}"
+                         r"\b(?:taken|take|took|tried|used|had)\b|\bno (?:medicines?|medication|tablets?)\b")
 _SUMMARY = re.compile(r"\b(?:summary|summari[sz]e|recap|what (?:have|did) i (?:tell|told|say)|"
                       r"what do you know|list (?:my|the) symptoms|my symptoms so far)\b")
 _SELF_PRESENT_HAD = re.compile(r"\b(?:also|too|as well|since|still|now|currently|right now|today)\b")
@@ -371,7 +383,8 @@ def parse(text: str, record: dict, *, question: bool = False) -> Updates:
     updates.yes = (bool(_YES.search(text)) and not negated and not updates.mentions
                    and (short or bool(re.match(r"(?:yes|yeah|yep|yup)\b", text))))
     updates.no = (bool(_NO.search(text)) or (negated and short and not updates.mentions)) and not updates.yes
-    updates.medicine_question = bool(_MEDICINE_QUESTION.search(text))
+    updates.medicine_question = bool(_MEDICINE_QUESTION.search(text)) and not (
+        _TAKEN_NONE.search(text) and "?" not in text)
     updates.summary_request = bool(_SUMMARY.search(text))
     return updates
 
@@ -402,14 +415,7 @@ def apply(record: dict, updates: Updates) -> list[dict]:
     changes: list[dict] = []
 
     # 1) answers to the question we asked last turn
-    if kind == "warning" and (updates.yes or updates.no):
-        for key in pending.get("symptoms") or []:
-            if key in symptoms:
-                symptoms[key]["warning"] = "yes" if updates.yes else "no"
-        changes.append({"type": "warning_yes" if updates.yes else "warning_no",
-                        "symptoms": list(pending.get("symptoms") or []),
-                        "question": pending.get("text")})
-    elif kind == "other_symptoms" and updates.no and not updates.mentions:
+    if kind == "other_symptoms" and updates.no and not updates.mentions:
         changes.append({"type": "no_other_symptoms"})
     elif kind == "offer_summary" and updates.yes:
         updates.summary_request = True
@@ -514,8 +520,10 @@ def apply(record: dict, updates: Updates) -> list[dict]:
             changes = [c for c in changes if not (c["type"] in ("already_noted", "added", "now_present")
                                                   and c.get("symptom") in resolved)]
 
+    # "Sorry, I misunderstood. No, I don't have chest pain" corrects a warning answer; the
+    # "pain" in it does not redescribe the complaint.
     if updates.correction and updates.descriptor and targets and not any(
-            c["type"] == "added" for c in changes):
+            c["type"] == "added" for c in changes) and not any(m.status == "denied" for m in updates.mentions):
         key = targets[0]
         entry = symptoms[key]
         area = _LEXICON[key][1]
@@ -548,76 +556,29 @@ def _names(record: dict, keys: list[str]) -> str:
 
 
 def next_question(record: dict) -> dict | None:
-    """One question that adds the most useful missing information, never repeated."""
+    """Record housekeeping only: is a past symptom still present, and what makes the
+    patient think of a condition they named. Clinical questions are chosen by
+    services/question_engine.py."""
     asked = set(record.get("asked") or [])
     symptoms = record["symptoms"]
-    active = active_symptoms(record)
-    past = [k for k, e in symptoms.items() if e.get("status") == "past"
-            and f"past_check:{k}" not in asked]
+    past = [k for k, e in symptoms.items() if e.get("status") == "past" and f"past_check:{k}" not in asked]
     if past:
         key = past[-1]
         return _question(record, f"past_check:{key}", "past_check", [key],
                          f"Are you still experiencing the {label(record, key)} now, or has it gone away?")
+    active = active_symptoms(record)
     if not active:
         return None
     present = [k for k in active if symptoms[k]["status"] == "present"]
-    if not present:
-        if "other_symptoms" not in asked:
-            names = _names(record, active)
-            return _question(record, "other_symptoms", "other_symptoms", [],
-                             f"What symptoms are you noticing that make you think of {names}?")
-        return None
-
-    newest_turn = max(symptoms[k]["added_turn"] for k in present)
-    newest = [k for k in present if symptoms[k]["added_turn"] == newest_turn]
-
-    # a) safety check, newest symptoms first, then any other current symptom.
-    #    Symptoms that share one safety question are asked about together, once.
-    asked_texts = _asked_warning_texts(record)
-    older = [k for k in reversed(present) if k not in newest]
-    for key in list(reversed(newest)) + older:
-        if key in _WARNING_QUESTIONS and f"warning:{key}" not in asked and symptoms[key]["warning"] is None:
-            text = _WARNING_QUESTIONS[key]
-            if text in asked_texts:
-                continue
-            keys = [k for k in present if _WARNING_QUESTIONS.get(k) == text and symptoms[k]["warning"] is None]
-            return _question(record, f"warning:{key}", "warning", keys, text)
-    # b) onset of the newest symptoms
-    missing = [k for k in newest if not symptoms[k].get("onset") and f"onset:{k}" not in asked]
-    if missing:
-        text = (f"When did your {label(record, missing[0])} start?" if len(missing) == 1
-                else f"When did the {_names(record, missing)} start?")
-        return _question(record, "onset:" + "+".join(missing), "onset", missing, text)
-    # c) other symptoms (asked once)
-    if "other_symptoms" not in asked:
+    if not present and "other_symptoms" not in asked:
+        names = _names(record, active)
         return _question(record, "other_symptoms", "other_symptoms", [],
-                         "Have you noticed any other symptoms?")
-    # d) onset for older symptoms
-    for key in present:
-        if not symptoms[key].get("onset") and f"onset:{key}" not in asked:
-            return _question(record, f"onset:{key}", "onset", [key],
-                             f"When did your {label(record, key)} start?")
-    main = present[0]
-    # e) progression of the main symptom
-    if not symptoms[main].get("progression") and f"progression:{main}" not in asked:
-        return _question(record, f"progression:{main}", "progression", [main],
-                         f"{_is_are_cap(record, main)} your {label(record, main)} getting better, staying "
-                         "the same, or getting worse?")
-    # f) severity of the main symptom
-    if not symptoms[main].get("severity") and f"severity:{main}" not in asked:
-        return _question(record, f"severity:{main}", "severity", [main],
-                         f"How would you describe your {label(record, main)} — mild, moderate or severe?")
+                         f"What symptoms are you noticing that make you think of {names}?")
     return None
 
 
 def _is_are_cap(record: dict, key: str) -> str:
     return "Are" if label(record, key).endswith(("aches", "symptoms", "chills")) else "Is"
-
-
-def _asked_warning_texts(record: dict) -> set[str]:
-    asked = record.get("asked") or []
-    return {_WARNING_QUESTIONS[qid.split(":", 1)[1]] for qid in asked
-            if qid.startswith("warning:") and qid.split(":", 1)[1] in _WARNING_QUESTIONS}
 
 
 def add_symptom(record: dict, key: str, status: str, wording: str | None = None) -> dict | None:
@@ -646,6 +607,8 @@ def add_symptom(record: dict, key: str, status: str, wording: str | None = None)
 
 
 def mark_asked(record: dict, question: dict | None) -> None:
+    if question:
+        question = {k: v for k, v in question.items() if k != "reason"}   # keep the session small
     record["pending"] = question
     if question:
         asked = record.setdefault("asked", [])

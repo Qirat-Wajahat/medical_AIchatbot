@@ -2,14 +2,23 @@
 
 Stages (``state["stage"]``):
     listening   the patient describes their complaints; Anna acknowledges and
-                invites more before asking questions
-    questions   red flags, symptom details and focused questions for the complaint
-    profile     age, allergies, conditions, regular medicines, medicines taken
+                acknowledges the opening before asking any necessary questions
+    questions   warning signs and complaint-specific questions
+    profile     only the personal details that a medicine-safety check or an
+                approved protocol actually needs
     assessed    a structured assessment and care plan has been given
 
-The symptom record (services/symptom_tracker.py) keeps the symptoms; this module
-keeps the patient profile, the answers to focused questions and the outcome.
-Every clinical statement is assembled from data/clinical/*.json through
+Clinical state kept here (plain JSON, in the Flask session):
+    profile        patient-reported facts; unknown is never "none"   (patient_profile)
+    findings       measured or answered findings (temperature, hydration, ...)
+    warnings       warning-sign concepts and their latest status    (warning_signs)
+    contradictions unresolved contradictory answers
+    corrections    answers the patient corrected (latest value wins)
+    qlog           every question asked, with the tier that justified it
+
+Which question comes next is decided by services/question_engine.py from the
+complaint pathways in data/clinical/clinical_rules.json. Every clinical
+statement is assembled from data/clinical/*.json through
 services/clinical_knowledge.py. No language model is involved here.
 """
 
@@ -22,10 +31,10 @@ import re
 from services import clinical_knowledge as ck
 from services import patient_profile
 from services import prescription_engine
+from services import product_examples
+from services import question_engine
 from services import symptom_tracker
-
-LISTEN_QUESTION = ("Is there anything else you'd like to tell me about your symptoms before I ask "
-                   "a few questions?")
+from services import warning_signs
 
 _ASSESSMENT_REQUEST = re.compile(
     r"\b(?:what (?:could|might|can|would) (?:it|this|that|these|my symptoms) be|"
@@ -38,19 +47,25 @@ _PLAN_REQUEST = re.compile(
     r"\b(?:what should i do|what (?:can|should) i do|treatment|treatment plan|how (?:do|can|should) i "
     r"(?:treat|get better|recover)|what (?:medicines?|medications?|tablets?) (?:should|can|could|do) i|"
     r"what (?:can|should) i take|prescri\w+|give me (?:a |some )?medicine|which medicine)\b")
-_FINISHED = re.compile(r"^(?:no|nope|nothing|nothing else|that's (?:all|it)|that is (?:all|it)|thats all|"
-                       r"no(?:,)? that's (?:all|it)|that's everything|only (?:these|this)|just (?:these|this))\b")
 _TEMPERATURE = re.compile(r"(?P<v>\d{2,3}(?:\.\d)?)\s*(?:°|degrees?|deg)?\s*(?P<u>c|f|celsius|fahrenheit)?\b")
 _NOT_MEASURED = re.compile(r"\b(?:no|not|didn't|did not|haven't|have not|don't|do not)\b.{0,25}"
                            r"\b(?:check|checked|measure|measured|thermometer|take it|taken it)\b|"
                            r"\bno thermometer\b|^no\b|\bnot measured\b")
+_YES_NO = re.compile(r"^(?:yes|yeah|yep|no|nope|none|nothing|not sure|skip|i don't know|n/?a)\b")
+_NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+                 "eight": 8, "nine": 9, "ten": 10, "a few": 3, "a couple of": 2, "couple of": 2, "several": 4}
+_CONSULTATION_KINDS = ("profile", "focus", "features", "finding", "warning", "warning_followup")
+# "Hello, my name is Qirat" is a greeting or introduction, not an answer to a clinical question.
+_GREETING_OR_INTRO = re.compile(r"^(?:hello|hi|hey|salam|assalam\w*|good (?:morning|afternoon|evening))\b"
+                                r"|^(?:my name is|call me)\b")
 
 
 # ---------------------------------------------------------------- state
 
 def new_state() -> dict:
     return {"stage": "listening", "profile": patient_profile.new_profile(), "findings": {},
-            "notes": [], "assessed": None, "turn_of_assessment": None, "contradictions": []}
+            "notes": [], "assessed": None, "turn_of_assessment": None, "contradictions": [],
+            "warnings": {}, "corrections": [], "qlog": []}
 
 
 def ensure(value) -> dict:
@@ -58,10 +73,10 @@ def ensure(value) -> dict:
     for key, default in new_state().items():
         state.setdefault(key, default)
     state["profile"] = patient_profile.ensure(state.get("profile"))
-    if not isinstance(state.get("findings"), dict):
-        state["findings"] = {}
-    if not isinstance(state.get("contradictions"), list):
-        state["contradictions"] = []
+    for key, kind in (("findings", dict), ("contradictions", list), ("warnings", dict), ("corrections", list),
+                      ("qlog", list)):
+        if not isinstance(state.get(key), kind):
+            state[key] = kind()
     return state
 
 
@@ -69,6 +84,12 @@ def _contradiction(state: dict, key: str, text: str) -> None:
     """Record an unresolved contradiction once; prescription drafts stay blocked until a clinician clarifies."""
     if not any(c["key"] == key and not c.get("resolved") for c in state["contradictions"]):
         state["contradictions"].append({"key": key, "text": text, "resolved": False})
+
+
+def _correction(state: dict, text: str) -> None:
+    if text not in state["corrections"]:
+        state["corrections"].append(text)
+        del state["corrections"][:-6]
 
 
 def wants_assessment(text: str) -> bool:
@@ -82,17 +103,18 @@ def wants_plan(text: str) -> bool:
 def answers_pending(state: dict, record: dict, text: str, raw: str) -> bool:
     """True when ``text`` reads as an answer to a consultation question we asked."""
     pending = record.get("pending") or {}
-    if pending.get("kind") not in ("profile", "focus"):
+    if pending.get("kind") not in _CONSULTATION_KINDS:
         return False
     if patient_profile.is_question(text):
         return False
     probe = patient_profile.ensure(json.loads(json.dumps(state["profile"])))
     if patient_profile.parse(text, probe, pending, raw=raw):
         return True
-    if pending.get("kind") == "focus":
+    if pending.get("kind") != "profile":
+        if _GREETING_OR_INTRO.match(text.strip().lower()):
+            return False
         return True          # short replies such as "38.5", "no", "a little" answer the question
-    return bool(re.match(r"^(?:yes|yeah|yep|no|nope|none|nothing|not sure|skip|i don't know|n/?a)\b",
-                         text.strip().lower()))
+    return bool(_YES_NO.match(text.strip().lower()))
 
 
 def carries_profile_facts(state: dict, text: str, raw: str) -> bool:
@@ -123,21 +145,22 @@ def _parse_temperature(text: str) -> dict | None:
     return None
 
 
-def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
-           yes: bool, no: bool, statuses_before: dict) -> dict:
-    """Apply one message to the consultation. Returns
-    {"acks": [str], "notes": [str], "urgent": str | None, "follow_up": dict | None}."""
-    out = {"acks": [], "notes": [], "urgent": None, "follow_up": None}
-    profile = state["profile"]
-    pending = pending or {}
-    thresholds = ck.rules().get("temperature") or {}
+def _pathway_question(qid: str) -> dict | None:
+    for spec in question_engine.pathways().values():
+        for question in spec.get("questions") or []:
+            if question["id"] == qid:
+                return question
+    return None
 
-    # 1) profile facts (answers to profile questions and volunteered facts)
-    for change in patient_profile.parse(text, profile, pending, raw=raw):
+
+def _profile_acks(state: dict, changes: list[dict], out: dict) -> None:
+    profile = state["profile"]
+    for change in changes:
         kind = change["type"]
         if kind == "age":
             if change.get("previous") is not None:
                 out["acks"].append(f"Thanks, I've corrected your age to {change['value']}.")
+                _correction(state, f"Age corrected from {change['previous']} to {change['value']}.")
             else:
                 out["acks"].append(f"Thank you, I've noted your age as {profile['age_text']}.")
         elif kind == "age_conflict":
@@ -177,7 +200,8 @@ def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
         elif kind == "allergies_none":
             out["acks"].append("Okay, no known allergies.")
         elif kind == "allergies_not_sure":
-            out["acks"].append("That's okay. I'll treat your allergy status as unknown, not as none.")
+            out["acks"].append("That's okay. I'll record your allergy status as unknown, not as \"no allergies\", "
+                               "and point out where it matters.")
         elif kind == "allergy_unspecified":
             out["follow_up"] = {"id": "profile:allergy_detail", "kind": "profile", "field": "allergies",
                                 "symptoms": [], "text": "What are you allergic to?"}
@@ -188,14 +212,130 @@ def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
         elif kind == "conditions_not_sure":
             out["acks"].append("That's okay.")
         elif kind == "pregnancy":
-            if change["value"] == "pregnant":
+            value = change["value"]
+            if value == "pregnant":
                 out["acks"].append("Thank you for telling me you're pregnant. I'll take that into account.")
-            elif change["value"] == "breastfeeding":
-                out["acks"].append("Thank you, I've noted that you are breastfeeding.")
+            elif value == "not_possible":
+                out["acks"].append("Thank you, I've noted that pregnancy isn't possible for you.")
+            elif value == "no":
+                out["acks"].append("Thank you, I've noted that you're not pregnant.")
+            elif value == "not_sure":
+                out["acks"].append("Thank you. I'll treat pregnancy as possible, so I'll point out any medicine "
+                                   "that needs care in pregnancy.")
+        elif kind == "breastfeeding" and change["value"] == "yes":
+            out["acks"].append("Thank you, I've noted that you are breastfeeding.")
+        elif kind == "pregnancy_unclear":
+            out["follow_up"] = {"id": "profile:pregnancy_detail", "kind": "profile",
+                                "field": "pregnancy_breastfeeding", "symptoms": [],
+                                "text": "Thank you. Are you pregnant, breastfeeding, or both?"}
+        elif kind == "declined":
+            out["acks"].append("That's fine.")
         elif kind == "name":
             out["acks"].append(f"Thank you, {change['value'].split()[0]}.")
         elif kind == "weight":
             out["acks"].append(f"I've noted your weight as {change['value']:g} kg.")
+
+
+def _warning_update(state: dict, record: dict, text: str, pending: dict, out: dict) -> None:
+    turn = record.get("turn", 0)
+    result = warning_signs.apply(state, text, pending, turn)
+    painful = (record["symptoms"].get("painful swallowing") or {}).get("status") == "present"
+    # One acknowledgement for a corrected screen answer, not one per sign as well.
+    covered = {m for change in result["changes"] if change.get("corrected") and change["concept"].startswith("any:")
+               for m in change["concept"][4:].split("+")}
+    out["warning_concepts"] = [change["concept"] for change in result["changes"]]
+    for change in result["changes"]:
+        cid, after = change["concept"], change["after"]
+        if cid.startswith("any:") and change.get("superseded"):
+            continue
+        name = warning_signs.short(cid)
+        if change.get("corrected"):
+            if cid.startswith("any:"):
+                _correction(state, f"Warning-sign answer corrected: you first answered yes to \"{name}\", "
+                                   "then told me you have none of these.")
+            else:
+                _correction(state, f"Warning sign corrected: {warning_signs.label(cid)} is not present "
+                                   f"(earlier recorded as {change['before']}).")
+            out["acks"].append(f"Thanks for correcting that. I've updated my notes: you are not having {name}, "
+                               "so I'm no longer treating it as a warning sign.")
+            out["notes"].append(f"If you do develop {name}, please get urgent medical help straight away.")
+        elif after == warning_signs.NOT_PRESENT and change["before"] == warning_signs.UNCLEAR:
+            if cid == "difficulty_swallowing" and painful:
+                out["acks"].append("Thank you for clarifying. I've noted that swallowing is painful, but you are "
+                                   "not having difficulty swallowing.")
+            else:
+                out["acks"].append(f"Thank you for clarifying. I've noted that you are not having {name}.")
+        elif after == warning_signs.NOT_PRESENT and change["source"] == "answer":
+            out.setdefault("_denied", []).append(name)
+        elif after == warning_signs.NOT_PRESENT and change["source"] == "volunteered":
+            if cid not in covered:
+                out["acks"].append(f"I've also noted that you are not having {name}.")
+        elif after == warning_signs.RESOLVED:
+            out["notes"].append(f"I've noted that the {name} has gone. If it comes back, please get urgent "
+                                "medical help.")
+    denied = out.pop("_denied", [])
+    if denied:
+        if len(denied) == 1:
+            out["acks"].append(f"Okay, no {re.sub(r'^(?:a|an) ', '', denied[0])}.")
+        else:
+            out["acks"].append(f"Okay, I've noted that you have none of these: {', '.join(denied[:-1])} "
+                               f"or {denied[-1]}.")
+    if result["new_present"]:
+        out["urgent"] = warning_signs.advice(result["new_present"])
+        out["urgent_concepts"] = list(result["new_present"])
+        out["urgent_level"] = (warning_signs.EMERGENCY if any(
+            warning_signs.urgency(c) == warning_signs.EMERGENCY for c in result["new_present"])
+            else warning_signs.URGENT)
+    for cid in result.get("still_unclear") or []:
+        name = warning_signs.short(cid)
+        out["notes"].append(f"I still can't be sure whether you have {name}, so I'll record it as unclear rather "
+                            f"than ruling it out. To be safe, please get medical help urgently if you do have {name}, "
+                            "and a clinician should check this today.")
+    for cid in result["clarify"]:
+        if warning_signs.clarification_count(state, cid) == 0 and not out.get("follow_up"):
+            out["follow_up"] = {"id": f"clarify:{cid}", "kind": "warning", "symptoms": [], "concepts": [cid],
+                                "clarify": True, "text": warning_signs.clarify_text(cid)}
+            if pending.get("kind") == "warning" and painful and cid == "difficulty_swallowing":
+                out["acks"].append("Thank you. Pain when swallowing is common with a sore throat, but it is "
+                                   "different from difficulty swallowing, so I'd like to check.")
+        elif warning_signs.clarification_count(state, cid) > 0:
+            out["notes"].append(f"I still can't be sure whether you have {warning_signs.short(cid)}. To be safe, "
+                                f"please get medical help urgently if you have {warning_signs.short(cid)}.")
+    for cid in result["confirm"]:
+        qid = f"confirm:{cid}"
+        if qid not in (record.get("asked") or []) and not out.get("follow_up"):
+            out["follow_up"] = {"id": qid, "kind": "warning_followup", "symptoms": [], "concepts": [cid],
+                                "text": warning_signs.confirm_text(cid)}
+            if warning_signs.urgency(cid) == warning_signs.EMERGENCY:
+                out["notes"].append("Until you tell me clearly that you don't have "
+                                    f"{warning_signs.short(cid)}, please keep treating this as an emergency "
+                                    "and call your local emergency number.")
+        else:
+            out["notes"].append(f"Because you told me about {warning_signs.short(cid)}, I'm keeping my advice to "
+                                "get urgent medical care. If I misunderstood, tell me clearly that you don't "
+                                f"have {warning_signs.short(cid)}.")
+
+
+def _natural(items: list[str]) -> str:
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " or " + items[-1]
+
+
+def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
+           yes: bool, no: bool, statuses_before: dict, mentions=()) -> dict:
+    """Apply one message to the consultation. Returns
+    {"acks": [str], "notes": [str], "urgent": str | None, "urgent_level", "follow_up": dict | None}."""
+    out = {"acks": [], "notes": [], "urgent": None, "urgent_level": None, "urgent_concepts": [],
+           "follow_up": None}
+    profile = state["profile"]
+    pending = pending or {}
+    thresholds = ck.rules().get("temperature") or {}
+    mentions = set(mentions or ())
+
+    # 1) profile facts. A message that reports symptoms ("No cough") is not read as the
+    #    answer to a profile question ("Have you taken any medicine?").
+    profile_pending = pending if (pending.get("kind") == "profile" and not mentions) else None
+    _profile_acks(state, patient_profile.parse(text, profile, profile_pending, raw=raw), out)
     if pending.get("field") == "illness_medicines" and yes and not profile["illness_medicines"]["items"]:
         out["follow_up"] = {"id": "profile:medicine_name", "kind": "profile", "field": "medicine_name",
                             "symptoms": [], "text": "Which medicine did you take, and when?"}
@@ -224,38 +364,67 @@ def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
             out["acks"].append("Okay. If you can, measure it with a thermometer; the reading helps a "
                                "doctor judge how high the fever is.")
 
-    # 3) other focused questions
-    if pending.get("kind") == "focus" and pending.get("id") != "focus:temperature":
-        spec = _focus_spec(pending["id"].split(":", 1)[1])
-        if spec:
-            answer = "yes" if yes else "no" if no else None
-            if spec["type"] == "symptom":
-                key = spec["symptom"]
-                entry = record["symptoms"].get(key)
-                if answer and not (entry and entry.get("updated_turn") == record.get("turn")):
-                    change = symptom_tracker.add_symptom(record, key, "present" if yes else "denied")
-                    if change:
-                        label = symptom_tracker.label(record, key)
-                        out["acks"].append(f"I've added {label}." if yes else f"Okay, no {label}.")
-            elif answer:
-                state["findings"][spec["id"]] = {"answer": answer}
-                if spec["type"] == "red_flag" and answer == spec.get("urgent_on"):
-                    out["urgent"] = spec["urgent_text"]
-                elif spec["type"] == "flag" and answer == spec.get("concern_on"):
-                    out["notes"].append(spec["concern_text"])
-            else:
-                state["findings"][spec["id"]] = {"answer": "unclear", "text": raw[:120]}
+    # 3) warning signs: answers, clarifications, corrections and volunteered statements
+    _warning_update(state, record, text, pending, out)
 
-    # 4) contradictions in symptom status (no "actually" or "gone now" wording)
+    # 4) feature screens ("Do you have a fever, cough, runny nose or swollen glands?")
+    if pending.get("kind") == "features":
+        features = [f for f in pending.get("features") or []]
+        unknown = [f for f in features if not question_engine._known_feature(record, f)]
+        named = [f for f in features if f in mentions]
+        if no and not named and unknown:
+            for key in unknown:
+                symptom_tracker.add_symptom(record, key, "denied")
+            if len(features) == 1:
+                out["acks"].append(f"Okay, no {symptom_tracker.label(record, features[0])}.")
+            else:
+                out["acks"].append("Okay, none of those.")
+        elif yes and not named and unknown:
+            if len(features) == 1:
+                change = symptom_tracker.add_symptom(record, features[0], "present")
+                if change:
+                    out["acks"].append(f"I've added {symptom_tracker.label(record, features[0])}.")
+            elif not pending.get("id", "").startswith("features_which"):
+                names = [symptom_tracker._LEXICON[f][0] for f in unknown]
+                out["follow_up"] = {"id": "features_which:" + pending["id"].split(":", 1)[1], "kind": "features",
+                                    "symptoms": [], "features": unknown,
+                                    "text": "Which of these have you noticed: " + _natural(names).replace(" or ", ", or ")
+                                            + "?"}
+
+    # 5a) findings the patient volunteered ("lower abdominal pain" answers "Where is the pain?")
+    lowered = raw.lower()
+    for pathway in question_engine.pathways().values():
+        for qspec in pathway.get("questions") or []:
+            pattern = qspec.get("volunteered")
+            if qspec.get("type") != "finding" or not pattern or qspec["id"] in state["findings"]:
+                continue
+            match = re.search(pattern, lowered)
+            if match:
+                state["findings"][qspec["id"]] = {"answer": "described", "text": match.group(0)[:80]}
+
+    # 5) findings ("Are you able to drink fluids normally?", "Where is the pain?")
+    if pending.get("kind") == "finding" and pending.get("finding") != "temperature":
+        spec = _pathway_question(pending["finding"]) or {}
+        answer = "yes" if yes else "no" if no else None
+        if answer:
+            state["findings"][spec.get("id", pending["finding"])] = {"answer": answer}
+            if answer == spec.get("concern_on") and spec.get("concern_text"):
+                out["notes"].append(spec["concern_text"])
+        elif spec.get("free_text") and raw.strip():
+            state["findings"][spec["id"]] = {"answer": "described", "text": raw.strip()[:80]}
+            out["acks"].append("Thank you, I've noted that.")
+        elif raw.strip():
+            state["findings"][spec.get("id", pending["finding"])] = {"answer": "unclear", "text": raw[:80]}
+
+    # 6) contradictions in symptom status (no "actually" or "gone now" wording)
     for key, before in (statuses_before or {}).items():
         entry = record["symptoms"].get(key)
         if not entry or entry["status"] == before:
             continue
         if before == "denied" and entry["status"] == "present":
             _contradiction(state, f"symptom:{key}", f"{entry['label']} first denied, then reported")
-            note = (f"Earlier you told me you didn't have {entry['label']}; I've now recorded it as "
-                    "present. Please correct me if that's not right.")
-            out["notes"].append(note)
+            out["notes"].append(f"Earlier you told me you didn't have {entry['label']}; I've now recorded it as "
+                                "present. Please correct me if that's not right.")
         elif before == "present" and entry["status"] == "denied":
             _contradiction(state, f"symptom:{key}", f"{entry['label']} first reported, then denied")
             out["notes"].append(f"Earlier you mentioned {entry['label']}; I've now recorded that you "
@@ -272,38 +441,68 @@ def update(state: dict, record: dict, text: str, raw: str, pending: dict | None,
 
 # ---------------------------------------------------------------- questions
 
-def _focus_spec(qid: str) -> dict | None:
-    return next((q for q in ck.rules().get("focused_questions") or [] if q["id"] == qid), None)
+def treatment_outlook(state: dict, record: dict, signals=()) -> dict:
+    """What treatment information the assessment will contain, so treatment questions are
+    asked only when they can change it."""
+    assessment = assess(state, record)
+    pattern_ids = [p["id"] for p in assessment["patterns"]]
+    protocol = ck.protocol_for(pattern_ids)
+    medicine_information = bool(protocol and protocol.get("medicine_options")) and \
+        not warning_signs.active_emergency(state)
+    approved = prescription_engine.applicable_protocol(state, record, assessment, signals)
+    return {"medicine_information": medicine_information, "approved_protocol": approved,
+            "protocol": protocol}
 
 
-def _applies(spec: dict, present: set[str]) -> bool:
-    if spec.get("when_all") and not set(spec["when_all"]) <= present:
-        return False
-    if spec.get("when_any") and not set(spec["when_any"]) & present:
-        return False
-    if spec.get("when_none") and set(spec["when_none"]) & present:
-        return False
-    return True
+def next_question(state: dict, record: dict, signals=()) -> dict | None:
+    """The next consultation question (see services/question_engine.py)."""
+    return question_engine.next_question(state, record, lambda: treatment_outlook(state, record, signals))
 
 
-def _focus_questions(state: dict, record: dict) -> list[dict]:
-    present = set(_active(record))
-    asked = set(record.get("asked") or [])
-    limit = ck.rules().get("max_focused_questions", 4)
-    used = sum(1 for qid in asked if qid.startswith("focus:"))
-    questions = []
-    for spec in ck.rules().get("focused_questions") or []:
-        qid = f"focus:{spec['id']}"
-        if qid in asked or not _applies(spec, present):
-            continue
-        if spec["type"] == "symptom" and spec["symptom"] in record["symptoms"]:
-            continue
-        if spec["id"] in state["findings"]:
-            continue
-        questions.append({"id": qid, "kind": "focus", "symptoms": [], "text": spec["text"]})
-    critical = [q for q in questions if _focus_spec(q["id"][6:])["type"] == "red_flag"]
-    others = [q for q in questions if q not in critical]
-    return critical + others[:max(0, limit - used)]
+def question_candidates(state: dict, record: dict, signals=()) -> list[dict]:
+    """Eligible next questions; safety and medicine-safety requirements stay mandatory."""
+    return question_engine.question_candidates(
+        state, record, lambda: treatment_outlook(state, record, signals)
+    )
+
+
+def mark_unreported_features_denied(record: dict) -> None:
+    """Mark active pathway features absent after the patient denies any other symptoms."""
+    question_engine.mark_unreported_features_denied(record)
+
+
+# Why the consultation's own follow-up questions are asked (the engine's questions carry a reason already).
+_FOLLOW_UP_REASONS = (
+    ("clarify:", {"tier": "safety", "addresses": "whether a warning sign is really present or the answer "
+                                                 "described a common, less serious feature",
+                  "affects": ["safety"]}),
+    ("confirm:", {"tier": "safety", "addresses": "whether an emergency sign is still present",
+                          "affects": ["safety"]}),
+    ("features_which:", {"tier": "assessment", "addresses": "which of the listed symptoms are present",
+                         "affects": ["assessment"]}),
+    ("profile:confirm_age", {"tier": "medicine_safety", "addresses": "which of two different ages is correct",
+                             "affects": ["treatment"]}),
+    ("profile:", {"tier": "medicine_safety", "addresses": "details of a medicine-safety answer",
+                  "affects": ["treatment"]}),
+)
+
+
+def note_asked(state: dict, question: dict | None) -> None:
+    """Bookkeeping when a question is put to the patient."""
+    if not question:
+        return
+    if not (question.get("reason") or {}).get("tier"):
+        reason = next((r for prefix, r in _FOLLOW_UP_REASONS if question["id"].startswith(prefix)), None)
+        if reason:
+            question["reason"] = dict(reason)
+    question_engine.log(state, question)
+    if question.get("clarify"):
+        for cid in question.get("concepts") or []:
+            warning_signs.mark_clarification_asked(state, cid)
+
+
+def emergency_active(state: dict) -> list[str]:
+    return warning_signs.active_emergency(state)
 
 
 def _still_open(state: dict, record: dict, question: dict) -> bool:
@@ -315,12 +514,23 @@ def _still_open(state: dict, record: dict, question: dict) -> bool:
         if target == "name":
             return not profile.get("name") and not profile.get("name_declined")
         if target in ("age", "confirm_age"):
-            return profile.get("age") is None or bool(profile.get("age_conflict"))
+            return (profile.get("age") is None and not patient_profile.declined(profile, "age")) \
+                or bool(profile.get("age_conflict"))
         if target in ("conditions", "allergies", "regular_medicines", "illness_medicines"):
             return profile[target]["status"] == patient_profile.UNKNOWN
-        if target == "pregnancy":
-            return profile.get("pregnancy") is None
+        if target == "medicines_allergies":
+            return all(profile[f]["status"] == patient_profile.UNKNOWN for f in ("illness_medicines", "allergies"))
+        if target in ("pregnancy", "pregnancy_breastfeeding"):
+            return not patient_profile.pregnancy_known(profile) and profile.get("pregnancy") != "not_sure"
+        if target == "breastfeeding":
+            return not patient_profile.breastfeeding_known(profile)
         return False
+    if kind in ("features", "focus") and question.get("features"):
+        return any(not question_engine._known_feature(record, f) for f in question["features"])
+    if kind == "finding":
+        return target not in (state.get("findings") or {})
+    if kind == "warning":
+        return any(warning_signs.status(state, c) is None for c in question.get("concepts") or [])
     entry = record["symptoms"].get(target)
     if kind in ("onset", "progression", "severity") and entry:
         return entry.get(kind) is None and entry.get("status") == "present"
@@ -328,76 +538,43 @@ def _still_open(state: dict, record: dict, question: dict) -> bool:
 
 
 def reopen_interrupted(state: dict, record: dict, pending: dict, changes: list[dict]) -> bool:
-    """When the patient changes the subject instead of answering ("Actually the fever
-    started two days ago" while we asked about the cough), the question stays open
-    and may be asked once more later. Returns True when it was reopened."""
+    """Re-ask an unanswered structured question once, including after a subject change."""
     qid = (pending or {}).get("id")
     if not qid or not _still_open(state, record, pending):
         return False
     elsewhere = any(change["type"] in ("added", "possible", "now_present", "onset", "progression",
-                                       "severity", "resolved") for change in changes)
+                                       "severity", "resolved", "denied", "already_noted")
+                    for change in changes)
     reopened = state.setdefault("reopened", [])
     if not elsewhere or qid in reopened:
-        return False
+        if qid in reopened or pending.get("kind") not in (
+                "onset", "progression", "severity", "finding", "focus", "features", "profile"):
+            return False
     reopened.append(qid)
     if qid in record.get("asked", []):
         record["asked"].remove(qid)
     return True
 
 
-def _profile_questions(state: dict, record: dict) -> list[dict]:
-    profile = state["profile"]
-    asked = set(record.get("asked") or [])
-    q = []
-
-    def add(field, text):
-        qid = f"profile:{field}"
-        if qid not in asked:
-            q.append({"id": qid, "kind": "profile", "field": field, "symptoms": [], "text": text})
-
-    if profile["illness_medicines"]["status"] == patient_profile.UNKNOWN:
-        add("illness_medicines", "Have you taken any medicine for these symptoms so far, and if so, "
-                                 "which one and when?")
-    if not profile.get("name") and not profile.get("name_declined"):
-        add("name", "May I have your full name for your consultation summary?")
-    if profile.get("age") is None:
-        add("age", "How old are you?")
-    if profile["allergies"]["status"] == patient_profile.UNKNOWN:
-        add("allergies", "Do you have any allergies to medicines or anything else?")
-    if profile["conditions"]["status"] == patient_profile.UNKNOWN:
-        add("conditions", "Do you have any long-term medical conditions, such as diabetes, high blood "
-                          "pressure, asthma, or kidney, liver, heart or stomach problems?")
-    if profile["regular_medicines"]["status"] == patient_profile.UNKNOWN:
-        add("regular_medicines", "Do you take any medicines regularly, including supplements?")
-    age = profile.get("age")
-    if (profile.get("pregnancy") is None and profile.get("sex") != "male"
-            and (age is None or 12 <= age <= 55)):
-        add("pregnancy", "If it applies to you, are you pregnant or breastfeeding? You can say "
-                         "\"not applicable\".")
-    return q
-
-
-def next_question(state: dict, record: dict) -> dict | None:
-    """The next consultation question once the symptom record has none of its own."""
-    if not _active(record):
-        return None
-    for question in _focus_questions(state, record) + _profile_questions(state, record):
-        return question
-    return None
+REOPEN_LEAD = "Coming back to my earlier question."
 
 
 def lead_in(question: dict | None, record: dict, state: dict | None = None) -> str:
-    """A short transition before the first profile question, or before a question
-    the patient moved on from earlier."""
+    """A short transition that says why a new kind of question is coming."""
     if not question:
         return ""
     if state and question.get("id") in (state.get("reopened") or []):
-        return "Coming back to my earlier question."
-    if question.get("kind") != "profile":
+        return REOPEN_LEAD
+    tier = (question.get("reason") or {}).get("tier", "")
+    if state is None or not tier:
         return ""
-    if any(qid.startswith("profile:") for qid in record.get("asked") or []):
-        return ""
-    return "Thank you. Before I give you my assessment, I need a few details about you."
+    earlier = {entry[1] for entry in state.get("qlog") or []}
+    if tier == "medicine_safety" and "medicine_safety" not in earlier:
+        return "Before I share treatment information, I need to check a couple of things for your safety."
+    if tier.startswith("protocol:") and not any(t.startswith("protocol:") for t in earlier):
+        return ("A clinician-approved treatment protocol may apply to you, so I need a few details to check "
+                "whether a prescription draft can be prepared.")
+    return ""
 
 
 # ---------------------------------------------------------------- assessment
@@ -413,83 +590,195 @@ def _matches(pattern: dict, present: set[str]) -> bool:
     return True
 
 
+def onset_days(onset: str | None) -> int | None:
+    """Approximate number of days since onset, from the patient's own wording."""
+    if not onset or onset == "not sure":
+        return None
+    text = onset.lower()
+    if re.search(r"\b(?:today|this (?:morning|afternoon|evening)|tonight|hours?|minutes?)\b", text):
+        return 0
+    if re.search(r"\b(?:yesterday|last night)\b", text):
+        return 1
+    if re.search(r"\blast week\b", text):
+        return 7
+    match = re.search(r"(\d+|a few|a couple of|couple of|several|one|two|three|four|five|six|seven|eight|nine|"
+                      r"ten|an|a)\s+(days?|weeks?|months?)", text)
+    if match:
+        count = int(match.group(1)) if match.group(1).isdigit() else _NUMBER_WORDS.get(match.group(1), 1)
+        unit = match.group(2)
+        return count * (30 if unit.startswith("month") else 7 if unit.startswith("week") else 1)
+    return None
+
+
+def _feature_state(record: dict, key: str) -> str:
+    entry = record["symptoms"].get(key) or {}
+    status = entry.get("status")
+    if status == "present":
+        return "present"
+    if status in ("denied", "resolved"):
+        return "absent"
+    return "unknown"
+
+
+def _evidence_item_holds(item: dict, record: dict, days: int | None) -> bool | None:
+    """True / False, or None when the information is not known."""
+    if "onset_within_days" in item:
+        return None if days is None else days <= item["onset_within_days"]
+    if "onset_over_days" in item:
+        return None if days is None else days > item["onset_over_days"]
+    states = [_feature_state(record, f) for f in item.get("features") or []]
+    when = item.get("when", "any_present")
+    if when == "any_present":
+        return True if "present" in states else (False if all(s == "absent" for s in states) else None)
+    if when == "all_absent":
+        return True if all(s == "absent" for s in states) else (False if "present" in states else None)
+    return None
+
+
+def _pattern_evidence(pattern: dict, record: dict, days: int | None) -> dict:
+    evidence = pattern.get("evidence") or {}
+    supports = [item["text"] for item in evidence.get("for") or []
+                if _evidence_item_holds(item, record, days)]
+    against = [item["text"] for item in evidence.get("against") or []
+               if _evidence_item_holds(item, record, days)]
+    unknown = [item["text"] for item in evidence.get("unknown") or []
+               if all(_feature_state(record, f) == "unknown" for f in item.get("features") or [])]
+    return {"for": supports, "against": against, "unknown": unknown,
+            "needs_examination": list(evidence.get("needs_examination") or []),
+            "min_support": evidence.get("min_support", 0)}
+
+
 def signature(state: dict, record: dict) -> str:
     data = json.dumps({"s": symptom_tracker.compact(record), "p": state["profile"],
-                       "f": state["findings"]}, sort_keys=True, default=str)
+                       "f": state["findings"], "w": state.get("warnings")}, sort_keys=True, default=str)
     return hashlib.sha1(data.encode("utf-8")).hexdigest()[:12]
 
 
+def _main_days(record: dict, keys: list[str]) -> int | None:
+    values = [onset_days(record["symptoms"][k].get("onset")) for k in keys]
+    values = [v for v in values if v is not None]
+    return max(values) if values else None
+
+
 def assess(state: dict, record: dict, *, preliminary: bool = False) -> dict:
-    """Structured assessment from the record, profile and clinical rules."""
+    """Structured assessment from the record, profile, warning signs and clinical rules.
+
+    Possible explanations come only from the knowledge base. Each carries the
+    reported features that support it, those that count against it, and what is
+    still unknown. When nothing in the knowledge base fits, the limitation is
+    stated plainly instead of inventing a cause.
+    """
     profile = state["profile"]
     symptoms = record["symptoms"]
-    present = set(_active(record))
+    present_list = _active(record)
+    present = set(present_list)
     data = ck.rules()
-    patterns = [p for p in data.get("patterns") or [] if _matches(p, present)]
+    days = _main_days(record, present_list)
 
+    patterns = []
+    for pattern in data.get("patterns") or []:
+        if not _matches(pattern, present):
+            continue
+        evidence = _pattern_evidence(pattern, record, days)
+        if len(evidence["for"]) < evidence["min_support"]:
+            continue
+        patterns.append({"id": pattern["id"], "label": pattern["label"], "explanation": pattern["explanation"],
+                         "evaluation": pattern["evaluation"], "source": pattern.get("source", ""),
+                         "clinician_decision": bool(pattern.get("clinician_decision")),
+                         "why": evidence["for"], "against": evidence["against"], "unknown": evidence["unknown"],
+                         "needs_examination": evidence["needs_examination"],
+                         "warning_signs": list(pattern.get("warning_signs") or [])})
+
+    # --- what we know, by kind
     findings = []
+    # Symptoms and denials are already summarized in symptom_lines; keep this list
+    # for additional measured or volunteered facts instead of repeating them.
     temp = state["findings"].get("temperature")
     if temp and temp.get("measured"):
         findings.append(f"Highest measured temperature: {temp['text']}.")
     elif temp:
         findings.append("Temperature has not been measured with a thermometer.")
-    worse = [symptoms[k]["label"] for k in present if symptoms[k].get("progression") == "worse"]
-    better = [symptoms[k]["label"] for k in present if symptoms[k].get("progression") == "better"]
-    if worse:
-        findings.append(f"Getting worse: {', '.join(worse)}.")
-    if better:
-        findings.append(f"Improving: {', '.join(better)}.")
-    severe = [symptoms[k]["label"] for k in present if symptoms[k].get("severity") in
-              ("severe", "8/10", "9/10", "10/10")]
-    if severe:
-        findings.append(f"Described as severe: {', '.join(severe)}.")
-    cleared = sorted({symptoms[k]["label"] for k in symptoms if symptoms[k].get("warning") == "no"})
-    if cleared:
-        findings.append(f"No red-flag features reported when asked about {', '.join(cleared)}.")
-    for spec in data.get("focused_questions") or []:
-        answer = (state["findings"].get(spec["id"]) or {}).get("answer")
-        if spec["type"] == "red_flag" and answer == "no":
-            findings.append("No bleeding, unusual bruising or black stools reported.")
-        if spec["id"] == "hydration" and answer:
-            findings.append("Drinking and passing urine normally." if answer == "yes"
-                            else "Difficulty keeping fluids down or passing urine.")
-    meds = profile["illness_medicines"]["items"]
-    if meds:
-        findings.append("Medicines already taken: " + patient_profile.describe_list(profile, "illness_medicines")
-                        + ".")
+    hydration = (state["findings"].get("hydration") or {}).get("answer")
+    if hydration in ("yes", "no"):
+        findings.append("Drinking and passing urine normally." if hydration == "yes"
+                        else "Difficulty keeping fluids down or passing urine.")
+    location = state["findings"].get("pain_location") or {}
+    if location.get("text"):
+        findings.append(f"Pain location (your words): {location['text']}.")
+    trigger = (state["findings"].get("rash_trigger") or {}).get("answer")
+    if trigger in ("yes", "no"):
+        findings.append("The rash started after a new medicine or product." if trigger == "yes"
+                        else "No new medicine or product before the rash.")
     findings.extend(state["notes"])
 
-    warning_signs: list[str] = []
-    for pattern in patterns:
-        warning_signs.extend(pattern.get("warning_signs") or [])
-    warning_signs.extend(data.get("general_warning_signs") or [])
-    warning_signs = list(dict.fromkeys(warning_signs))[:8]
+    warnings_view = warning_signs.summary(state)
+    corrections = list(state.get("corrections") or [])
 
+    # --- what to watch for
+    watch: list[str] = []
+    for pattern in patterns:
+        watch.extend(pattern["warning_signs"])
+    if not watch:
+        watch.extend(data.get("general_warning_signs") or [])
+    seen, deduped = set(), []
+    for item in watch:
+        key = " ".join(re.findall(r"[a-z]+", item.lower())[:2])
+        if key not in seen:
+            seen.add(key)
+            deduped.append(item)
+    watch = deduped[:8]
+
+    # --- duration and course
+    see_doctor_soon = []
+    for pid, keys in question_engine.active_pathways(record):
+        spec = question_engine.pathways().get(pid) or {}
+        pdays = _main_days(record, keys)
+        for rule in spec.get("duration_rules") or []:
+            if pdays is not None and pdays > rule["over_days"]:
+                see_doctor_soon.append(rule["text"])
+
+    # --- what is still unknown and the limits of this assessment
     unknown = []
     if not temp and present & {"fever", "flu-like illness", "chills"}:
         unknown.append("Your measured temperature")
-    if profile.get("age") is None:
-        unknown.append("Your age")
-    for field, label in (("allergies", "Your allergies"), ("conditions", "Your long-term medical conditions"),
-                         ("regular_medicines", "Your regular medicines"),
-                         ("illness_medicines", "Medicines already taken for this illness")):
-        if profile[field]["status"] in (patient_profile.UNKNOWN, patient_profile.NOT_SURE) \
-                and not profile[field]["items"]:
-            unknown.append(label)
-    missing_onset = [symptoms[k]["label"] for k in present if not symptoms[k].get("onset")]
+    missing_onset = [symptoms[k]["label"] for k in present_list if not symptoms[k].get("onset")]
     if missing_onset:
         unknown.append("When these started: " + ", ".join(missing_onset))
+    for pattern in patterns:
+        for item in pattern["unknown"]:
+            unknown.append(item[:1].upper() + item[1:])
+        unknown.extend(pattern["needs_examination"])
+    for label in warnings_view["unclear"]:
+        unknown.append(f"Whether you have {label}")
     unknown.append("A physical examination and any tests a doctor may need")
+    unknown = list(dict.fromkeys(unknown))
+
+    limitations = []
+    if not patterns and present:
+        names = ", ".join(symptoms[k]["label"] for k in present_list)
+        limitations.append(f"My clinical knowledge base has no reliable pattern for {names}, so I can't "
+                           "suggest possible causes without guessing. A doctor needs to assess you in person.")
+    if preliminary:
+        limitations.append("This is preliminary: I still have questions, so it may change.")
 
     see_doctor_today = []
     if temp and temp.get("measured") and temp["c"] >= (data.get("temperature") or {}).get("high_c", 39.4):
         see_doctor_today.append("your temperature is high")
+    worse = [symptoms[k]["label"] for k in present_list if symptoms[k].get("progression") == "worse"]
+    severe = [symptoms[k]["label"] for k in present_list if symptoms[k].get("severity") in
+              ("severe", "8/10", "9/10", "10/10")]
     if worse:
         see_doctor_today.append("your symptoms are getting worse")
     if severe:
         see_doctor_today.append("a symptom feels severe")
-    if (state["findings"].get("hydration") or {}).get("answer") == "no":
+    if hydration == "no":
         see_doctor_today.append("you may be getting dehydrated")
+    for cid in warning_signs.active(state):
+        if warning_signs.urgency(cid) == warning_signs.URGENT:
+            see_doctor_today.append(f"you reported {warning_signs.short(cid)}")
+    for cid in warning_signs.unclear(state):
+        if warning_signs.clarification_count(state, cid) > 0:
+            see_doctor_today.append(f"I couldn't rule out {warning_signs.short(cid)}")
     if patient_profile.is_minor(profile):
         see_doctor_today.append("you are under 18, so a parent or guardian should be involved")
 
@@ -497,52 +786,184 @@ def assess(state: dict, record: dict, *, preliminary: bool = False) -> dict:
         "preliminary": preliminary,
         "symptom_lines": symptom_tracker.summary_lines(record),
         "findings": findings,
-        "patterns": [{"id": p["id"], "label": p["label"], "explanation": p["explanation"],
-                      "evaluation": p["evaluation"], "source": p.get("source", "")} for p in patterns],
-        "warning_signs": warning_signs,
+        "patterns": patterns,
+        "warning_state": warnings_view,
+        "corrections": corrections,
+        "emergency": [warning_signs.label(c) for c in warning_signs.active_emergency(state)],
+        "warning_signs": watch,
         "unknown": unknown,
+        "limitations": limitations,
         "see_doctor_today": see_doctor_today,
+        "see_doctor_soon": see_doctor_soon,
         "review_status": (data.get("meta") or {}).get("review_status", ""),
+    }
+
+
+def _duration_phrase(onset: str) -> str:
+    if onset.endswith("ago") or onset.startswith(("yesterday", "today", "this ", "on ")):
+        return f"started {onset}"
+    if re.match(r"(?:\d|an? |one|two|three|four|five|six|seven|several|a few|a couple|the past|the last)", onset):
+        return f"for {onset}"
+    return f"since {onset}"
+
+
+def reasoning_facts(state: dict, record: dict) -> list[str]:
+    """The patient's recorded facts as short strings. The AI evidence review may cite only these."""
+    symptoms = record["symptoms"]
+    facts = [symptom_tracker.describe(record, k) for k in symptoms if symptoms[k]["status"] == "present"]
+    facts += [f"no {symptoms[k]['label']}" for k in symptoms if symptoms[k]["status"] == "denied"]
+    facts += [f"possibly {symptoms[k]['label']}" for k in symptoms if symptoms[k]["status"] == "possible"]
+    temp = state["findings"].get("temperature")
+    if temp and temp.get("measured"):
+        facts.append(f"measured temperature {temp['text']}")
+    view = warning_signs.summary(state)
+    facts += [f"warning sign checked and absent: {w}" for w in view["ruled_out"]]
+    facts += [f"warning sign unclear: {w}" for w in view["unclear"]]
+    facts += [f"warning sign present: {w}" for w in view["active"]]
+    profile = state["profile"]
+    for field, name in (("illness_medicines", "medicines taken for this illness"), ("allergies", "allergies"),
+                        ("regular_medicines", "regular medicines"), ("conditions", "long-term conditions")):
+        status = profile[field]["status"]
+        if status != patient_profile.UNKNOWN or profile[field]["items"]:
+            facts.append(f"{name}: " + patient_profile.describe_list(profile, field, "none"))
+    if profile.get("age") is not None:
+        facts.append(f"age {profile['age']}")
+    return facts
+
+
+def next_action_level(assessment: dict, plan: dict | None = None) -> str:
+    """The deterministic engine's recommended next step, on the AI review's scale."""
+    if assessment.get("emergency"):
+        return "emergency"
+    if assessment.get("see_doctor_today"):
+        return "see_doctor_today"
+    if assessment.get("see_doctor_soon"):
+        return "see_doctor_soon"
+    if plan and plan.get("medicines"):
+        return "pharmacist"
+    return "self_care"
+
+
+def snapshot(state: dict, record: dict) -> dict:
+    """The consultation's clinical state, separated by kind of information."""
+    profile = state["profile"]
+    symptoms = record["symptoms"]
+    reported = [symptom_tracker.describe(record, k) for k in symptoms if symptoms[k]["status"] in ("present", "possible")]
+    measured = []
+    temp = state["findings"].get("temperature")
+    if temp and temp.get("measured"):
+        measured.append(f"temperature {temp['text']}")
+    unknown = []
+    for field in ("allergies", "conditions", "regular_medicines", "illness_medicines"):
+        if profile[field]["status"] in (patient_profile.UNKNOWN, patient_profile.NOT_SURE) and not profile[field]["items"]:
+            unknown.append(field.replace("_", " ") + (" (patient not sure)" if profile[field]["status"] ==
+                                                      patient_profile.NOT_SURE else ""))
+    if profile.get("age") is None:
+        unknown.append("age")
+    if not patient_profile.pregnancy_known(profile):
+        unknown.append("pregnancy status (asked only if it matters)")
+    view = warning_signs.summary(state)
+    return {
+        "patient_reported": reported,
+        "denied": [symptoms[k]["label"] for k in symptoms if symptoms[k]["status"] == "denied"],
+        "measured": measured,
+        "unknown": unknown,
+        "contradictory": [c["text"] for c in state.get("contradictions") or [] if not c.get("resolved")],
+        "corrected": list(state.get("corrections") or []),
+        "active_warning_signs": view["active"],
+        "ruled_out_warning_signs": view["ruled_out"],
+        "resolved_warning_signs": view["resolved"],
+        "pending_clarification": view["unclear"],
     }
 
 
 # ---------------------------------------------------------------- treatment plan
 
-def plan(state: dict, assessment: dict, record: dict | None = None, emergency_signals=()) -> dict:
-    """Treatment information from the matching protocol, checked against the profile.
+def _conditional_cautions(ingredient_key: str, profile: dict) -> list[str]:
+    """General cautions for facts we have not asked about (they are not needed for
+    general information, but the patient should know when they matter)."""
+    spec = ck.ingredient(ingredient_key)
+    cautions = spec.get("condition_cautions") or {}
+    ask_first = []
+    if profile["conditions"]["status"] in (patient_profile.UNKNOWN, patient_profile.NOT_SURE):
+        names = [c for c in cautions if c not in ("pregnancy", "regular alcohol use")]
+        if names:
+            ask_first.append("have " + _natural(names).replace(" or ", ", or "))
+        if "regular alcohol use" in cautions:
+            ask_first.append("drink alcohol regularly")
+    if profile["regular_medicines"]["status"] in (patient_profile.UNKNOWN, patient_profile.NOT_SURE):
+        mine = {f"class:{c}" for c in ck.classes_of(ingredient_key)} | {ingredient_key}
+        others = []
+        for rule in ck.medicines().get("interactions") or []:
+            for side, other in ((rule["a"], rule["b"]), (rule["b"], rule["a"])):
+                if side in mine and other.startswith("class:") and other not in mine:
+                    others.append(ck.class_label(other[6:]).lower())
+        if others:
+            ask_first.append("take " + _natural(list(dict.fromkeys(others))).replace(" or ", ", or ")
+                             + " regularly")
+    if "pregnancy" in cautions and not patient_profile.pregnancy_known(profile):
+        ask_first.append("are pregnant or breastfeeding")
+    if not ask_first:
+        return []
+    return ["Ask a pharmacist or doctor before using it if you " + "; or if you ".join(ask_first) + "."]
 
-    Whether a prescription draft can be prepared is decided by
-    services/prescription_engine.py; ``rx`` carries that decision.
+
+def plan(state: dict, assessment: dict, record: dict | None = None, emergency_signals=()) -> dict:
+    """Treatment information in five parts.
+
+    A self_care           general self-care (protocol, verified sources)
+    B medicines           non-prescription information: what each medicine is for, no doses
+      pharmacy_information other pharmacy products from the protocol
+    C medicine safety     this patient's checks and the cautions that still apply
+    D clinician           when and why to see a clinician, and decisions only a clinician makes
+    E rx / rx_explanation prescription preparation and the actual reason when there is none
     """
     profile = state["profile"]
     pattern_ids = [p["id"] for p in assessment["patterns"]]
     protocol = ck.protocol_for(pattern_ids)
-    result = {"protocol": None, "supportive_care": [], "medicines": [], "rx": None,
-              "prescription_blocked": [], "not_recommended": [], "follow_up": [],
-              "minor": patient_profile.is_minor(profile), "sources": []}
+    emergency = bool(assessment.get("emergency")) or bool(emergency_signals)
+    result = {"protocol": None, "self_care": [], "supportive_care": [], "pharmacy_information": [],
+              "medicines": [], "rx": None, "rx_explanation": None, "prescription_blocked": [],
+              "not_recommended": [], "follow_up": [], "clinician_decisions": [], "conditional_advice": [],
+              "minor": patient_profile.is_minor(profile), "sources": [], "emergency": emergency,
+              "adult_information": False, "allergy_status": profile["allergies"]["status"]}
     if protocol is not None:
         result["protocol"] = {"id": protocol["id"], "title": protocol["title"]}
-        result["supportive_care"] = list(protocol.get("supportive_care") or [])
         result["not_recommended"] = list(protocol.get("not_recommended") or [])
         result["follow_up"] = list(protocol.get("follow_up") or [])
         result["sources"] = list(protocol.get("sources") or [])
-        for option in protocol.get("medicine_options") or []:
-            spec = ck.ingredient(option["ingredient"])
-            if not spec:
-                continue
-            review = ck.check_ingredient(option["ingredient"], profile, pattern_ids)
-            result["medicines"].append({
-                "ingredient": option["ingredient"],
-                "name": ck.generic_name(option["ingredient"]),
-                "purpose": option.get("purpose", ""),
-                "status": review["status"],
-                "notes": review["notes"],
-                "warnings": list(spec.get("warnings") or []),
-                "sources": list(spec.get("sources") or []),
-            })
+        if not emergency:
+            result["self_care"] = list(protocol.get("supportive_care") or [])
+            result["supportive_care"] = result["self_care"]
+            result["pharmacy_information"] = list(protocol.get("pharmacy_information") or [])
+            result["adult_information"] = (protocol.get("eligibility") or {}).get("min_age_years") == 18
+            for option in protocol.get("medicine_options") or []:
+                spec = ck.ingredient(option["ingredient"])
+                if not spec:
+                    continue
+                review = ck.check_ingredient(option["ingredient"], profile, pattern_ids)
+                result["medicines"].append({
+                    "ingredient": option["ingredient"],
+                    "name": ck.generic_name(option["ingredient"]),
+                    "purpose": option.get("purpose", ""),
+                    "status": review["status"],
+                    "notes": review["notes"],
+                    "cautions": _conditional_cautions(option["ingredient"], profile),
+                    "warnings": list(spec.get("warnings") or []),
+                    "sources": list(spec.get("sources") or []),
+                    # presentation only: a real product photo and page for this ingredient
+                    "example": product_examples.example_for(option["ingredient"]),
+                })
     if record is None:
         record = {"symptoms": {}}
+    for pattern in assessment["patterns"]:
+        if pattern.get("clinician_decision"):
+            result["clinician_decisions"].append(f"{pattern['label']}: {pattern['evaluation']}")
+    for pid, _keys in question_engine.active_pathways(record):
+        result["conditional_advice"].extend((question_engine.pathways().get(pid) or {}).get("conditional_advice")
+                                            or [])
     decision = prescription_engine.evaluate(state, record, assessment, emergency_signals)
     result["rx"] = decision
+    result["rx_explanation"] = prescription_engine.explain(decision)
     result["prescription_blocked"] = [b["text"] for b in decision["blockers"]]
     return result

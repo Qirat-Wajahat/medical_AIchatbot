@@ -264,9 +264,18 @@ def check_ingredient(ingredient_key: str, profile: dict, pattern_ids: list[str] 
         if key and key in cautions:
             worse("caution")
             notes.append(cautions[key])
-    if profile.get("pregnancy") in ("pregnant", "breastfeeding") and "pregnancy" in cautions:
-        worse("avoid" if profile.get("pregnancy") == "pregnant" else "caution")
-        notes.append(cautions["pregnancy"])
+    if "pregnancy" in cautions:
+        if profile.get("pregnancy") == "pregnant":
+            worse("avoid")
+            notes.append(cautions["pregnancy"])
+        elif profile.get("breastfeeding") == "yes" or profile.get("pregnancy") == "breastfeeding":
+            worse("caution")
+            notes.append(cautions["pregnancy"].replace("in pregnancy", "in pregnancy and need advice when "
+                                                                      "breastfeeding"))
+        elif profile.get("pregnancy") == "not_sure":
+            worse("caution")
+            notes.append(cautions["pregnancy"] + " You weren't sure whether you might be pregnant, so ask a "
+                                                 "pharmacist or doctor first.")
 
     others = [i for item in ((profile.get("illness_medicines") or {}).get("items", [])
                              + (profile.get("regular_medicines") or {}).get("items", []))

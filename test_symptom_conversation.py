@@ -74,8 +74,8 @@ class OriginalReportedConversationTests(_ConversationCase):
         # "getting worse" is understood as progression, not an article about influenza.
         self.assertIn("getting worse", fourth)
         self.assertNotIn("contagious viral infection", fourth)
-        self.assertIn("cannot select a medicine for you", fourth)
-        self.assertIn("healthcare professional", fourth)
+        self.assertIn("safety checks", fourth)
+        self.assertIn("pharmacist or doctor", fourth)
         # the throat symptom is added, with the user's own words
         self.assertIn("throat discomfort", fifth)
         self.assertIn("abrasion in my throat", fifth)
@@ -171,8 +171,8 @@ class ContextUnderstandingTests(_ConversationCase):
         self.assertEqual(self.record()["fever"]["progression"], "worse")
 
     def test_worse_answers_the_progression_question(self):
-        self.say("I have a fever since last night")
-        question = self.say("no")                            # no other symptoms
+        self.say("I have had a fever for two days")
+        question = self.say("no")                            # no breathing difficulty or chest pain
         self.assertIn("getting better, staying the same, or getting worse", question)
         reply = self.say("Worse.")
         self.assertIn("fever is getting worse", reply)
@@ -240,6 +240,12 @@ class ContextUnderstandingTests(_ConversationCase):
 
 
 class MedicineRestrictionTests(_ConversationCase):
+    def test_unscoped_medicine_request_asks_for_symptoms_before_recommending(self):
+        reply = self.say("What medicine should I take?")
+        self.assertIn("what symptoms you're experiencing", reply)
+        self.assertIn("safety questions", reply)
+        self.assertNotRegex(reply, r"\b\d+\s*(?:mg|ml)\b")
+
     def test_symptom_reports_and_worsening_never_retrieve_products(self):
         with patch.object(medicine_retriever, "retrieve") as retrieve:
             for message in ("I have sneezing and a runny nose", "I also have a fever and diarrhea",
@@ -248,10 +254,10 @@ class MedicineRestrictionTests(_ConversationCase):
         retrieve.assert_not_called()
         self.assertFalse(any("medicine-grid" in reply for reply in self.replies))
 
-    def test_medicine_question_gets_the_safe_message(self):
+    def test_medicine_question_waits_for_safety_checks(self):
         self.say("I have a headache")
         reply = self.say("What medicine should I take?")
-        self.assertIn("I cannot select a medicine for you", reply)
+        self.assertIn("safety checks", reply)
         self.assertIn("parent or guardian", reply)
         self.assertNotRegex(reply, r"\b\d+\s*(?:mg|ml)\b")
 
@@ -280,12 +286,15 @@ class MedicineRestrictionTests(_ConversationCase):
 
     def test_yes_to_a_safety_question_escalates_locally(self):
         question = self.say("I have a sore throat")
-        self.assertIn("difficulty swallowing or breathing", question)
+        # Difficulty swallowing is asked on its own, distinguished from pain when swallowing.
+        self.assertIn("difficulty swallowing", question)
+        self.assertIn("rather than just pain when you swallow", question)
+        self.assertNotIn("breathing", question)
         with patch.dict(os.environ, {"GROQ_LLM_ENABLED": "1", "GROQ_API_KEY": "test-key-not-real"}):
             with patch("services.groq_responder.urlopen") as urlopen:
                 reply = self.say("yes")
         urlopen.assert_not_called()
-        self.assertIn("urgent medical care", reply)
+        self.assertIn("emergency", reply)
 
 
 class ResponseQualityTests(_ConversationCase):
@@ -296,7 +305,8 @@ class ResponseQualityTests(_ConversationCase):
             reply = self.say(message)
             self.assertLessEqual(reply.count("?"), 1, reply)
             question = self.question_of(reply)
-            if question:
+            if question and "Coming back to my earlier question" not in reply:
+                # An unanswered safety question may be asked once more, and says so.
                 self.assertNotIn(question, asked)
                 asked.append(question)
 
@@ -325,20 +335,24 @@ class ResponseQualityTests(_ConversationCase):
         first = self.say("I have fever since last night.")
         self.assertIn("fever", first)
         self.assertIn("last night", first)
-        self.assertIn("other symptoms", first)
+        # The first question is the fever pathway's emergency screen, not a fixed questionnaire.
+        self.assertIn("trouble breathing or chest pain", first)
         second = self.say("I also have throat irritation.")
         self.assertIn("added throat discomfort", second)
-        self.assertIn("difficulty swallowing or breathing", second)
+        self.assertIn("Coming back to my earlier question", second)
         third = self.say("No, just irritation.")
-        self.assertIn("Thank you for clarifying", third)
-        self.assertNotIn("difficulty swallowing", third)
-        # Anna asks once when the new throat symptom started, then about the fever's course.
-        self.assertIn("When did your throat discomfort start", third)
-        progression = self.say("Since last night.")
-        self.assertIn("getting better, staying the same, or getting worse", progression)
-        last = self.say("Getting worse.")
-        self.assertIn("parent or guardian", last)
-        self.assertIn("healthcare professional", last)
+        self.assertIn("none of these: trouble breathing or chest pain", third)
+        # Difficulty swallowing is a separate question from breathing and from painful swallowing.
+        self.assertIn("rather than just pain when you swallow", third)
+        fourth = self.say("No.")
+        self.assertIn("no difficulty swallowing", fourth)
+        # a fever that began last night has no course to report yet, so that is not asked
+        self.assertNotIn("getting better, staying the same, or getting worse", fourth)
+        self.assertIn("When did your throat discomfort start", fourth)
+        later = self.say("It's getting worse since this morning.")
+        self.assertEqual(self.record()["fever"]["progression"] or self.record()["throat discomfort"]["progression"],
+                         "worse")
+        self.assertIn("getting worse", later.lower())
 
     def test_summary_on_request(self):
         self.say("I have fever since last night")

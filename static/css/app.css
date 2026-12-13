@@ -316,6 +316,20 @@ a { color: var(--accent); }
     background: #f4f6f8;
     display: block;
 }
+.medicine-image-wrap {
+    position: relative;
+    min-height: 140px;
+    display: grid;
+    place-items: center;
+    background: #f4f6f8;
+}
+.medicine-image-fallback {
+    padding: 12px;
+    color: #475569;
+    font-size: 0.8rem;
+    text-align: center;
+}
+.medicine-image-fallback[hidden] { display: none !important; }
 .medicine-card img.image-failed { background: var(--surface-3); }
 .medicine-card-body { padding: 10px 12px; flex: 1 1 auto; }
 .medicine-card h4 { font-size: 0.93rem; margin: 0 0 4px; color: #fff; line-height: 1.35; }
@@ -537,6 +551,16 @@ a { color: var(--accent); }
 .consult-facts dt { color: var(--text-muted); }
 .consult-facts dd { margin: 0; color: var(--text); }
 .consult-caveat { font-size: 0.84rem; color: var(--text-muted); margin: 0 0 6px; }
+.consult-medicine-summary { background: var(--surface-3); }
+.consult-recommendation {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--accent-ring);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 560;
+}
 .consult-eval { display: block; color: var(--text-soft); font-size: 0.86rem; margin-top: 2px; }
 .consult-warning { background: rgba(240, 120, 105, 0.05); }
 .consult-table-wrap { overflow-x: auto; margin: 4px 0 8px; }
@@ -549,6 +573,43 @@ a { color: var(--accent); }
                     letter-spacing: 0.04em; }
 .consult-table td ul { margin: 4px 0 0; padding-left: 1rem; font-size: 0.82rem; color: var(--text-soft); }
 .consult-rx td { min-width: 90px; }
+.consult-medicine-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 12px;
+    margin: 6px 0 10px;
+}
+.consult-medicine-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+.consult-med-image-placeholder, .consult-med-image-wrap {
+    min-height: 92px;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: center;
+}
+.consult-med-image-wrap { position: relative; padding: 0; background: #f4f6f8; }
+.consult-med-image-wrap img { max-width: 100%; width: 100%; height: 120px; object-fit: contain; }
+.consult-med-image-fallback { padding: 12px; color: #475569; font-size: 0.8rem; }
+.consult-med-image-fallback[hidden] { display: none !important; }
+.consult-medicine-body { padding: 11px 12px 12px; }
+.consult-medicine-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.consult-medicine-heading h6 { margin: 0; }
+.consult-medicine-purpose { margin: 6px 0; color: var(--text-soft); font-size: 0.86rem; }
+.consult-medicine-label { display: block; margin: 8px 0 3px; color: var(--text-muted); font-size: 0.76rem;
+                         font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; }
+.consult-med-notes { margin: 0; padding-left: 1rem; color: var(--text-soft); font-size: 0.82rem; }
+.consult-medicine-sources { margin-top: 8px; color: var(--text-muted); font-size: 0.75rem; }
+.consult-med-sources { margin: 2px 0 0; padding-left: 1rem; }
+.consult-med-sources li { overflow-wrap: anywhere; }
 .badge {
     display: inline-block; padding: 1px 8px; border-radius: 999px;
     font-size: 0.74rem; font-weight: 600; border: 1px solid transparent;
@@ -600,3 +661,29 @@ a { color: var(--accent); }
     }
     .typing span { opacity: 0.8; }
 }
+
+/* ---- consultation card: summary, medicine cards with product photos, folded facts ---- */
+.consult-in-short {
+    margin: 0; padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.93rem; color: var(--text);
+}
+.consult-med-image-wrap { min-height: 150px; background: #ffffff; }
+.consult-med-image-wrap img { height: 150px; padding: 8px; box-sizing: border-box; }
+.consult-med-image-link { display: block; width: 100%; }
+.consult-med-image-link:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; }
+.consult-med-generic { margin: 2px 0 0; color: var(--text-muted); font-size: 0.8rem; }
+.consult-med-line { margin: 6px 0; font-size: 0.86rem; color: var(--text-soft); }
+.consult-med-line strong { color: var(--text); font-weight: 600; }
+.consult-med-pending { color: var(--text-muted); font-size: 0.78rem; }
+.consult-med-more { margin-top: 6px; font-size: 0.8rem; color: var(--text-muted); }
+.consult-med-more summary { cursor: pointer; }
+.consult-med-example { margin: 8px 0 0; font-size: 0.75rem; color: var(--text-muted); }
+.consult-med-avoid { margin: 4px 0; font-size: 0.86rem; color: var(--text-soft); }
+.consult-ai-review { margin-top: 4px; font-size: 0.84rem; color: var(--text-soft); }
+.consult-told { border-top: 1px solid var(--border); }
+.consult-told > summary { cursor: pointer; padding: 10px 16px; color: var(--text-soft); font-weight: 600; }
+.consult-medicine-heading { flex-wrap: wrap; }
+.consult-medicine-heading > div { flex: 1 1 140px; min-width: 0; }
+.consult-medicine-heading .badge { flex: 0 0 auto; white-space: nowrap; }
+.consult-medicine-heading h6, .consult-med-generic { overflow-wrap: normal; word-break: normal; hyphens: auto; }

@@ -82,9 +82,8 @@ class EmergencyBypassesGroqTests(unittest.TestCase):
         groq.assert_called_once()
         self.assertIn("Thanks for telling me about the cough.", text)
         # The app still asks its own question after Groq's wording. For a multi-symptom
-        # opening that is the listening invitation; the red-flag question follows it
-        # (see test_consultation.ListeningTests).
-        self.assertIn("anything else you'd like to tell me", text)
+        # opening this is the safety screen, not an extra listening invitation.
+        self.assertIn("trouble breathing", text.lower())
 
     def test_overdose_is_answered_locally(self):
         with patch("app_flask.generate_conversational_response") as groq:

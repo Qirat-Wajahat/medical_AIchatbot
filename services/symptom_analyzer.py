@@ -61,6 +61,10 @@ EMERGENCY_ALIASES = {
         "trouble breathing", "difficulty breathing", "can't breathe",
         "cannot breathe", "shortness of breath",
     ),
+    # NHS: call 999 for a sore throat with being unable to swallow or drooling.
+    "being unable to swallow or drooling": (
+        "can't swallow", "cannot swallow", "can not swallow", "unable to swallow", "drooling",
+    ),
     "loss of consciousness": (
         "fainted", "fainting", "passed out", "unconscious",
         "loss of consciousness",

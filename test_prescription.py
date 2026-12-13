@@ -282,7 +282,10 @@ class EndToEndWorkflowTests(RxCase):
         # 3-7 complaint, symptoms, follow-up questions, history, profile
         raw = self.complete()
         session = self.session()
-        self.assertEqual(list(session["symptom_record"]["symptoms"]), ["headache"])
+        symptoms = session["symptom_record"]["symptoms"]
+        self.assertEqual([k for k, e in symptoms.items() if e["status"] == "present"], ["headache"])
+        # Associated features the patient denied are kept as denied, so they are never asked again.
+        self.assertTrue(all(e["status"] == "denied" for k, e in symptoms.items() if k != "headache"))
         asked = " | ".join(self.questions).lower()
         for expected in ("stiff neck", "mild, moderate or severe", "how old", "allergies", "medicines regularly",
                          "long-term medical conditions"):
@@ -499,7 +502,8 @@ class PrescriptionScenarioTests(RxCase):
         self.clinician_ready("adult_headache")
         raw = self.complete(overrides={"stiff neck": "Yes."})
         plain = _plain(raw)
-        self.assertIn("urgent medical care", plain)
+        # A stiff neck with a headache is an emergency-level sign (NHS: possible meningitis).
+        self.assertIn("emergency", plain)
         self.assertNotIn("rx-request", raw)
         self.assertIn("EMERGENCY", self.blocked_codes(self.request_draft()))
         self.assertEqual(rx_store.prescriptions(), [])
@@ -753,7 +757,7 @@ class FailureHandlingTests(RxCase):
         with patch.object(ck, "RULES_PATH", os.path.join(self.tmp, "missing-rules.json")):
             ck.reload()
             raw = self.complete()
-            self.assertIn("don't match any pattern", _plain(raw))
+            self.assertIn("has no reliable pattern for headache", _plain(raw))
             self.assertIn("NO_CONDITION", self.blocked_codes(self.request_draft()))
         ck.reload()
 

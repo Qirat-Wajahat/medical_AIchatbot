@@ -28,8 +28,10 @@ from services import clinical_knowledge
 from services import consultation
 from services import consultation_report
 from services import patient_profile
+from services import warning_signs
 from services import clinician_auth
 from services.groq_responder import generate_educational_answer
+from services import ai_reasoning
 from services.intent_classifier import (
     EMERGENCY, FOLLOW_UP, GENERAL_INFO, GREETING, INTRODUCTION, MEDICINE_INFO, PAST_SYMPTOM,
     SMALL_TALK, SYMPTOM_REPORT, THIRD_PARTY, UNCLEAR,
@@ -46,12 +48,15 @@ _SCENARIOS_PATH = os.path.join(_DATA_DIR, 'scenarios.txt')
 
 _BOT_NAME = "Anna Balla"
 
-# Medicine selection is deliberately not automated (see _handle_medicine_question).
 MEDICINE_SELECTION_MESSAGE = (
-    "I can help you understand your symptoms and the kind of medical care you may need, "
-    "but I cannot select a medicine for you. A qualified healthcare professional or "
-    "pharmacist can check what is appropriate for your age and medical history. "
-    "If you're under 18, please involve a parent or guardian."
+    "Tell me what symptoms you're experiencing and when they started. I'll check the matching care "
+    "guidance and ask the safety questions needed before showing non-prescription medicine options. A "
+    "pharmacist or doctor can confirm what's suitable; if you're under 18, involve a parent or guardian."
+)
+MEDICINE_PLAN_PENDING_MESSAGE = (
+    "I'll finish the relevant safety checks, then show non-prescription medicine options in the matching "
+    "care guidance. A pharmacist or doctor can confirm what's suitable for you. If you're under 18, "
+    "involve a parent or guardian."
 )
 NO_PROTOCOL_DOSE_NOTE = (
     "No qualified clinician has authorized a dosing protocol in this system, so I won't state a dose, "
@@ -803,10 +808,41 @@ def _render_consultation_card(kind: str) -> str:
     context = session.get("symptom_context") or {}
     signals = list(context.get("emergency_signals") or []) + list(context.get("suspected_emergency_signals") or [])
     plan = consultation.plan(cons, assessment, record, signals)
+    deterministic_action = consultation.next_action_level(assessment, plan)
+    if assessment.get("emergency"):
+        ai_review = ai_reasoning.fallback_result("possible_condition_assessment",
+                                                 "Emergency: urgent advice only", "not_called")
+    else:
+        ai_review = ai_reasoning.assess_possible_conditions(
+            patient_context={"facts": consultation.reasoning_facts(cons, record),
+                             **consultation.snapshot(cons, record)},
+            clinical_evidence={
+                "approved_patterns": assessment.get("patterns") or [],
+                "medicines": [med["name"] for med in plan.get("medicines") or []],
+                "deterministic_next_action": deterministic_action,
+            },
+        )
+    assessment["ai_assessment"] = ai_review
+    assessment["deterministic_next_action"] = deterministic_action
+    trace = session.get("ai_reasoning_trace") or {}
+    trace["assessment"] = ai_review.get("status")
+    trace["assessment_outcome"] = ai_review.get("groq_outcome")
+    trace["assessment_reason"] = ai_review.get("fallback_reason")
+    session["ai_reasoning_trace"] = trace
     rx_form = None
     if kind == "final" and (plan.get("rx") or {}).get("eligible"):
         rx_form = {"action": "/prescriptions/draft", "csrf": clinician_auth.csrf_token(session)}
     return consultation_report.render(cons, assessment, plan, session.get("user_name"), rx_form=rx_form)
+
+
+def _render_consultation_medicine_information() -> str:
+    cons = _consultation()
+    record = _symptom_record()
+    assessment = consultation.assess(cons, record)
+    context = session.get("symptom_context") or {}
+    signals = list(context.get("emergency_signals") or []) + list(context.get("suspected_emergency_signals") or [])
+    plan = consultation.plan(cons, assessment, record, signals)
+    return consultation_report.render_medicine_information(cons["profile"], plan)
 
 
 def _rendered_history() -> list[dict]:
@@ -1800,8 +1836,6 @@ def _save_consultation(cons: dict):
 
 _CHIEF_COMPLAINT = {"id": "chief_complaint", "kind": "other_symptoms", "symptoms": [],
                     "text": "What symptoms or health problems are you having?"}
-_PLAN_PENDING_NOTE = (" Once I've asked a few more questions, I'll go through the general treatment "
-                      "options and the precautions that apply to you.")
 
 
 def _run_symptom_turn(message: str, result=None, pending=None):
@@ -1866,66 +1900,161 @@ def _run_symptom_turn(message: str, result=None, pending=None):
     statuses_before = {key: entry["status"] for key, entry in record["symptoms"].items()}
     onsets_before = {key: entry.get("onset") for key, entry in record["symptoms"].items()}
     pending_question = dict(record.get("pending") or {})
-    if pending_question.get("kind") in ("focus", "profile") and not updates.mentions:
+    if pending_question.get("kind") in ("focus", "profile", "features", "finding") and not updates.mentions:
         # "yes, a little" to "Do you have a cough?" says nothing about other symptoms.
         updates.severity = updates.progression = None
         updates.still = updates.resolved = False
+    elif pending_question.get("kind") in ("warning", "warning_followup") and not updates.mentions:
+        # "Yes, a little" to a warning-sign question grades the sign, not the complaint; but
+        # "It's getting worse" or "Not anymore" are still about the complaint and are kept.
+        updates.severity = None
         if pending_question.get("kind") == "profile":
             updates.onset = None
             updates.onset_by_symptom = {}
     changes = symptom_tracker.apply(record, updates)
+    if any(change["type"] == "no_other_symptoms" for change in changes):
+        consultation.mark_unreported_features_denied(record)
 
     if _requires_local_emergency_response(structured):
         asked_topics.extend(item["topic"] for item in analysis.get("follow_up_questions", [])
                             if item["topic"] not in asked_topics)
         session["asked_followups"] = asked_topics[-20:]
+        # Record the volunteered sign too, so later corrections update the same state.
+        warning_signs.apply(cons, normalized, None, record.get("turn", 0))
         symptom_tracker.mark_asked(record, None)
         _save_symptom_record(record)
         _save_consultation(cons)
         _append_message("bot", analysis["bot_message"])
         return
 
-    warning_yes = next((change for change in changes if change["type"] == "warning_yes"), None)
-    if warning_yes:
-        symptom_tracker.mark_asked(record, None)
+    # Groq interpretation is advisory: deterministic parsing and record updates run
+    # independently, and only validated symptom hints are allowed to be used here.
+    ai_context = {
+        "confirmed_symptoms": structured.confirmed,
+        "negated_symptoms": structured.negated,
+        "suspected_symptoms": structured.suspected,
+        "symptom_status": structured.symptom_status,
+        "duration": structured.duration,
+        "progression": getattr(structured, "progression", None),
+        "symptom_sequence": structured.symptom_sequence,
+    }
+    if ai_reasoning.needs_understanding(message):
+        ai_understanding = ai_reasoning.understand_patient_message(
+            message,
+            deterministic_context=ai_context,
+            conversation_history=session.get("symptom_history") or [],
+        )
+    else:
+        # "No", "Same", "38.5": the rules read these with certainty, so no Groq call is spent
+        # (the free tier allows about 8,000 tokens a minute).
+        ai_understanding = ai_reasoning.fallback_result("patient_message_understanding",
+                                                        "Short answer read by the rules", "not_called")
+    session["ai_reasoning_trace"] = {
+        "turn": record.get("turn", 0),
+        "patient_message_understanding": ai_understanding.get("status"),
+        "provider": ai_understanding.get("provider"),
+        "groq_outcome": ai_understanding.get("groq_outcome"),
+    }
+
+    mentioned = [mention.key for mention in updates.mentions]
+    cons_out = consultation.update(cons, record, normalized, message, pending_question,
+                                   updates.yes, updates.no, statuses_before, mentioned)
+    if cons_out["urgent"]:
+        # Keep the warning question open as a follow-up, so "No, I meant it only hurts"
+        # can correct it; a vague reply never withdraws the advice.
+        followup = {"id": "warning_followup", "kind": "warning_followup", "symptoms": [],
+                    "concepts": cons_out["urgent_concepts"], "text": ""}
+        record["pending"] = followup
         _save_symptom_record(record)
         _save_consultation(cons)
-        _bot_html(_urgent_warning_reply(record, warning_yes))
+        _bot_html(_urgent_warning_reply(cons_out))
         return
 
-    cons_out = consultation.update(cons, record, normalized, message, pending_question,
-                                   updates.yes, updates.no, statuses_before)
-    if cons_out["urgent"]:
-        symptom_tracker.mark_asked(record, None)
-        _save_symptom_record(record)
-        _save_consultation(cons)
-        _bot_html(f"<p>Thank you for telling me. {_html_escape(cons_out['urgent'])}</p>"
-                  "<p>If you're under 18, tell a parent or guardian right away.</p>")
-        return
+    # ---- Groq's validated reading of the message: adds what the parser missed (symptoms said in
+    # other words, duration, course, severity). A warning sign only Groq noticed is marked unclear,
+    # so the engine asks the patient about it; Groq never decides an emergency or rules one out.
+    merged = ai_reasoning.merge_understanding(ai_understanding, record, cons,
+                                              focus=symptom_tracker.focus_symptom(record), message=normalized)
+    trace = session["ai_reasoning_trace"]
+    trace["understanding_applied"] = merged["applied"][:8]
+    trace["understanding_conflicts"] = merged["conflicts"][:4]
+    trace["understanding_influenced"] = bool(merged["applied"])
+    ai_acks = []
+    added_by_ai = [c["symptom"] for c in merged["changes"] if c.get("type") in ("added", "now_present")]
+    if added_by_ai:
+        ai_acks.append(f"I understood that you also have {_names_of(record, added_by_ai)}; tell me if I got that "
+                       "wrong.")
+    other_ai = [c for c in merged["changes"] if c.get("type") not in ("added", "now_present")]
+    changes = changes + other_ai
 
     # ---- choose the next question
     consultation.reopen_interrupted(cons, record, pending_question, changes)
-    present_added = [c["symptom"] for c in changes
-                     if c["type"] == "added" and record["symptoms"][c["symptom"]]["status"] == "present"]
     present = [k for k, e in record["symptoms"].items() if e["status"] == "present"]
     if cons_out["follow_up"]:
         question = cons_out["follow_up"]
-    elif was_empty and len(present_added) >= 2 and "other_symptoms" not in record["asked"]:
-        # The patient has started describing several complaints: listen before asking.
-        question = {"id": "other_symptoms", "kind": "other_symptoms", "symptoms": [],
-                    "text": consultation.LISTEN_QUESTION}
     else:
-        question = symptom_tracker.next_question(record) or consultation.next_question(cons, record)
+        signals = list(structured.emergency_signals or []) + list(structured.suspected_emergency_signals or [])
+        candidates = consultation.question_candidates(cons, record, signals)
+        question = candidates[0] if candidates else None
+        if candidates and (len(candidates) > 1 or not candidates[0].get("required")):
+            question_context = {
+                "symptoms": [
+                    {key: entry.get(key) for key in ("label", "status", "onset", "progression", "severity")}
+                    for entry in record["symptoms"].values()
+                ],
+                "warning_signs": {key: entry.get("s") for key, entry in (cons.get("warnings") or {}).items()},
+                "findings": {
+                    "temperature_c": (cons.get("findings", {}).get("temperature") or {}).get("c"),
+                    "hydration": (cons.get("findings", {}).get("hydration") or {}).get("answer"),
+                },
+                "medicine_safety_status": {
+                    field: cons["profile"][field]["status"]
+                    for field in ("allergies", "illness_medicines", "regular_medicines", "conditions")
+                },
+            }
+            ai_question = ai_reasoning.propose_next_question(
+                patient_context=question_context,
+                deterministic_candidates=candidates,
+            )
+            selected = ai_question.get("selected_question") if isinstance(ai_question, dict) else None
+            if ai_question.get("status") == "validated":
+                if ai_question.get("decision") == "skip_optional":
+                    question = None
+                elif isinstance(selected, dict) and selected.get("id") in {
+                        candidate.get("id") for candidate in candidates}:
+                    question = selected
+            session["ai_reasoning_trace"]["adaptive_question"] = ai_question.get("status")
+            session["ai_reasoning_trace"]["adaptive_question_provider"] = ai_question.get("provider")
+            session["ai_reasoning_trace"]["adaptive_question_decision"] = ai_question.get(
+                "decision", "deterministic_fallback"
+            )
+            session["ai_reasoning_trace"]["adaptive_question_id"] = (
+                question.get("id") if question else None
+            )
+        elif candidates:
+            session["ai_reasoning_trace"]["adaptive_question"] = "required_deterministic"
+            session["ai_reasoning_trace"]["adaptive_question_provider"] = "deterministic"
+            session["ai_reasoning_trace"]["adaptive_question_decision"] = "ask_required"
+            session["ai_reasoning_trace"]["adaptive_question_id"] = question.get("id")
     if question is None and not record["symptoms"] and "chief_complaint" not in record["asked"]:
         question = dict(_CHIEF_COMPLAINT)
 
-    acknowledgement = _symptom_acknowledgement(record, changes, was_empty, structured, previous_context,
+    # A warning sign denied this turn is acknowledged once, by the consultation, not again as a symptom.
+    warned = set()
+    for cid in cons_out.get("warning_concepts") or []:
+        warned |= set(cid[4:].split("+")) if cid.startswith("any:") else {cid}
+    ack_changes = [c for c in changes if not (
+        c["type"] == "denied" and warned
+        and set(warning_signs.detect(symptom_tracker.label(record, c["symptom"]).lower())) & warned)]
+    acknowledgement = _symptom_acknowledgement(record, ack_changes, was_empty, structured, previous_context,
                                                onsets_before)
-    acknowledgement += cons_out["acks"]
+    acknowledgement += cons_out["acks"] + ai_acks
     if starts_with_salam(message) and was_empty:
         acknowledgement.insert(0, "Wa Alaikum Assalam.")
     advice = _symptom_advice(record, changes)
     medicine_intent = classify_medicine_intent(message)
+    if medicine_intent == "suitability" and not clinical_knowledge.find_medicines(normalized, fuzzy=False):
+        medicine_intent = "recommendation"     # "Which medicine can I take?" names no medicine
     asks_plan = bool(updates.medicine_question or medicine_intent == "recommendation"
                      or consultation.wants_plan(normalized))
     asks_assessment = consultation.wants_assessment(normalized)
@@ -1934,6 +2063,23 @@ def _run_symptom_turn(message: str, result=None, pending=None):
     card = None
     previous_signature = cons.get("assessed")
     changes_made = True
+    emergency = consultation.emergency_active(cons)
+    if emergency and question is None and not (asks_assessment or summary):
+        # An active emergency sign: no routine questions and no care plan, only the urgent advice.
+        names = _natural_list([warning_signs.short(c) for c in emergency])
+        reminder = (f"Because you told me about {names}, please get urgent medical care now: call your local "
+                    "emergency number or go to an emergency department. If I misunderstood, tell me clearly "
+                    "and I'll update my notes.")
+        parts = [f"<p>{_html_escape(' '.join(acknowledgement))}</p>"] if acknowledgement else []
+        for note in cons_out["notes"]:
+            parts.append(f"<p class=\"consult-note\">{_html_escape(note)}</p>")
+        parts.append(f"<p>{_html_escape(reminder)}</p>")
+        record["pending"] = {"id": "warning_followup", "kind": "warning_followup", "symptoms": [],
+                             "concepts": list(emergency), "text": ""}
+        _save_symptom_record(record)
+        _save_consultation(cons)
+        _append_message("bot", f"<div class=\"answer\">{''.join(parts)}</div>")
+        return
     if present:
         signature = consultation.signature(cons, record)
         changes_made = signature != previous_signature
@@ -1949,29 +2095,37 @@ def _run_symptom_turn(message: str, result=None, pending=None):
         elif cons["stage"] == "listening" and question is not None and question["kind"] != "other_symptoms":
             cons["stage"] = "questions"
 
+    medicine_only = (card == "final" and asks_plan and medicine_intent == "recommendation"
+                     and not changes_made and question is None)
+    if medicine_only:
+        card = None
+
     medicine_note = ""
     if medicine_intent == "dosage":
         medicine_note = PERSONAL_DOSE_MESSAGE + " " + NO_PROTOCOL_DOSE_NOTE
-    elif asks_plan and card is None:
-        medicine_note = MEDICINE_SELECTION_MESSAGE + (_PLAN_PENDING_NOTE if question else "")
+    elif asks_plan and card is None and not medicine_only:
+        medicine_note = MEDICINE_PLAN_PENDING_MESSAGE if question else MEDICINE_SELECTION_MESSAGE
     personal_warnings = _personal_medicine_warnings(message) if (medicine_intent or asks_plan) else []
     if advice and medicine_note:
         # The medicine message already reminds minors to involve a parent or guardian.
         advice = advice.replace(" If you're under 18, tell a parent or guardian too.", "")
 
     closing = ""
-    if question is None and card is None and not advice and present:
+    if question is None and card is None and not advice and present and not medicine_only:
         closing = ("If anything changes, or you notice any of the warning signs in your summary, please "
                    "seek medical care promptly. You can also ask me about a medicine, or for your summary "
                    "again.")
     if not acknowledgement and not advice and not medicine_note and not card and not closing \
-            and not cons_out["notes"]:
+            and not cons_out["notes"] and not medicine_only:
         acknowledgement = ["Thanks."] if question else [
             "Thanks. Let me know if anything changes, or ask me anything else."]
     lead = consultation.lead_in(question, record, cons) if card is None else ""
 
     reply_text = None
-    if not (advice or medicine_note or summary or closing or card or cons_out["notes"] or lead
+    # A lead-in that explains why medicine-safety or protocol questions start is kept verbatim;
+    # "Coming back to my earlier question" may be reworded by the optional Groq phrasing.
+    explains = bool(lead) and lead != consultation.REOPEN_LEAD
+    if not (advice or medicine_note or summary or closing or card or medicine_only or cons_out["notes"] or explains
             or personal_warnings or cons_out["follow_up"]):
         reply_text = _groq_symptom_reply(record, structured, acknowledgement, question)
     if reply_text is None:
@@ -1981,7 +2135,10 @@ def _run_symptom_turn(message: str, result=None, pending=None):
         for paragraph in (advice, medicine_note):
             if paragraph:
                 parts.append(f"<p>{_html_escape(paragraph)}</p>")
-        if card:
+        if medicine_only:
+            parts.append("<p>For your current assessment, here is the medicine information again.</p>")
+            parts.append(_render_consultation_medicine_information())
+        elif card:
             if card == "preliminary":
                 intro = "Here is a summary of our consultation so far."
             elif question is None and (asks_assessment or asks_plan or summary) and not changes_made:
@@ -1998,28 +2155,25 @@ def _run_symptom_turn(message: str, result=None, pending=None):
     else:
         reply_html = f"<p>{_html_escape(reply_text)}</p>"
 
+    consultation.note_asked(cons, question)
     symptom_tracker.mark_asked(record, question)
     _save_symptom_record(record)
     _save_consultation(cons)
     _append_message("bot", f"<div class=\"answer\">{reply_html}</div>", card=card)
 
 
-def _urgent_warning_reply(record: dict, change: dict) -> str:
-    keys = change.get("symptoms") or []
-    urgent = any(key != "urinary burning" for key in keys)
-    asked = change.get("question") or "that question"
-    if urgent:
-        return (
-            f"<p>Thank you for telling me. Because you answered yes to “{_html_escape(asked)}”, "
-            "please get urgent medical care now. If it is severe or getting worse quickly, call "
-            "your local emergency number.</p>"
-            "<p>If you're under 18, tell a parent or guardian right away.</p>"
-        )
-    return (
-        f"<p>Thank you for telling me. Because you answered yes to “{_html_escape(asked)}”, "
-        "please see a doctor soon, ideally today.</p>"
-        "<p>If you're under 18, please involve a parent or guardian.</p>"
-    )
+def _urgent_warning_reply(cons_out: dict) -> str:
+    """Urgent advice for a warning sign the patient has just confirmed."""
+    parts = []
+    if cons_out.get("acks"):
+        parts.append(f"<p>{_html_escape(' '.join(cons_out['acks']))}</p>")
+    lead = "Thank you for telling me."
+    parts.append(f"<p>{_html_escape(lead)} <strong>{_html_escape(cons_out['urgent'])}</strong></p>")
+    if cons_out.get("urgent_level") == warning_signs.EMERGENCY:
+        parts.append("<p>Please don't wait to finish this consultation. If I misunderstood your answer, tell me "
+                     "and I'll update my notes.</p>")
+    parts.append("<p>If you're under 18, tell a parent or guardian right away.</p>")
+    return "".join(parts)
 
 
 def _names_of(record: dict, keys) -> str:
@@ -2084,8 +2238,12 @@ def _symptom_acknowledgement(record, changes, was_empty, structured, previous_co
             sentences.append(f"Thanks — I've noted that you don't have {_names_of(record, [change['symptom']])}.")
         elif kind == "already_noted" and not added and not (
                 change["symptom"] in {k for c in changes if c["type"] == "onset" for k in c["symptoms"]}):
-            sentences.append(f"I already have your {_names_of(record, [change['symptom']])} noted, so there's "
-                             "no need to repeat it.")
+            if symptoms[change["symptom"]]["status"] == "denied":
+                sentences.append(f"Yes, I've already noted that you don't have "
+                                 f"{_names_of(record, [change['symptom']])}.")
+            else:
+                sentences.append(f"I already have your {_names_of(record, [change['symptom']])} noted, so "
+                                 "there's no need to repeat it.")
         elif kind == "still":
             keys = [k for k in (change.get("symptoms") or [change["symptom"]]) if k not in added]
             if not keys:
@@ -2288,6 +2446,20 @@ def chat():
 
 def _benchmark_instrumentation_enabled() -> bool:
     return os.getenv('ANNA_BENCHMARK_INSTRUMENTATION', '0').strip().lower() in {'1', 'true', 'yes'}
+
+
+@app.route('/product-image/<slug>', methods=['GET'])
+def product_image(slug):
+    """The mapped example product's photo, served from this origin (see services/product_examples)."""
+    from services import product_examples
+    found = product_examples.fetch_image(slug)
+    if not found:
+        return ("", 404)
+    data, content_type = found
+    response = app.response_class(data, mimetype=content_type)
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.route('/healthz', methods=['GET'])

@@ -1,148 +1,1354 @@
 {
   "meta": {
-    "purpose": "Deterministic consultation rules: focused follow-up questions per complaint, symptom patterns that list POSSIBLE explanations (never diagnoses), and warning signs.",
+    "purpose": "Deterministic consultation rules: warning-sign concepts, complaint-specific questioning pathways (each question carries the clinical uncertainty it addresses and the decisions it can change), symptom patterns that list POSSIBLE explanations (never diagnoses) with the evidence for and against them, and duration rules.",
     "compiled_by": "AI-assisted compilation (Claude Code) from public patient-information references listed per rule.",
     "review_status": "NOT CLINICIAN-REVIEWED. Patterns are conservative prompts for discussion with a clinician, not diagnostic criteria. A qualified physician must review before clinical use.",
     "verified_on": null,
-    "verified_by": null
+    "verified_by": null,
+    "verification_notes": [
+      "2026-12-12: sore-throat warning signs, self-care, pharmacy options and see-a-GP criteria were checked against NHS 'Sore throat' (reviewed 08 April 2024) and NHS 'Tonsillitis' (reviewed 08 March 2024).",
+      "2026-12-12: NICE CKS 'Sore throat - acute' and NICE NG84 refused automated access (HTTP 403). The clinical features used for a possible bacterial throat infection (fever, absence of cough or cold symptoms, swollen tender neck glands, pus on the tonsils) are the published FeverPAIN/Centor items but were NOT re-verified for this release; no score thresholds are used."
+    ]
   },
   "temperature": {
     "fever_c": 38.0,
     "high_c": 39.4,
     "source": "NHS: High temperature (fever) in adults (nhs.uk/conditions/fever-in-adults)"
   },
-  "focused_questions": [
-    {
-      "id": "dengue_signs",
-      "type": "red_flag",
-      "when_all": ["fever"],
-      "when_any": ["body aches", "headache", "fatigue", "rash", "flu-like illness"],
-      "text": "Have you noticed any bleeding from your gums or nose, unusual bruising, or black stools?",
-      "urgent_on": "yes",
-      "urgent_text": "Bleeding, bruising or black stools together with a fever can be a warning sign of severe dengue or another serious illness. Please get medical care today, at an emergency department if the bleeding is heavy or you feel faint.",
+  "warning_signs": {
+    "difficulty_swallowing": {
+      "label": "difficulty swallowing (food or drink not going down, or being unable to swallow saliva)",
+      "short": "difficulty swallowing",
+      "urgency": "emergency",
+      "screenable": false,
+      "question": "Are you having difficulty swallowing, meaning food or drink won't go down or you can't swallow your saliva, rather than just pain when you swallow?",
+      "clarify": "Just to make sure I understand: is swallowing only painful, or are you physically having difficulty swallowing, such as food or drink not going down or being unable to swallow your saliva?",
+      "strong": [
+        "(?:can(?:no|')?t|cannot|unable to|not able to)\\s+(?:even\\s+)?swallow",
+        "(?:food|drink|water|liquids?)\\s+(?:is |are |keeps? |just )?(?:getting |gets |get )?stuck",
+        "won'?t go down",
+        "drool\\w*",
+        "swallow\\w*\\s+(?:my\\s+)?(?:own\\s+)?saliva"
+      ],
+      "soft": [
+        "(?:difficulty|trouble|problems?|struggling|struggle)\\s+(?:with\\s+)?(?:breathing\\s+(?:or|and)\\s+)?swallow\\w*",
+        "(?:hard|difficult)\\s+to\\s+swallow"
+      ],
+      "confusable": [
+        "painful_swallowing"
+      ],
+      "advice": "Difficulty swallowing, being unable to swallow or drooling with a sore throat can mean the throat is becoming blocked. Please call your local emergency number or go to an emergency department now.",
+      "source": "NHS: Sore throat; NHS: Tonsillitis (nhs.uk/conditions)"
+    },
+    "difficulty_breathing": {
+      "label": "difficulty breathing or noisy, high-pitched breathing",
+      "short": "trouble breathing",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Are you having any difficulty breathing, or a high-pitched noise when you breathe in?",
+      "clarify": "Just to be sure: is your breathing itself difficult, or is it only your nose that feels blocked?",
+      "strong": [
+        "(?:can(?:no|')?t|cannot|unable to)\\s+(?:catch my\\s+)?breath\\w*(?!\\s+through)",
+        "gasping",
+        "struggling to breathe",
+        "short(?:ness)? of breath",
+        "breathless",
+        "stridor",
+        "high[- ]pitched (?:sound|noise)",
+        "noisy breathing"
+      ],
+      "soft": [
+        "(?:difficulty|trouble|problems?|hard|difficult)\\s+(?:with\\s+|to\\s+)?(?:\\w+\\s+(?:or|and)\\s+)?breath\\w*(?!\\s+through)"
+      ],
+      "confusable": [
+        "blocked_nose"
+      ],
+      "advice": "Difficulty breathing needs emergency care. Please call your local emergency number now.",
+      "source": "NHS: Sore throat; NHS: Shortness of breath (nhs.uk/conditions)"
+    },
+    "chest_pain": {
+      "label": "chest pain",
+      "short": "chest pain",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Do you have any chest pain?",
+      "strong": [
+        "chest (?:pain|tightness|pressure)",
+        "pain in (?:my |the )?chest",
+        "(?:my )?chest (?:hurts|is tight|feels tight|is painful)"
+      ],
+      "soft": [],
+      "advice": "Chest pain can be a sign of a serious problem. Please call your local emergency number now.",
+      "source": "NHS: Chest pain (nhs.uk/conditions/chest-pain)"
+    },
+    "coughing_blood": {
+      "label": "coughing up blood",
+      "short": "coughing up blood",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Are you coughing up any blood?",
+      "strong": [
+        "cough\\w*\\s+(?:up\\s+)?(?:some\\s+)?blood",
+        "blood\\w*\\s+(?:in|when)\\s+(?:i\\s+)?cough\\w*",
+        "blood in (?:my )?(?:phlegm|sputum|mucus)"
+      ],
+      "soft": [],
+      "advice": "Coughing up blood needs urgent medical assessment. Please get emergency care now, especially if there is more than a small amount.",
+      "source": "NHS: Coughing up blood (nhs.uk/conditions/coughing-up-blood)"
+    },
+    "stiff_neck": {
+      "label": "a stiff neck",
+      "short": "a stiff neck",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Do you have a stiff neck?",
+      "strong": [
+        "stiff neck",
+        "neck (?:is |feels )?(?:very )?stiff"
+      ],
+      "soft": [],
+      "advice": "A headache with a stiff neck can be a sign of meningitis. Please call your local emergency number or go to an emergency department now.",
+      "source": "NHS: Headaches; NHS: Meningitis (nhs.uk/conditions)"
+    },
+    "confusion": {
+      "label": "confusion",
+      "short": "confusion",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Are you feeling confused or unusually drowsy?",
+      "strong": [
+        "(?:i'?m|i am|feel(?:ing)?|been)\\s+(?:very\\s+|really\\s+)?confused",
+        "\\bconfusion\\b",
+        "disoriented"
+      ],
+      "soft": [],
+      "advice": "New confusion needs emergency care. Please call your local emergency number now.",
+      "source": "NHS: Headaches; NHS: High temperature (fever) in adults"
+    },
+    "neuro_deficit": {
+      "label": "new weakness, numbness or trouble speaking",
+      "short": "new weakness, numbness or trouble speaking",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Do you have any new weakness, numbness or trouble speaking?",
+      "strong": [
+        "(?:weakness|numbness|numb|weak)\\s+(?:in|on|of)\\s+(?:my\\s+|one\\s+|the\\s+)?(?:arm|leg|face|side|hand)",
+        "slurred speech",
+        "trouble (?:speaking|talking)",
+        "face droop\\w*",
+        "can'?t (?:speak|talk) properly"
+      ],
+      "soft": [],
+      "advice": "New weakness, numbness or trouble speaking can be a sign of a stroke. Please call your local emergency number now.",
+      "source": "NHS: Headaches; NHS: Stroke (nhs.uk/conditions)"
+    },
+    "thunderclap_headache": {
+      "label": "a sudden, very severe headache that came on within a minute or so",
+      "short": "a sudden, very severe headache",
+      "urgency": "emergency",
+      "screenable": false,
+      "question": "Did this headache come on suddenly and reach its worst within a minute or so, like a thunderclap?",
+      "clarify": "Just to check: did the headache start suddenly, reaching its worst within about a minute, or did it build up gradually and is now very painful?",
+      "strong": [
+        "thunderclap",
+        "worst headache (?:of|in) my life",
+        "(?:came on|started|began)\\s+(?:all\\s+)?(?:at once|in seconds|within (?:a|one) minute)"
+      ],
+      "soft": [
+        "\\bsudden(?:ly)?\\b"
+      ],
+      "confusable": [
+        "severe_pain"
+      ],
+      "advice": "A sudden, very severe headache needs emergency assessment. Please call your local emergency number now.",
+      "source": "NHS: Headaches (nhs.uk/conditions/headaches)"
+    },
+    "facial_swelling": {
+      "label": "swelling of the face, lips, tongue or inside the throat",
+      "short": "swelling of your face, lips or tongue",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Is there any swelling of your face, lips or tongue?",
+      "strong": [
+        "(?:swollen|swelling)\\s+(?:of\\s+|in\\s+|inside\\s+)?(?:my\\s+)?(?:face|lips?|tongue|mouth)",
+        "(?:face|lips?|tongue)\\s+(?:is |are )?(?:swollen|swelling)"
+      ],
+      "soft": [],
+      "advice": "Swelling of the face, lips, tongue or throat can be a serious allergic reaction or a throat abscess. Please call your local emergency number now.",
+      "source": "NHS: Anaphylaxis; NHS: Tonsillitis (nhs.uk/conditions)"
+    },
+    "non_blanching_rash": {
+      "label": "a rash that does not fade when a glass is pressed on it",
+      "short": "a rash that does not fade when you press a glass on it",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Does the rash stay visible when you press the side of a clear glass firmly against it?",
+      "strong": [
+        "(?:doesn'?t|does not|won'?t|didn'?t|did not)\\s+fade",
+        "non[- ]blanching",
+        "stays? (?:visible|there) (?:when|under) (?:i press|pressing|the glass)"
+      ],
+      "soft": [],
+      "advice": "A rash that does not fade under a glass can be a sign of sepsis or meningitis. Please call your local emergency number now.",
+      "source": "NHS: Rashes in adults; NHS: Meningitis (nhs.uk/conditions)"
+    },
+    "fainting": {
+      "label": "fainting or passing out",
+      "short": "fainting",
+      "urgency": "emergency",
+      "screenable": true,
+      "question": "Have you fainted or passed out?",
+      "strong": [
+        "faint(?:ed|ing)",
+        "passed out",
+        "black(?:ed)? out",
+        "lost consciousness"
+      ],
+      "soft": [],
+      "advice": "Fainting with these symptoms needs urgent assessment. Please call your local emergency number or go to an emergency department now.",
+      "source": "NHS: Dizziness; NHS: Fainting (nhs.uk/conditions)"
+    },
+    "bleeding_signs": {
+      "label": "bleeding from the gums or nose, unusual bruising or black stools",
+      "short": "bleeding from your gums or nose, unusual bruising, or black stools",
+      "urgency": "urgent",
+      "screenable": true,
+      "question": "Have you noticed any bleeding from your gums or nose, unusual bruising, or black stools?",
+      "strong": [
+        "bleed\\w*\\s+(?:from\\s+)?(?:my\\s+)?(?:gums?|nose)",
+        "(?:gums?|nose)\\s+(?:is |are |has |have )?(?:been |started |keeps? )?bleed\\w*",
+        "nose ?bleeds?",
+        "unusual bruis\\w*",
+        "black (?:stools?|poo)",
+        "blood (?:in|from) (?:my )?(?:vomit|stools?|poo|urine|gums?|nose)"
+      ],
+      "soft": [
+        "bruis\\w*"
+      ],
+      "advice": "Bleeding, bruising or black stools together with a fever can be a warning sign of severe dengue or another serious illness. Please get medical care today, at an emergency department if the bleeding is heavy or you feel faint.",
       "source": "WHO: Dengue and severe dengue - warning signs (who.int)"
     },
-    {
-      "id": "temperature",
-      "type": "temperature",
-      "when_any": ["fever", "flu-like illness", "chills"],
-      "text": "Have you measured your temperature, and if so, what was the highest reading?",
-      "source": "NHS: High temperature (fever) in adults"
+    "blood_in_vomit_or_stool": {
+      "label": "blood in vomit or stool",
+      "short": "blood in your vomit or stool",
+      "urgency": "urgent",
+      "screenable": true,
+      "question": "Have you noticed any blood in your vomit or stool?",
+      "strong": [
+        "blood in (?:my |the )?(?:stool|poo|vomit|sick|diarrh\\w*)",
+        "(?:vomit\\w*|throwing up|threw up)\\s+blood",
+        "bloody (?:stool|poo|diarrh\\w*|vomit)",
+        "black (?:stools?|poo)"
+      ],
+      "soft": [],
+      "advice": "Blood in vomit or stool needs medical assessment today. If there is a lot of blood or you feel faint, call your local emergency number.",
+      "source": "NHS: Diarrhoea and vomiting (nhs.uk/conditions/diarrhoea-and-vomiting)"
     },
-    {
-      "id": "hydration",
-      "type": "flag",
-      "when_any": ["fever", "vomiting", "diarrhea", "flu-like illness"],
-      "text": "Are you able to drink fluids and pass urine normally?",
-      "concern_on": "no",
-      "concern_text": "Not being able to keep fluids down or passing very little urine can mean dehydration. If this continues for more than a few hours, please see a doctor today.",
-      "source": "NHS: Dehydration (nhs.uk/conditions/dehydration)"
+    "unable_keep_fluids": {
+      "label": "being unable to keep fluids down",
+      "short": "being unable to keep fluids down",
+      "urgency": "urgent",
+      "screenable": true,
+      "question": "Are you unable to keep fluids down?",
+      "strong": [
+        "(?:can(?:no|')?t|cannot|unable to|not able to)\\s+(?:keep|hold)\\s+(?:any\\s+)?(?:fluids?|water|liquids?|anything|drinks?)\\s+down"
+      ],
+      "soft": [],
+      "advice": "Not being able to keep fluids down can quickly lead to dehydration. Please get medical advice today.",
+      "source": "NHS: Diarrhoea and vomiting; NHS: Dehydration (nhs.uk/conditions)"
     },
-    {
-      "id": "cough",
-      "type": "symptom",
-      "symptom": "cough",
-      "when_any": ["fever", "flu-like illness", "cold symptoms", "throat discomfort"],
-      "text": "Do you have a cough?",
-      "source": "NHS: Flu (nhs.uk/conditions/flu)"
-    },
-    {
-      "id": "sore_throat",
-      "type": "symptom",
-      "symptom": "throat discomfort",
-      "when_any": ["fever", "flu-like illness", "cold symptoms"],
-      "text": "Do you have a sore or irritated throat?",
-      "source": "NHS: Flu (nhs.uk/conditions/flu)"
-    },
-    {
-      "id": "urinary_frequency",
-      "type": "flag",
-      "when_any": ["urinary burning"],
-      "text": "Do you need to pass urine more often or more urgently than usual?",
+    "kidney_infection_signs": {
+      "label": "fever, shivering, or pain in the back or side with urinary symptoms",
+      "short": "a fever, shivering, or pain in your back or side",
+      "urgency": "urgent",
+      "screenable": true,
+      "question": "Do you also have a fever, shivering, or pain in your back or side?",
+      "strong": [
+        "pain in (?:my )?(?:lower )?(?:back|side|loin)",
+        "(?:back|side|loin|flank) pain",
+        "shiver\\w*"
+      ],
+      "soft": [],
+      "advice": "With urinary symptoms, a fever, shivering or pain in your back or side can mean the infection has reached the kidneys. Please see a doctor soon, ideally today.",
       "source": "NHS: Urinary tract infections (nhs.uk/conditions/urinary-tract-infections-utis)"
-    },
-    {
-      "id": "headache_features",
-      "type": "flag",
-      "when_all": ["headache"],
-      "when_none": ["fever", "flu-like illness"],
-      "text": "Does light or noise make the headache worse, or do you feel sick with it?",
-      "source": "NHS: Migraine (nhs.uk/conditions/migraine)"
     }
+  },
+  "confusable_features": {
+    "painful_swallowing": {
+      "label": "pain when swallowing",
+      "patterns": [
+        "(?:hurts?|hurting|painful|pain|sore|burns?|burning|stings?)\\s+(?:\\w+\\s+){0,3}(?:when|while|to|as|if)\\s+(?:i\\s+)?swallow",
+        "swallowing\\s+(?:is\\s+|feels\\s+)?(?:hurts|painful|sore)",
+        "pain(?:ful)?\\s+(?:on|with)\\s+swallowing",
+        "(?:only|just)\\s+(?:painful|hurts|pain|sore)"
+      ],
+      "symptom": "painful swallowing"
+    },
+    "blocked_nose": {
+      "label": "a blocked nose",
+      "patterns": [
+        "breath\\w*\\s+through (?:my |the )?nose",
+        "blocked nose",
+        "stuffy nose",
+        "nose (?:is |feels )?(?:blocked|stuffy)"
+      ],
+      "symptom": "nasal congestion"
+    },
+    "severe_pain": {
+      "label": "severe pain",
+      "patterns": [
+        "\\b(?:severe|very bad|really bad|terrible|unbearable|intense|excruciating|very painful|really painful|really hurts|hurts a lot|a lot of pain)\\b",
+        "\\b(?:gradual|gradually|built up|building up)\\b"
+      ],
+      "symptom": null
+    }
+  },
+  "pathways": {
+    "sore_throat": {
+      "label": "sore throat",
+      "symptoms": [
+        "throat discomfort",
+        "painful swallowing"
+      ],
+      "warning_signs": [
+        "difficulty_swallowing",
+        "difficulty_breathing",
+        "facial_swelling"
+      ],
+      "detect_only": [
+        "facial_swelling"
+      ],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long the sore throat has lasted",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "why": "A sore throat that has not improved after a week needs a GP review; a recent start fits a short-lived infection."
+        },
+        {
+          "id": "throat_features",
+          "type": "features",
+          "features": [
+            "fever",
+            "cough",
+            "runny nose",
+            "swollen glands"
+          ],
+          "text": "Do you have any other symptoms, such as a fever or feeling hot and shivery, a cough, a runny nose, or swollen glands in your neck?",
+          "addresses": "whether the features point more towards a viral or a bacterial throat infection",
+          "affects": [
+            "assessment",
+            "treatment"
+          ],
+          "why": "Fever and swollen neck glands without a cough or cold symptoms make a bacterial throat infection more likely; cough and a runny nose point towards a virus."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is improving or getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "A sore throat that is getting worse needs earlier medical review."
+        },
+        {
+          "id": "severity",
+          "type": "severity",
+          "addresses": "how severe the pain is",
+          "affects": [
+            "safety",
+            "treatment"
+          ],
+          "why": "A sore throat so painful that it is hard to eat or drink needs urgent advice."
+        },
+        {
+          "id": "temperature",
+          "type": "temperature",
+          "when_any": [
+            "fever"
+          ],
+          "addresses": "how high the temperature is",
+          "affects": [
+            "safety"
+          ],
+          "why": "A very high temperature with a sore throat needs urgent advice."
+        }
+      ],
+      "duration_rules": [
+        {
+          "over_days": 7,
+          "text": "your sore throat has lasted more than a week",
+          "source": "NHS: Sore throat"
+        }
+      ],
+      "conditional_advice": [
+        "Ask for an urgent GP appointment or call your local urgent-care line if you have a weakened immune system (for example from diabetes or chemotherapy), signs of dehydration, a very high temperature, or you feel hot and shivery.",
+        "See a GP if the sore throat does not improve after a week, you often get sore throats, or a lump in your mouth or neck, or a mouth ulcer, lasts more than 3 weeks."
+      ]
+    },
+    "headache": {
+      "label": "headache",
+      "symptoms": [
+        "headache"
+      ],
+      "warning_signs": [
+        "stiff_neck",
+        "confusion",
+        "neuro_deficit",
+        "thunderclap_headache"
+      ],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long the headache has lasted",
+          "affects": [
+            "assessment"
+          ],
+          "why": "A new headache and a long-standing pattern of headaches are assessed differently."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "Headaches that keep getting worse need a doctor's assessment."
+        },
+        {
+          "id": "severity",
+          "type": "severity",
+          "addresses": "how severe the headache is",
+          "affects": [
+            "safety"
+          ],
+          "why": "A severe headache needs earlier medical review."
+        },
+        {
+          "id": "headache_features",
+          "type": "features",
+          "features": [
+            "light sensitivity",
+            "nausea",
+            "fever"
+          ],
+          "when_none": [
+            "fever",
+            "flu-like illness"
+          ],
+          "text": "Does light or noise make the headache worse, do you feel sick with it, or do you have a fever?",
+          "addresses": "whether the headache has migraine features or comes with a fever",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Sensitivity to light or noise and feeling sick suggest migraine; a fever points to an infection."
+        }
+      ],
+      "duration_rules": []
+    },
+    "skin_rash": {
+      "label": "rash",
+      "symptoms": [
+        "rash",
+        "itching"
+      ],
+      "warning_signs": [
+        "facial_swelling",
+        "difficulty_breathing",
+        "non_blanching_rash"
+      ],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long the rash has been there",
+          "affects": [
+            "assessment"
+          ],
+          "why": "A rash that appeared suddenly suggests a reaction; one that has lasted weeks is assessed differently."
+        },
+        {
+          "id": "rash_trigger",
+          "type": "finding",
+          "text": "Before the rash appeared, did you start any new medicine, or use a new soap, cream or other product?",
+          "addresses": "a possible trigger for the rash",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "concern_on": "yes",
+          "concern_text": "If the rash started after a new medicine, do not take the next dose until you have spoken to a pharmacist or doctor, unless it is a medicine you have been told never to stop.",
+          "why": "A rash after a new medicine can be a drug reaction, which changes what is safe to take."
+        },
+        {
+          "id": "rash_features",
+          "type": "features",
+          "features": [
+            "fever",
+            "itching"
+          ],
+          "text": "Do you have a fever, and is the rash itchy?",
+          "addresses": "whether the rash comes with a fever",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "why": "A rash with a fever needs a different assessment from an itchy rash without fever."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is spreading or getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "A rash that spreads or gets worse needs a doctor to look at it."
+        }
+      ],
+      "duration_rules": []
+    },
+    "abdominal_pain": {
+      "label": "stomach pain",
+      "symptoms": [
+        "abdominal pain"
+      ],
+      "warning_signs": [
+        "blood_in_vomit_or_stool",
+        "unable_keep_fluids"
+      ],
+      "pregnancy_relevant": true,
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long the pain has lasted",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "why": "Sudden and long-lasting stomach pain are assessed differently."
+        },
+        {
+          "id": "severity",
+          "type": "severity",
+          "addresses": "how severe the pain is",
+          "affects": [
+            "safety"
+          ],
+          "why": "Severe or constant stomach pain needs urgent assessment."
+        },
+        {
+          "id": "pain_location",
+          "type": "finding",
+          "text": "Where is the pain: upper stomach, lower stomach, one side, or all over?",
+          "free_text": true,
+          "addresses": "where the pain is",
+          "affects": [
+            "assessment"
+          ],
+          "why": "The location of stomach pain changes which causes need to be considered.",
+          "volunteered": "\\b(?:upper|lower|left|right|middle|central|left-sided|right-sided)\\b(?: \\w+){0,2} (?:abdomen|abdominal|stomach|tummy|belly|side)\\b|\\b(?:abdominal|stomach|tummy|belly) (?:pain|ache) (?:is )?(?:in|on) (?:the |my )?(?:upper|lower|left|right|middle)\\b(?: \\w+)?|\\ball over (?:my|the) (?:abdomen|stomach|tummy|belly)\\b"
+        },
+        {
+          "id": "abdominal_features",
+          "type": "features",
+          "features": [
+            "vomiting",
+            "diarrhea",
+            "fever",
+            "urinary burning"
+          ],
+          "text": "Do you also have vomiting, diarrhoea, a fever, or burning when you pass urine?",
+          "addresses": "associated symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "These symptoms point towards a stomach infection or a urinary infection."
+        },
+        {
+          "id": "pregnancy",
+          "type": "pregnancy",
+          "addresses": "whether pregnancy is possible",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "why": "Stomach pain when pregnancy is possible needs pregnancy-related causes, such as an ectopic pregnancy, to be considered."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "Stomach pain that is getting worse needs earlier review."
+        }
+      ],
+      "duration_rules": []
+    },
+    "cough": {
+      "label": "cough",
+      "symptoms": [
+        "cough"
+      ],
+      "warning_signs": [
+        "difficulty_breathing",
+        "chest_pain",
+        "coughing_blood"
+      ],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long the cough has lasted",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "why": "A cough lasting more than 3 weeks needs a GP review."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "A cough that is getting worse needs earlier review."
+        },
+        {
+          "id": "other_symptoms",
+          "type": "other_symptoms",
+          "addresses": "other symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Fever, a sore throat or a runny nose help separate a cold or flu from other causes."
+        }
+      ],
+      "duration_rules": [
+        {
+          "over_days": 21,
+          "text": "your cough has lasted more than 3 weeks",
+          "source": "NHS: Cough"
+        }
+      ]
+    },
+    "fever": {
+      "label": "fever",
+      "symptoms": [
+        "fever",
+        "flu-like illness",
+        "chills",
+        "body aches"
+      ],
+      "warning_signs": [
+        "difficulty_breathing",
+        "chest_pain",
+        "bleeding_signs"
+      ],
+      "warning_conditions": {
+        "bleeding_signs": {
+          "when_all": [
+            "fever"
+          ],
+          "when_any": [
+            "body aches",
+            "headache",
+            "rash",
+            "fatigue"
+          ],
+          "min_onset_days": 2,
+          "why": "WHO dengue warning signs (bleeding, bruising) usually appear after several days of fever; for a fever of a day or less with ordinary flu-like symptoms the sign is listed in the safety-net advice instead of asked. Needs clinician review for local (Pakistan) use."
+        }
+      },
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long the fever has lasted",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "why": "A fever lasting more than 3 days, or more than 2 days where dengue is common, needs a doctor."
+        },
+        {
+          "id": "other_symptoms",
+          "type": "other_symptoms",
+          "addresses": "other symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Other symptoms help separate a viral infection from dengue or other causes."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "A fever that is getting worse needs earlier review."
+        },
+        {
+          "id": "temperature",
+          "type": "temperature",
+          "when_any": [
+            "fever",
+            "flu-like illness",
+            "chills"
+          ],
+          "secondary": true,
+          "addresses": "how high the temperature is",
+          "affects": [
+            "safety"
+          ],
+          "why": "A temperature of 39.4 °C or more needs a doctor today."
+        },
+        {
+          "id": "hydration",
+          "type": "finding",
+          "text": "Are you able to drink fluids and pass urine normally?",
+          "secondary": true,
+          "concern_on": "no",
+          "concern_text": "Not being able to keep fluids down or passing very little urine can mean dehydration. If this continues for more than a few hours, please see a doctor today.",
+          "addresses": "whether you are getting dehydrated",
+          "affects": [
+            "safety"
+          ],
+          "why": "Dehydration with a fever needs medical care. Asked when fluids are being lost (vomiting or diarrhoea); otherwise dehydration signs are part of the safety-net advice.",
+          "when_any": [
+            "vomiting",
+            "diarrhea"
+          ]
+        },
+        {
+          "id": "cough",
+          "type": "symptom",
+          "symptom": "cough",
+          "text": "Do you have a cough?",
+          "when_any": [
+            "fever",
+            "flu-like illness"
+          ],
+          "addresses": "respiratory symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "A cough with fever points towards a respiratory infection."
+        }
+      ],
+      "duration_rules": [
+        {
+          "over_days": 3,
+          "text": "your fever has lasted more than 3 days",
+          "source": "NHS: High temperature (fever) in adults"
+        }
+      ]
+    },
+    "gastro": {
+      "label": "vomiting or diarrhoea",
+      "symptoms": [
+        "vomiting",
+        "diarrhea",
+        "nausea"
+      ],
+      "warning_signs": [
+        "blood_in_vomit_or_stool",
+        "unable_keep_fluids"
+      ],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long it has lasted",
+          "affects": [
+            "assessment",
+            "safety"
+          ],
+          "why": "Diarrhoea lasting more than 7 days or vomiting more than 2 days needs a doctor."
+        },
+        {
+          "id": "hydration",
+          "type": "finding",
+          "text": "Are you able to drink fluids and pass urine normally?",
+          "concern_on": "no",
+          "concern_text": "Not being able to keep fluids down or passing very little urine can mean dehydration. If this continues for more than a few hours, please see a doctor today.",
+          "addresses": "whether you are getting dehydrated",
+          "affects": [
+            "safety",
+            "treatment"
+          ],
+          "why": "Dehydration changes how urgently you need care."
+        },
+        {
+          "id": "other_symptoms",
+          "type": "other_symptoms",
+          "addresses": "other symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "A fever or stomach pain changes the possible causes."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "Worsening symptoms need earlier review."
+        }
+      ],
+      "duration_rules": [
+        {
+          "over_days": 7,
+          "text": "your symptoms have lasted more than 7 days",
+          "source": "NHS: Diarrhoea and vomiting"
+        }
+      ]
+    },
+    "urinary": {
+      "label": "burning when passing urine",
+      "symptoms": [
+        "urinary burning"
+      ],
+      "warning_signs": [
+        "kidney_infection_signs"
+      ],
+      "pregnancy_relevant": true,
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long it has lasted",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Recent symptoms fit a urinary infection."
+        },
+        {
+          "id": "urinary_frequency",
+          "type": "symptom",
+          "symptom": "urinary frequency",
+          "text": "Do you need to pass urine more often or more urgently than usual?",
+          "addresses": "other urinary symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Needing to pass urine often supports a urinary infection."
+        },
+        {
+          "id": "pregnancy",
+          "type": "pregnancy",
+          "addresses": "whether pregnancy is possible",
+          "affects": [
+            "safety",
+            "treatment"
+          ],
+          "why": "A urinary infection in pregnancy always needs a doctor or midwife, because treatment differs."
+        }
+      ],
+      "duration_rules": []
+    },
+    "nasal": {
+      "label": "cold or allergy symptoms",
+      "symptoms": [
+        "runny nose",
+        "nasal congestion",
+        "sneezing",
+        "cold symptoms"
+      ],
+      "warning_signs": [
+        "difficulty_breathing"
+      ],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long it has lasted",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Cold symptoms usually settle within 1 to 2 weeks; longer symptoms suggest an allergy."
+        },
+        {
+          "id": "other_symptoms",
+          "type": "other_symptoms",
+          "addresses": "other symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "A fever points towards an infection rather than an allergy."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "Symptoms that get worse need earlier review."
+        }
+      ],
+      "duration_rules": []
+    },
+    "dizziness": {
+      "label": "dizziness",
+      "symptoms": [
+        "dizziness"
+      ],
+      "warning_signs": [
+        "fainting",
+        "chest_pain",
+        "difficulty_breathing"
+      ],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long it has lasted",
+          "affects": [
+            "assessment"
+          ],
+          "why": "New and recurring dizziness are assessed differently."
+        },
+        {
+          "id": "other_symptoms",
+          "type": "other_symptoms",
+          "addresses": "other symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Other symptoms change the possible causes."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "Worsening dizziness needs earlier review."
+        }
+      ],
+      "duration_rules": []
+    },
+    "chest": {
+      "label": "chest symptoms",
+      "symptoms": [
+        "chest pain",
+        "trouble breathing"
+      ],
+      "warning_signs": [
+        "chest_pain",
+        "difficulty_breathing"
+      ],
+      "questions": [],
+      "duration_rules": []
+    },
+    "default": {
+      "label": "your symptoms",
+      "symptoms": [],
+      "warning_signs": [],
+      "questions": [
+        {
+          "id": "onset",
+          "type": "onset",
+          "addresses": "how long it has lasted",
+          "affects": [
+            "assessment"
+          ],
+          "why": "The duration changes which causes are likely."
+        },
+        {
+          "id": "other_symptoms",
+          "type": "other_symptoms",
+          "addresses": "other symptoms",
+          "affects": [
+            "assessment"
+          ],
+          "why": "Other symptoms help narrow down the cause."
+        },
+        {
+          "id": "progression",
+          "type": "progression",
+          "addresses": "whether it is getting worse",
+          "affects": [
+            "safety"
+          ],
+          "why": "Worsening symptoms need earlier review."
+        },
+        {
+          "id": "severity",
+          "type": "severity",
+          "addresses": "how severe it is",
+          "affects": [
+            "safety"
+          ],
+          "why": "Severe symptoms need earlier review."
+        }
+      ],
+      "duration_rules": []
+    }
+  },
+  "general_medicine_safety_fields": [
+    "illness_medicines",
+    "allergies"
   ],
-  "max_focused_questions": 4,
+  "general_medicine_safety_note": "Medicines already taken and allergies are asked before medicine information is shown, because double-dosing and allergic reactions are the most common avoidable harms. Regular medicines, long-term conditions and pregnancy are shown as conditional cautions and become required only when an approved prescription protocol applies.",
   "patterns": [
     {
       "id": "viral_respiratory",
       "label": "A viral respiratory infection, such as influenza (flu) or a common cold",
       "requires_any": [
-        ["fever", "flu-like illness", "cold symptoms", "chills"],
-        ["cough", "throat discomfort", "runny nose", "nasal congestion", "sneezing", "body aches", "headache", "flu-like illness", "cold symptoms"]
+        [
+          "fever",
+          "flu-like illness",
+          "cold symptoms",
+          "chills"
+        ],
+        [
+          "cough",
+          "throat discomfort",
+          "painful swallowing",
+          "runny nose",
+          "nasal congestion",
+          "sneezing",
+          "body aches",
+          "headache",
+          "flu-like illness",
+          "cold symptoms"
+        ]
       ],
       "explanation": "Fever with aches, headache and cold- or flu-like symptoms is most often caused by a viral infection, which usually improves within about a week.",
+      "evidence": {
+        "for": [
+          {
+            "features": [
+              "cough",
+              "runny nose",
+              "nasal congestion",
+              "sneezing"
+            ],
+            "when": "any_present",
+            "text": "cough or cold symptoms, which are typical of a viral infection"
+          },
+          {
+            "features": [
+              "body aches",
+              "headache"
+            ],
+            "when": "any_present",
+            "text": "aches or headache alongside the fever"
+          }
+        ],
+        "against": []
+      },
       "evaluation": "A doctor can examine you, check your throat and chest, and decide whether any test is needed.",
-      "warning_signs": ["Difficulty breathing or chest pain", "Symptoms that improve and then come back worse", "Confusion or severe weakness"],
+      "warning_signs": [
+        "Difficulty breathing or chest pain",
+        "Symptoms that improve and then come back worse",
+        "Confusion or severe weakness"
+      ],
       "source": "NHS: Flu; NHS: Common cold (nhs.uk/conditions)"
     },
     {
       "id": "dengue",
       "label": "Dengue fever, which needs to be ruled out where dengue is common, such as in Pakistan",
-      "requires_all": ["fever"],
-      "requires_any": [["body aches", "headache", "rash", "fatigue"]],
+      "requires_all": [
+        "fever"
+      ],
+      "requires_any": [
+        [
+          "body aches",
+          "headache",
+          "rash",
+          "fatigue"
+        ]
+      ],
       "explanation": "Where dengue is common, fever with headache or body aches can be dengue. It cannot be confirmed or excluded from symptoms; a blood test is needed.",
       "evaluation": "A doctor may advise blood tests, such as a complete blood count and a dengue NS1 antigen test, especially if the fever continues for more than two days.",
-      "warning_signs": ["Severe abdominal pain or repeated vomiting", "Bleeding from the gums or nose, blood in vomit or stool, or black stools", "Extreme tiredness, restlessness or feeling faint"],
+      "warning_signs": [
+        "Severe abdominal pain or repeated vomiting",
+        "Bleeding from the gums or nose, blood in vomit or stool, or black stools",
+        "Extreme tiredness, restlessness or feeling faint"
+      ],
       "medicine_cautions": [
-        {"class": "nsaid", "text": "Until dengue has been ruled out, NSAID painkillers such as ibuprofen and aspirin should be avoided because they can increase bleeding risk."}
+        {
+          "class": "nsaid",
+          "text": "Until dengue has been ruled out, NSAID painkillers such as ibuprofen and aspirin should be avoided because they can increase bleeding risk."
+        }
       ],
       "source": "WHO: Dengue and severe dengue; CDC: Dengue clinical guidance"
     },
     {
+      "id": "viral_sore_throat",
+      "label": "A viral throat infection (viral pharyngitis or tonsillitis), the most common cause of a sore throat",
+      "requires_any": [
+        [
+          "throat discomfort",
+          "painful swallowing"
+        ]
+      ],
+      "excludes_any": [
+        "fever",
+        "flu-like illness"
+      ],
+      "explanation": "Most sore throats are caused by viruses, such as those that cause colds. They usually get better on their own within about a week, and antibiotics do not help them.",
+      "evidence": {
+        "for": [
+          {
+            "features": [
+              "cough",
+              "runny nose",
+              "nasal congestion",
+              "sneezing",
+              "cold symptoms"
+            ],
+            "when": "any_present",
+            "text": "cough or cold symptoms, which point towards a virus"
+          },
+          {
+            "onset_within_days": 7,
+            "text": "it started recently, which fits a short-lived infection"
+          }
+        ],
+        "against": [
+          {
+            "onset_over_days": 7,
+            "text": "it has lasted more than a week, which is longer than a typical viral sore throat"
+          }
+        ]
+      },
+      "evaluation": "A pharmacist can advise on pain relief. A doctor is needed if it does not improve within a week or warning signs appear.",
+      "warning_signs": [
+        "Difficulty swallowing, being unable to swallow, or drooling",
+        "Difficulty breathing or a high-pitched sound when breathing",
+        "Severe symptoms that get worse quickly",
+        "Swelling inside the mouth or throat, or difficulty opening your mouth"
+      ],
+      "source": "NHS: Sore throat; NHS: Tonsillitis (nhs.uk/conditions)"
+    },
+    {
+      "id": "bacterial_throat_possible",
+      "label": "A bacterial throat infection, such as streptococcal ('strep') tonsillitis",
+      "requires_any": [
+        [
+          "throat discomfort",
+          "painful swallowing"
+        ]
+      ],
+      "clinician_decision": true,
+      "evidence": {
+        "for": [
+          {
+            "features": [
+              "fever"
+            ],
+            "when": "any_present",
+            "text": "a fever"
+          },
+          {
+            "features": [
+              "swollen glands"
+            ],
+            "when": "any_present",
+            "text": "swollen glands in the neck"
+          },
+          {
+            "features": [
+              "cough",
+              "runny nose"
+            ],
+            "when": "all_absent",
+            "text": "no cough or runny nose"
+          }
+        ],
+        "against": [
+          {
+            "features": [
+              "fever"
+            ],
+            "when": "all_absent",
+            "text": "no fever reported"
+          },
+          {
+            "features": [
+              "swollen glands"
+            ],
+            "when": "all_absent",
+            "text": "no swollen neck glands reported"
+          },
+          {
+            "features": [
+              "cough",
+              "runny nose",
+              "nasal congestion"
+            ],
+            "when": "any_present",
+            "text": "cough or cold symptoms, which point more towards a virus"
+          }
+        ],
+        "unknown": [
+          {
+            "features": [
+              "fever"
+            ],
+            "text": "whether you have a fever"
+          },
+          {
+            "features": [
+              "swollen glands"
+            ],
+            "text": "whether the glands in your neck are swollen"
+          }
+        ],
+        "needs_examination": [
+          "Whether your tonsils are red and swollen or have white spots or pus on them, which needs someone to look at your throat"
+        ],
+        "min_support": 1
+      },
+      "explanation": "Some sore throats are caused by bacteria. Clinicians look for features such as a fever, swollen neck glands, pus on the tonsils, and the absence of a cough or cold symptoms. It cannot be confirmed or ruled out without an examination, and sometimes a throat swab.",
+      "evaluation": "A doctor or pharmacist can look at your throat and decide whether antibiotics are needed. Antibiotics can only be given after a clinician's assessment.",
+      "warning_signs": [
+        "Difficulty swallowing, being unable to swallow, or drooling",
+        "Difficulty breathing",
+        "Swelling inside the mouth or throat, or difficulty opening your mouth",
+        "White pus-filled spots on the tonsils, or a sore throat so painful that it is difficult to eat or drink"
+      ],
+      "source": "NHS: Tonsillitis; NHS: Sore throat (nhs.uk/conditions)"
+    },
+    {
       "id": "gastroenteritis",
       "label": "A stomach or bowel infection (gastroenteritis) or a food-related upset",
-      "requires_any": [["diarrhea", "vomiting", "nausea", "abdominal pain"]],
+      "requires_any": [
+        [
+          "diarrhea",
+          "vomiting",
+          "nausea",
+          "abdominal pain"
+        ]
+      ],
       "explanation": "Diarrhoea, vomiting, nausea or stomach cramps are often caused by a short-lived infection or something eaten, and usually settle within a few days.",
       "evaluation": "A doctor should assess you if symptoms last more than a few days, or if there is blood, high fever or dehydration.",
-      "warning_signs": ["Blood in vomit or stool", "Signs of dehydration such as very little urine or dizziness", "Severe or constant abdominal pain"],
+      "warning_signs": [
+        "Blood in vomit or stool",
+        "Signs of dehydration such as very little urine or dizziness",
+        "Severe or constant abdominal pain"
+      ],
       "source": "NHS: Diarrhoea and vomiting (nhs.uk/conditions/diarrhoea-and-vomiting)"
     },
     {
       "id": "uti",
       "label": "A urinary tract infection (UTI)",
-      "requires_any": [["urinary burning"]],
+      "requires_any": [
+        [
+          "urinary burning"
+        ]
+      ],
+      "evidence": {
+        "for": [
+          {
+            "features": [
+              "urinary frequency"
+            ],
+            "when": "any_present",
+            "text": "needing to pass urine more often"
+          }
+        ],
+        "against": []
+      },
       "explanation": "Burning when passing urine is a common symptom of a urinary tract infection, though other conditions can cause it.",
       "evaluation": "A doctor or pharmacist usually checks a urine sample; antibiotics, if needed, must be prescribed.",
-      "warning_signs": ["Fever, shivering, or pain in the back or side", "Vomiting", "Blood in the urine"],
+      "warning_signs": [
+        "Fever, shivering, or pain in the back or side",
+        "Vomiting",
+        "Blood in the urine"
+      ],
       "source": "NHS: Urinary tract infections (nhs.uk/conditions/urinary-tract-infections-utis)"
     },
     {
       "id": "primary_headache",
       "label": "A tension-type headache or migraine",
-      "requires_all": ["headache"],
-      "excludes_any": ["fever", "flu-like illness", "cold symptoms"],
+      "requires_all": [
+        "headache"
+      ],
+      "excludes_any": [
+        "fever",
+        "flu-like illness",
+        "cold symptoms"
+      ],
+      "evidence": {
+        "for": [
+          {
+            "features": [
+              "light sensitivity",
+              "nausea"
+            ],
+            "when": "any_present",
+            "text": "sensitivity to light or noise, or feeling sick, which are typical of migraine"
+          }
+        ],
+        "against": []
+      },
       "explanation": "Headaches without fever are most often tension-type headaches or migraine, linked to stress, poor sleep, dehydration or screen time.",
       "evaluation": "A doctor should assess a new pattern of headaches or headaches that keep getting worse.",
-      "warning_signs": ["A sudden, severe 'worst ever' headache", "Weakness, numbness, confusion or trouble speaking", "Headache after a head injury"],
+      "warning_signs": [
+        "A sudden, severe 'worst ever' headache",
+        "Weakness, numbness, confusion or trouble speaking",
+        "Headache after a head injury"
+      ],
       "source": "NHS: Headaches; NHS: Migraine (nhs.uk/conditions)"
     },
     {
       "id": "allergic_rhinitis",
       "label": "An allergy such as hay fever (allergic rhinitis)",
-      "requires_any": [["sneezing", "runny nose", "nasal congestion"]],
-      "excludes_any": ["fever", "flu-like illness", "body aches"],
+      "requires_any": [
+        [
+          "sneezing",
+          "runny nose",
+          "nasal congestion"
+        ]
+      ],
+      "excludes_any": [
+        "fever",
+        "flu-like illness",
+        "body aches"
+      ],
       "explanation": "Sneezing and a runny or blocked nose without fever are often caused by an allergy or a mild cold.",
       "evaluation": "A pharmacist or doctor can help if symptoms keep coming back.",
-      "warning_signs": ["Wheezing or difficulty breathing", "Swelling of the face, lips or tongue"],
+      "warning_signs": [
+        "Wheezing or difficulty breathing",
+        "Swelling of the face, lips or tongue"
+      ],
       "source": "NHS: Hay fever; NHS: Allergic rhinitis (nhs.uk/conditions)"
     },
     {
       "id": "skin_irritation",
       "label": "Skin irritation, an allergic skin reaction or eczema",
-      "requires_any": [["rash", "itching"]],
-      "excludes_any": ["fever"],
+      "requires_any": [
+        [
+          "rash",
+          "itching"
+        ]
+      ],
+      "excludes_any": [
+        "fever"
+      ],
       "explanation": "An itchy rash without fever is often caused by irritation, an allergic reaction or eczema.",
       "evaluation": "A doctor should look at a rash that spreads, blisters, or does not improve.",
-      "warning_signs": ["Swelling of the face, lips or tongue, or difficulty breathing", "A rash that does not fade when a glass is pressed on it"],
+      "warning_signs": [
+        "Swelling of the face, lips or tongue, or difficulty breathing",
+        "A rash that does not fade when a glass is pressed on it"
+      ],
       "source": "NHS: Rashes in adults (nhs.uk/conditions/rashes)"
     }
   ],
@@ -153,5 +1359,9 @@
     "Being unable to keep fluids down, or passing very little urine",
     "A temperature of 39.4 °C (103 °F) or higher, or a fever lasting more than 3 days"
   ],
-  "general_warning_source": "NHS: High temperature (fever) in adults; existing Anna Balla health_info content"
+  "general_warning_source": "NHS: High temperature (fever) in adults; existing Anna Balla health_info content",
+  "question_policy": {
+    "optional_budget": 3,
+    "explanation": "Warning-sign checks, clarifications, medicine-safety facts (only when medicine information is shown) and approved-protocol requirements are always asked. Other pathway questions are optional: asked only if their answer could change which possible explanations apply (value-of-information check) and at most optional_budget of them per consultation. Medicines taken and allergies are asked together."
+  }
 }

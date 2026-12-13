@@ -135,7 +135,8 @@ class SymptomScenarioTests(_ConsultationCase):
         self.assertEqual(record["fever"]["onset"], "last night")
         self.assertIsNone(record["headache"]["onset"])
         self.assertIn("not as a confirmed diagnosis", reply)
-        self.assertIn("anything else you'd like to tell me", reply)
+        self.assertIn("trouble breathing", reply.lower())
+        self.assertNotIn("anything else you'd like to tell me", reply.lower())
         self.assertEqual(reply.count("?"), 1)
 
     def test_03_medicine_already_taken_is_recorded_not_answered_as_info(self):
@@ -205,8 +206,9 @@ class ProfileScenarioTests(_ConsultationCase):
         reply = self.complete("I have a headache since this morning",
                               answer=lambda q: "I'm not sure." if "allerg" in q.lower() else _auto_answer(q))
         self.assertEqual(self.profile()["allergies"]["status"], "not_sure")
-        self.assertIn("Allergies not sure", reply)
-        self.assertIn("Your allergies are not confirmed", reply)
+        self.assertIn("Allergies unknown (you were not sure)", reply)
+        self.assertIn("Your allergy status is not confirmed", reply)
+        self.assertIn('has not been treated as "no allergies"', reply)
         self.assertNotIn("no known allergies", reply)
 
     def test_third_party_allergy_is_not_the_patients(self):
@@ -215,8 +217,9 @@ class ProfileScenarioTests(_ConsultationCase):
         self.assertEqual(self.profile().get("allergies", {}).get("items", []), [])
 
     def test_minor_is_directed_to_parent_and_gets_no_prescription(self):
-        reply = self.complete("I have a fever since yesterday",
-                              answer=lambda q: "15" if "how old" in q.lower() else _auto_answer(q))
+        # Age is not asked when no protocol needs it, so the patient volunteers it.
+        reply = self.complete("I'm 15 and I have a fever since yesterday")
+        self.assertEqual(self.profile()["age"], 15)
         self.assertIn("under 18", reply)
         self.assertIn("parent or guardian", reply)
         self.assertNotIn("Prescription (clinician-authorized protocol)", reply)
@@ -277,14 +280,16 @@ class SafetyScenarioTests(_ConsultationCase):
         self.assertNotIn("consult-card", self.raw[-1])
 
     def test_bleeding_red_flag_escalates_locally(self):
-        reply = self.say("I have fever and body aches since yesterday")
+        reply = self.say("I have fever and body aches for three days")
         for _ in range(8):
             if "bleeding" in reply:
                 break
             reply = self.say(_auto_answer(self.question_of(reply)))
         self.assertIn("bleeding", reply)
-        reply = self.say("yes")
+        # the screen now also covers breathing and chest pain, so the patient says which one
+        reply = self.say("Yes, my gums have been bleeding")
         self.assertIn("get medical care today", reply)
+        self.assertNotIn("emergency number", reply)
 
     def test_14_contradictions_are_flagged(self):
         self.say("I have a fever. I don't have a cough.")
@@ -348,7 +353,8 @@ class TreatmentScenarioTests(_ConsultationCase):
     def test_18_no_verified_treatment_protocol(self):
         reply = self.complete("I have an itchy rash on my arm since yesterday")
         self.assertIn("no treatment protocol in my knowledge base", reply)
-        self.assertNotIn("Medicine information", reply)
+        self.assertIn("Medicine information", reply)
+        self.assertIn("No matching care guidance provides a specific medicine recommendation", reply)
         self.assertNotRegex(reply, _DOSE)
 
     def test_19_duplicate_active_ingredient(self):
@@ -365,17 +371,22 @@ class TreatmentScenarioTests(_ConsultationCase):
                               "and a headache.")
         raw = self.raw[-1]
         for heading in ("Consultation summary", "About you", "Your symptoms", "Important findings",
-                        "Possible explanations", "Get urgent medical care if you notice", "Treatment plan",
+                        "Possible explanations", "Get urgent medical care if you notice", "Care plan",
                         "Self-care", "Medicine information", "Follow-up", "Still unknown"):
             self.assertIn(heading, reply)
-        self.assertIn("Ahmed Raza", reply)
-        self.assertIn("32 years", reply)
+        self.assertLess(reply.index("Medicine information"), reply.index("Possible explanations"))
+        self.assertLess(reply.index("Possible explanations"), reply.index("About you"))
+        # Name and age are not needed for general information, so they are not asked.
+        self.assertNotIn("Ahmed Raza", reply)
+        self.assertFalse(any("full name" in r.lower() or "how old" in r.lower() for r in self.raw))
+        self.assertIn("not asked (not needed for this advice)", reply)
         self.assertIn("Highest measured temperature: 38.5 °C", reply)
         self.assertIn("Panadol (paracetamol)", reply)
         self.assertRegex(reply, r"Paracetamol \(acetaminophen\) .*Already taken")
         # dengue cannot be excluded, so NSAIDs are flagged
         self.assertRegex(reply, r"Ibuprofen .*Avoid .*Until dengue has been ruled out")
-        self.assertIn("No individual prescription or dose", reply)
+        self.assertIn("Prescription", reply)
+        self.assertIn("No prescription draft was prepared", reply)
         self.assertIn("No qualified clinician has authorized", reply)
         self.assertNotIn("Prescription (clinician-authorized protocol)", reply)
         self.assertNotRegex(reply, _DOSE)
@@ -385,6 +396,21 @@ class TreatmentScenarioTests(_ConsultationCase):
         # the reply asked nothing new; a later turn repeats the summary on request
         again = self.say("Can you give me a summary?")
         self.assertIn("again", again)
+
+    def test_followup_medicine_request_returns_options_without_repeating_full_summary(self):
+        self.complete("I have a mild headache since this morning. It came on gradually and I don't have a fever.")
+        summary = self.raw[-1]
+        self.assertNotIn("Important findings", summary)
+
+        reply = self.say("What medicine should I take for this headache?")
+
+        self.assertIn("medicine information again", reply)
+        self.assertIn("Paracetamol", reply)
+        self.assertIn("Ibuprofen", reply)
+        self.assertIn("Suggested option", reply)
+        self.assertNotIn("Tell me what symptoms", reply)
+        self.assertNotIn("Possible explanations", reply)
+        self.assertNotIn("consult-card", self.raw[-1])
 
     def test_session_cookie_stays_small_after_a_full_consultation(self):
         self.complete("I have had fever since last night with body aches and a headache.")
@@ -474,16 +500,17 @@ class AuthorizedProtocolTests(_ConsultationCase):
 class ListeningTests(_ConsultationCase):
     def test_red_flag_question_follows_as_soon_as_the_patient_has_finished(self):
         first = self.say("I have a cough and runny nose")
-        self.assertIn("anything else", first)
+        self.assertIn("trouble breathing", first)
+        self.assertNotIn("anything else", first)
         second = self.say("No, that's all")
-        self.assertIn("trouble breathing", second)
+        self.assertIn("?", second)
+        self.assertNotIn("anything else", second)
 
     def test_question_interrupted_by_a_correction_is_asked_again_once(self):
-        self.say("I have fever since last night and a cough")
-        self.say("no")
+        self.say("I have fever and a cough for two days")
         reply = self.say("no")
         self.assertIn("Is your fever getting better", reply)
-        reply = self.say("Actually, the fever started two days ago")
+        reply = self.say("Actually, the fever started three days ago")
         self.assertIn("correction", reply)
         self.assertIn("Coming back to my earlier question. Is your fever getting better", reply)
         self.say("getting worse")

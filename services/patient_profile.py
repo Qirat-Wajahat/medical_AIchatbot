@@ -8,8 +8,10 @@ there are none), ``not_sure`` (the patient does not know) or ``reported``.
     profile = {
       "name": str | None, "name_declined": bool,
       "age": int | None, "age_text": str | None, "age_conflict": int | None,
-      "sex": "female" | "male" | None,
-      "pregnancy": "pregnant" | "breastfeeding" | "no" | "not_applicable" | None,
+      "sex": "female" | "male" | None,          # patient-reported sex; never inferred from a name
+      "pregnancy": None | "pregnant" | "no" | "not_possible" | "not_sure",
+      "breastfeeding": None | "yes" | "no",
+      "declined": [fields the patient chose not to answer],
       "weight_kg": float | None,
       "conditions":        {"status", "items": [condition names]},
       "allergies":         {"status", "items": [allergy text]},
@@ -31,7 +33,7 @@ def new_profile() -> dict:
     return {
         "name": None, "name_declined": False,
         "age": None, "age_text": None, "age_conflict": None,
-        "sex": None, "pregnancy": None, "weight_kg": None,
+        "sex": None, "pregnancy": None, "breastfeeding": None, "weight_kg": None, "declined": [],
         "conditions": {"status": UNKNOWN, "items": []},
         "allergies": {"status": UNKNOWN, "items": []},
         "regular_medicines": {"status": UNKNOWN, "items": []},
@@ -45,7 +47,41 @@ def ensure(value) -> dict:
         for key in profile:
             if key in value:
                 profile[key] = value[key]
+    # Older sessions combined pregnancy and breastfeeding in one field.
+    if profile["pregnancy"] == "breastfeeding":
+        profile["pregnancy"], profile["breastfeeding"] = None, "yes"
+    elif profile["pregnancy"] == "not_applicable":
+        profile["pregnancy"] = "not_possible"
+    if not isinstance(profile.get("declined"), list):
+        profile["declined"] = []
     return profile
+
+
+def pregnancy_possible(profile: dict) -> bool | None:
+    """False when the patient's own information establishes that pregnancy is not possible,
+    True when they reported a pregnancy, None when it is unknown.
+
+    Never based on age, name or gender identity: only on what the patient said
+    (reported sex, "not pregnant", menopause, hysterectomy, "not applicable").
+    """
+    if profile.get("pregnancy") == "pregnant":
+        return True
+    if profile.get("sex") == "male" or profile.get("pregnancy") == "not_possible":
+        return False
+    return None
+
+
+def pregnancy_known(profile: dict) -> bool:
+    """True when pregnancy status needs no question: reported, denied or not possible."""
+    return profile.get("pregnancy") in ("pregnant", "no", "not_possible") or profile.get("sex") == "male"
+
+
+def breastfeeding_known(profile: dict) -> bool:
+    return profile.get("breastfeeding") in ("yes", "no") or profile.get("sex") == "male"
+
+
+def declined(profile: dict, field: str) -> bool:
+    return field in (profile.get("declined") or [])
 
 
 def is_minor(profile: dict) -> bool:
@@ -78,7 +114,12 @@ _NEG_ANSWER = re.compile(
     r"i haven't|i have not|don't have any|no i don't)\b")
 _YES_ANSWER = re.compile(r"^(?:yes|yeah|yep|yup|ya|i do|i have|sure)\b")
 _NOT_SURE = re.compile(r"\b(?:not sure|don't know|dont know|do not know|no idea|can't remember|"
-                       r"cannot remember|unsure|don't remember)\b")
+                       r"cannot remember|unsure|don't remember|unknown|not known)\b")
+def _negative(text: str) -> bool:
+    """A "no" answer. "I don't know" or "no idea" starts like a "no" but means unknown."""
+    return bool(_NEG_ANSWER.search(text)) and not _NOT_SURE.search(text)
+
+
 _QUESTION = re.compile(r"\?\s*$|^(?:what|why|how|when|where|which|who|is|are|can|could|does|do|should|"
                        r"would|will|may|tell me|explain)\b")
 _CORRECTION = re.compile(r"^(?:actually|sorry|i mean|correction|wait|no,? (?:i'm|i am))\b|\bi meant\b")
@@ -91,12 +132,23 @@ _AGE_SELF = re.compile(
     r"|\b(?P<m>\d{1,2})\s*months?\s*old\b")
 _BARE_NUMBER = re.compile(r"^\s*(?:about\s+|around\s+)?(?P<n>\d{1,3})\s*(?:years?|yrs?)?(?:\s*old)?\s*[.!]?\s*$")
 
-_SEX = re.compile(r"\b(?:i am|i'm)\s+(?:a\s+)?(?P<s>male|female|man|woman|boy|girl|lady|gentleman)\b"
-                  r"|^(?P<s2>male|female|man|woman)\s*[.!]?$")
+_SEX = re.compile(r"\b(?:i am|i'm|im)\s+(?:a\s+)?(?:\d{1,3}[- ]?(?:years?|yrs?)?[- ]?(?:old\s+|y/?o\s+)?)?"
+                  r"(?P<s>male|female|man|woman|boy|girl|lady|gentleman)\b"
+                  r"|^(?P<s2>male|female|man|woman)\s*[.!]?$|\bmy sex is (?P<s3>male|female)\b")
+_GENDER_IDENTITY = re.compile(r"\btrans(?:gender)?\b|\bnon[- ]?binary\b|\bgender ?fluid\b")
+_PREG_NOT_POSSIBLE = re.compile(
+    r"\b(?:can'?t|cannot|could not|couldn'?t|not able to|unable to)\s+(?:get|be|become)\s+pregnant\b"
+    r"|\bpost[- ]?menopaus\w*|\b(?:been through|gone through|went through|after|past|reached|had)\s+(?:the\s+|my\s+)?menopause"
+    r"|\bhysterectomy\b|\bpregnancy (?:is )?not possible\b|\bno (?:chance|possibility|way) (?:of being|that i(?:'m| am| could be)|i(?:'m| am| could be))\s+pregnant"
+    r"|\bnot possible (?:for me )?to be pregnant\b|\bsterili[sz]ed\b|\bi'?m (?:a )?(?:male|man)\b")
+_PREG_UNSURE = re.compile(r"\b(?:might|may|could) be pregnant\b|\bnot sure (?:if|whether) i'?m pregnant\b"
+                          r"|\bpossibly pregnant\b")
 _PREGNANT = re.compile(r"\b(?:i am|i'm|i am currently|i'm currently)\s+(?:\d+\s+(?:weeks?|months?)\s+)?pregnant\b"
                        r"|^pregnant\b|\bexpecting a baby\b")
-_NOT_PREGNANT = re.compile(r"\b(?:not pregnant|i'm not pregnant|i am not pregnant|no pregnancy)\b")
-_BREASTFEEDING = re.compile(r"\b(?:breast ?feeding|nursing (?:my|a) baby|i'm nursing)\b")
+_NOT_PREGNANT = re.compile(r"\b(?:neither pregnant|not pregnant|i'm not pregnant|i am not pregnant|no pregnancy|not expecting)\b")
+_BREASTFEEDING = re.compile(r"\b(?:breast ?feeding|chest ?feeding|nursing (?:my|a) baby|i'm nursing)\b")
+_NOT_BREASTFEEDING = re.compile(r"\b(?:not|neither|nor|no|don't|do not|am not|i'm not|isn't)\b(?:(?!\b(?:but|and i)\b)[^.;!?]){0,25}"
+                                r"\b(?:breast ?feeding|chest ?feeding|nursing)\b")
 _NOT_APPLICABLE = re.compile(r"\b(?:not applicable|n/?a|doesn't apply|does not apply|i'm (?:a )?(?:male|man)|"
                              r"i am (?:a )?(?:male|man))\b")
 
@@ -191,6 +243,8 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
     changes: list[dict] = []
     if not text:
         return changes
+    if field == "medicines_allergies" and not is_question(text):
+        return _parse_medicines_allergies(text, profile)
     question = is_question(text)
     correction = bool(_CORRECTION.search(text))
 
@@ -217,39 +271,81 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
         else:
             profile["age_conflict"] = age
             changes.append({"type": "age_conflict", "value": age, "previous": current})
-    elif field == "age" and not question and _SKIP.search(text):
+    elif field == "age" and not question and (_SKIP.search(text) or re.search(
+            r"\b(?:rather not|prefer not|won't say|not (?:going to|gonna) say)\b", text)):
+        if "age" not in profile["declined"]:
+            profile["declined"].append("age")
         changes.append({"type": "declined", "field": "age"})
 
     # --- sex / pregnancy / breastfeeding
-    sex = _SEX.search(text)
+    # Reported sex is recorded only from the patient's own words. A gender-identity
+    # statement is not treated as information about pregnancy.
+    identity = bool(_GENDER_IDENTITY.search(text))
+    sex = None if identity else _SEX.search(text)
     if sex:
-        word = sex.group("s") or sex.group("s2")
+        word = sex.group("s") or sex.group("s2") or sex.group("s3")
         value = "female" if word in ("female", "woman", "girl", "lady") else "male"
         if profile.get("sex") != value:
             profile["sex"] = value
             changes.append({"type": "sex", "value": value})
-        if value == "male" and profile.get("pregnancy") is None:
-            profile["pregnancy"] = "not_applicable"
-    if _NOT_PREGNANT.search(text):
-        profile["pregnancy"] = "no"
-        changes.append({"type": "pregnancy", "value": "no"})
-    elif _PREGNANT.search(text) and not question:
-        profile["pregnancy"] = "pregnant"
-        profile["sex"] = "female"
-        changes.append({"type": "pregnancy", "value": "pregnant"})
-    elif _BREASTFEEDING.search(text) and not question and not re.search(r"\bnot\b", text):
-        profile["pregnancy"] = "breastfeeding"
-        profile["sex"] = "female"
-        changes.append({"type": "pregnancy", "value": "breastfeeding"})
-    elif field == "pregnancy" and not question:
-        if _NOT_APPLICABLE.search(text):
-            profile["pregnancy"] = "not_applicable"
-            changes.append({"type": "pregnancy", "value": "not_applicable"})
-        elif _NEG_ANSWER.search(text):
-            profile["pregnancy"] = "no"
-            changes.append({"type": "pregnancy", "value": "no"})
-        elif _NOT_SURE.search(text):
+    asked_pregnancy = field in ("pregnancy", "pregnancy_breastfeeding", "breastfeeding")
+    if not question:
+        if _PREG_NOT_POSSIBLE.search(text) and not identity and not _PREGNANT.search(text):
+            if profile.get("pregnancy") != "not_possible":
+                profile["pregnancy"] = "not_possible"
+                changes.append({"type": "pregnancy", "value": "not_possible"})
+        elif _NOT_PREGNANT.search(text):
+            if profile.get("pregnancy") != "no":
+                profile["pregnancy"] = "no"
+                changes.append({"type": "pregnancy", "value": "no"})
+        elif _PREGNANT.search(text):
+            if profile.get("pregnancy") != "pregnant":
+                profile["pregnancy"] = "pregnant"
+                changes.append({"type": "pregnancy", "value": "pregnant"})
+        elif _PREG_UNSURE.search(text):
+            profile["pregnancy"] = "not_sure"
             changes.append({"type": "pregnancy", "value": "not_sure"})
+        if _NOT_BREASTFEEDING.search(text):
+            if profile.get("breastfeeding") != "no":
+                profile["breastfeeding"] = "no"
+                changes.append({"type": "breastfeeding", "value": "no"})
+        elif _BREASTFEEDING.search(text):
+            if profile.get("breastfeeding") != "yes":
+                profile["breastfeeding"] = "yes"
+                changes.append({"type": "breastfeeding", "value": "yes"})
+        if asked_pregnancy and not any(c["type"] in ("pregnancy", "breastfeeding") for c in changes):
+            wants_pregnancy = field in ("pregnancy", "pregnancy_breastfeeding")
+            wants_feeding = field in ("breastfeeding", "pregnancy_breastfeeding")
+            if _NOT_APPLICABLE.search(text):
+                if wants_pregnancy:
+                    profile["pregnancy"] = "not_possible"
+                    changes.append({"type": "pregnancy", "value": "not_possible"})
+                if wants_feeding:
+                    profile["breastfeeding"] = "no"
+                    changes.append({"type": "breastfeeding", "value": "no"})
+            elif _negative(text):
+                if wants_pregnancy:
+                    profile["pregnancy"] = "no"
+                    changes.append({"type": "pregnancy", "value": "no"})
+                if wants_feeding:
+                    profile["breastfeeding"] = "no"
+                    changes.append({"type": "breastfeeding", "value": "no"})
+            elif _NOT_SURE.search(text) and wants_pregnancy:
+                profile["pregnancy"] = "not_sure"
+                changes.append({"type": "pregnancy", "value": "not_sure"})
+            elif _SKIP.search(text):
+                if field not in profile["declined"]:
+                    profile["declined"].append(field)
+                changes.append({"type": "declined", "field": field})
+            elif _YES_ANSWER.search(text):
+                if field == "pregnancy":
+                    profile["pregnancy"] = "pregnant"
+                    changes.append({"type": "pregnancy", "value": "pregnant"})
+                elif field == "breastfeeding":
+                    profile["breastfeeding"] = "yes"
+                    changes.append({"type": "breastfeeding", "value": "yes"})
+                else:
+                    changes.append({"type": "pregnancy_unclear"})
 
     # --- weight
     weight = _WEIGHT.search(text)
@@ -284,7 +380,7 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
             conditions["status"] = REPORTED
     if field == "conditions" and not question and not conditions["items"]:
         if re.search(r"\b(?:no (?:medical |chronic |long[- ]term )?(?:conditions?|problems?|illness|"
-                     r"diseases?)|healthy|nothing like that)\b", text) or _NEG_ANSWER.search(text):
+                     r"diseases?)|healthy|nothing like that)\b", text) or _negative(text):
             conditions["status"] = NONE
             changes.append({"type": "conditions_none"})
         elif _NOT_SURE.search(text):
@@ -301,7 +397,8 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
         if _FAMILY.search(text) and not re.search(r"\b(?:i'm|i am|i have)\b", text):
             pass        # "my mother is allergic to penicillin" is not the patient's allergy
         elif _NO_ALLERGIES.search(text) or (field == "allergies" and (
-                _NEG_ANSWER.search(text) or _NOT_APPLICABLE.search(text)) and not _ALLERGIC_TO.search(text)):
+                _negative(text) or _NOT_APPLICABLE.search(text)) and not _ALLERGIC_TO.search(text)
+                and not _NOT_SURE.search(text)):     # "I don't know" / "no idea" is unknown, never "none"
             if allergies["items"]:
                 changes.append({"type": "allergy_contradiction", "items": list(allergies["items"])})
             else:
@@ -341,7 +438,12 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
     illness = _items(profile, "illness_medicines")
     regular = _items(profile, "regular_medicines")
     if not question:
-        took = _TOOK.search(raw_lower) or _TOOK.search(text)
+        # "I've had fever since last night ... I took Panadol": use the first "took/had/using"
+        # clause that actually names a medicine, not merely the first such clause.
+        matches = list(_TOOK.finditer(raw_lower)) or list(_TOOK.finditer(text))
+        took = next((m for m in matches
+                     if _medicine_items(m.group("rest") or m.group("rest2") or m.group("rest3") or "")),
+                    matches[0] if matches else None)
         meds: list[dict] = []
         rest = ""
         if took:
@@ -349,7 +451,7 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
             meds = _medicine_items(rest)
             if not meds and _UNNAMED_MED.search(rest) and not re.search(r"\ballergic\b", text):
                 meds = [{"name": "an unnamed medicine", "ingredients": []}]
-        elif field in ("illness_medicines", "regular_medicines", "medicine_name") and not _NEG_ANSWER.search(text):
+        elif field in ("illness_medicines", "regular_medicines", "medicine_name") and not _negative(text):
             meds = _medicine_items(text)
             rest = text
         target_field = field if field in ("illness_medicines", "regular_medicines") else None
@@ -382,7 +484,7 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
                 bucket["status"] = REPORTED
                 changes.append({"type": "regular_medicine" if is_regular else "illness_medicine",
                                 "value": med["name"], "ingredients": med["ingredients"]})
-        elif _NO_MEDICINE.search(text) or (target_field and _NEG_ANSWER.search(text)):
+        elif _NO_MEDICINE.search(text) or (target_field and _negative(text)):
             bucket = regular if (target_field == "regular_medicines" or _REGULAR_CUE.search(text)) else illness
             if not bucket["items"]:
                 bucket["status"] = NONE
@@ -404,6 +506,40 @@ def parse(text: str, profile: dict, pending: dict | None = None, *, raw: str | N
                 display = original.group(0) if original else match.group("n")
                 profile["name"] = " ".join(w[:1].upper() + w[1:] for w in display.split())
                 changes.append({"type": "name", "value": profile["name"]})
+    return changes
+
+
+def _parse_medicines_allergies(text: str, profile: dict) -> list[dict]:
+    """Answer to "Have you taken any medicine for this yet, and do you have any allergies?".
+
+    Each part is read on its own so a medicine name is never taken for an allergen. A bare
+    "no" answers both; a bare "I don't know" leaves both unknown; a part the patient did not
+    address stays unknown and is asked on its own.
+    """
+    def ask(field: str) -> dict:
+        return {"kind": "profile", "field": field, "id": f"profile:{field}"}
+
+    clauses = [c.strip() for c in re.split(r"[.;,]|\b(?:and|but)\b", text) if c.strip()]
+    allergy = [c for c in clauses if "allerg" in c]
+    other = [c for c in clauses if "allerg" not in c]
+    names_medicine = bool(clinical_knowledge.find_medicines(text, fuzzy=False))
+    changes: list[dict] = []
+    bare = re.sub(r"[^a-z' ]+", " ", text).strip()
+    if not allergy and not names_medicine and len(bare.split()) <= 4 \
+            and not re.search(r"medic|tablet|pill|took|taken|tak(?:e|ing)|anything|tried", bare):
+        # Only a bare answer ("no", "none", "no to both", "I don't know") answers both parts.
+        if _NOT_SURE.search(text):
+            changes = parse("not sure", profile, ask("illness_medicines")) + parse("not sure", profile, ask("allergies"))
+            for field in ("illness_medicines", "allergies"):
+                if profile[field]["status"] == UNKNOWN:
+                    profile[field]["status"] = NOT_SURE      # answered "don't know": unknown, never "none"
+            return changes
+        if _negative(text) or re.fullmatch(r"(?:no|none|nope|neither|nothing)(?: (?:to )?(?:both|either))?\W*", text):
+            return parse("no", profile, ask("illness_medicines")) + parse("no", profile, ask("allergies"))
+    if allergy:
+        changes += parse(" ".join(allergy), profile, ask("allergies"))
+    if other:
+        changes += parse(" ".join(other), profile, ask("illness_medicines"))
     return changes
 
 
@@ -432,7 +568,7 @@ def describe_list(profile: dict, field: str, empty_text: str = "none reported") 
     if value["status"] == UNKNOWN and not value["items"]:
         return "not yet known"
     if value["status"] == NOT_SURE and not value["items"]:
-        return "not sure"
+        return "unknown (you were not sure)"
     if not value["items"]:
         return empty_text
     rendered = []

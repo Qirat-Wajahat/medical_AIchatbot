@@ -5,7 +5,7 @@
 The active chatbot combines two distinct approaches:
 
 1. **Deterministic application logic** extracts recognized symptom mentions, tracks their status, checks emergency phrases, selects follow-up questions, and finds catalogue matches.
-2. **Optional Groq language model** generates conversational wording for the normal symptom-response path. The app supplies structured symptom facts and validates the returned text before using it.
+2. **Optional Groq language model** generates conversational wording and can choose among eligible follow-up questions. The app supplies structured symptom facts and validates every returned choice.
 
 The LLM is not the symptom classifier, does not select product records, and does not provide recorded medicine usage. Those functions remain application-controlled.
 
@@ -25,22 +25,25 @@ These components should not be described as active disease-model inference.
 
 ## Groq integration
 
-`services/groq_responder.py` sends an HTTPS chat-completions request to Groq using Python's blocking `urllib.request.urlopen`. It is enabled when `GROQ_API_KEY` is present and `GROQ_LLM_ENABLED` is truthy (default enabled if the API key is configured). `GROQ_LLM_ENABLED=0` disables it. The timeout defaults to 15 seconds and is clamped between 3 and 30 seconds.
+`services/groq_responder.py` sends bounded HTTPS chat-completions requests to Groq using Python's `urllib.request.urlopen`. It is enabled when `GROQ_API_KEY` is present and `GROQ_LLM_ENABLED` is truthy (default enabled if the API key is configured). `GROQ_LLM_ENABLED=0` disables it. The timeout defaults to 15 seconds and is clamped between 3 and 30 seconds. Structured calls have bounded retries.
 
-The adapter:
+`services/ai_reasoning.py` is the validation boundary for Groq-assisted clinical reasoning. Groq takes part in three decisions, and each result carries `provider` (groq or deterministic), `status` (validated, invalid or fallback) and `groq_outcome` (ok, disabled, timeout, connection_error, http_401_authentication, http_429_rate_limited, http_5xx_server, invalid_json, busy_or_circuit_open, ...). HTTP 200 alone is never treated as success: every response is checked against a schema, and output that fails is reported as `invalid` and not used.
 
-- Provides a system prompt requiring short JSON output with one `message` field.
-- Sends up to 12 recent recognized user/assistant entries and structured application facts.
-- Cleans the generated string; the application applies additional checks and falls back to local wording if the result is rejected or unavailable.
-- Does not provide catalogue product usage, dosage calculations, or product-card content.
+1. **Understanding the message.** Symptoms said in other words, negations, uncertainty, duration, course and severity that the rules missed are merged into the consultation (marked `src: "ai"`, and the patient is told "tell me if I got that wrong"). Groq can add but never remove what the patient said; disagreements keep the rules' reading and are recorded. A warning sign that only Groq noticed is marked *unclear*, so the patient is asked about it; Groq never declares or rules out an emergency. One-word answers ("No", "Same", "38.5") are read by the rules without a Groq call.
+2. **Choosing the next question.** Groq picks among the questions the engine says are eligible, or skips optional ones. Required warning-sign, medicine-safety and protocol questions cannot be skipped.
+3. **Reviewing the evidence.** For each explanation the clinical rules retrieved, Groq rates the fit and lists supporting and contradicting facts, which must be copied from the patient's recorded facts; anything else is dropped. Its short summary may not name medicines, rank causes or contain doses. The recommended next step shown always comes from the rules; Groq's can only make it more cautious. The card's footer says whether the review was Groq-validated, invalid, or rules-only.
+
+The trace of each turn (`session["ai_reasoning_trace"]`) records the status, outcome and what Groq changed. Limits observed on 2026-12-13: on the free tier (8,000 tokens per minute) a quick consultation can exhaust the budget, giving `http_429_rate_limited`, and the model sometimes returns malformed or renamed JSON (`json_validate_failed` or failed validation). The evidence review is retried once when its output is invalid.
+
+The consultation shows medicine information first, as one card per ingredient that the matched care protocol lists: an example product's photo, the product and generic name, what it is used for, a "check first" line, key cautions and a link to the product page. `data/clinical/product_examples.json` pins one exact single-ingredient catalogue product per ingredient (checked at load time); the photo is served by this app at `/product-image/<ingredient>` because the catalogue's regional image host reset browser connections on some networks. Products are examples, not brand recommendations, and a medicine marked Avoid gets no product photo. Doses are shown only from a clinician-approved protocol draft, labelled as awaiting clinician authorization.
+
+Run `python groq_diagnostic.py` to check key loading, list-model access, and a harmless structured request. The script prints sanitized provider error bodies and correlation headers for its fixed, non-patient prompts. Runtime application logs report categorized status, provider error type/code, model, endpoint and request ID, but omit error text and request content to avoid logging patient information. The adapter sends an explicit `AnnaBalla/1.0` User-Agent; this avoids the Cloudflare 1010 block observed with Python's default `urllib` signature.
 
 The Flask app stores bot turns under role `bot`, while the Groq adapter accepts `user` and `assistant`. Therefore prior bot messages are filtered out; recent user messages and the structured context are what can reach Groq.
 
-There is **no separate health-topic keyword gate** in the active request path. Any non-greeting, non-medicine message that reaches normal symptom processing may be sent when Groq is enabled. User text may include sensitive health information; enabling Groq sends eligible content to an external provider.
+There is **no separate health-topic keyword gate** in the active request path. Any non-greeting, non-medicine message that reaches normal symptom processing may be sent when Groq is enabled. Direct identifiers are not added to the structured reasoning payload, and user text may still include sensitive health information; enabling Groq sends eligible content to an external provider.
 
 ## Safety and latency limitation
 
-Deterministic emergency instructions and catalogue cards are assembled by the app, not trusted to the LLM. The current symptom flow nevertheless calls Groq after determining an emergency signal, so a slow provider may delay the already-determined warning.
-
-**Proposed, not implemented:** bypass Groq for confirmed or suspected emergency turns and add tests asserting no LLM call occurs in those cases. This documentation task does not change application behavior.
+Deterministic emergency instructions and catalogue cards are assembled by the app and remain authoritative. Confirmed or suspected emergency turns bypass Groq, and the external provider cannot downgrade an emergency or replace the local safety instruction. API failure therefore cannot disable emergency protection.
 

@@ -3,10 +3,12 @@
 Pipeline (every step is deterministic; no language model is involved):
 
     consultation state + symptom record + assessment
-      -> patient-level gates   emergency, condition, contradictions, protocol found,
-                               protocol approved by a verified clinician (exact
+      -> patient-level gates   active or unclear warning sign, condition, protocol
+                               found, protocol approved by a verified clinician (exact
                                content hash), protocol current, medicine indicated,
-                               age / minor, required patient information, population
+                               contradictions, population (age, pregnancy), and only
+                               the patient information the protocol's requirements
+                               block lists (see requirements())
       -> medicine-level checks per protocol option: medicine record exists,
                                formulation consistent with the record, every required
                                prescription field present, patient-specific safety
@@ -35,6 +37,8 @@ DIAGNOSIS_STATUS_POSSIBLE = "Possible condition (AI-generated assessment, not co
 TEXT = {
     "EMERGENCY": "You reported a warning sign that needs urgent medical care, so no prescription can be "
                  "prepared. Please get urgent medical care now.",
+    "WARNING_SIGN_UNCLEAR": "A possible warning sign could not be confirmed or ruled out, so a clinician needs to "
+                            "assess you before any prescription.",
     "NO_SYMPTOMS": "No current symptoms are recorded, so there is nothing to prescribe for.",
     "NO_CONDITION": "Your symptoms don't match any condition in my clinical rules, so there is no treatment "
                     "protocol to apply. Please see a doctor, who can examine you.",
@@ -55,18 +59,35 @@ TEXT = {
                      "advice is the recommended management.",
     "MINOR": "You are under 18, so medicine decisions must be made with a parent or guardian and a doctor or "
              "pharmacist.",
-    "AGE_UNKNOWN": "Your age is not known.",
+    "AGE_UNKNOWN": "Your age is not known. The protocol applies only to an age range, so it can't be checked.",
     "NAME_MISSING": "Your name, or another way to identify you, is needed for a prescription draft.",
-    "ALLERGIES_UNKNOWN": "Your allergies are not confirmed.",
-    "REGULAR_MEDS_UNKNOWN": "Your regular medicines are not confirmed.",
-    "ILLNESS_MEDS_UNKNOWN": "Your medicines already taken are not confirmed.",
-    "CONDITIONS_UNKNOWN": "Your long-term medical conditions are not confirmed.",
-    "PREGNANCY_UNKNOWN": "Whether you are pregnant or breastfeeding is not confirmed.",
+    "ALLERGIES_UNKNOWN": "Your allergies are not confirmed. Every medicine in the protocol must be checked "
+                         "against your allergies first.",
+    "REGULAR_MEDS_UNKNOWN": "Your regular medicines are not confirmed. They are needed to check for "
+                            "interactions with the protocol's medicines.",
+    "ILLNESS_MEDS_UNKNOWN": "Your medicines already taken are not confirmed. They are needed to avoid a "
+                            "double dose of the same ingredient.",
+    "CONDITIONS_UNKNOWN": "Your long-term medical conditions are not confirmed. Some conditions make the "
+                          "protocol's medicines unsafe.",
+    "PREGNANCY_UNKNOWN": "Whether you are pregnant is not confirmed. The protocol requires it because some "
+                         "of its medicines are not suitable in pregnancy.",
+    "BREASTFEEDING_UNKNOWN": "Whether you are breastfeeding is not confirmed. The protocol requires it.",
+    "ONSET_UNKNOWN": "When your symptoms started is not known. The protocol requires it.",
     "WEIGHT_REQUIRED": "Your weight is needed for this protocol and is not known.",
     "POPULATION_AGE": "This protocol does not cover your age group.",
     "POPULATION_PREGNANCY": "This protocol does not cover pregnancy or breastfeeding.",
     "SEE_DOCTOR_FIRST": "Your answers mean a doctor should see you first.",
     "NO_SUITABLE_MEDICINE": "None of the protocol's medicines is suitable for you without a clinician's review.",
+}
+
+# Patient information a protocol can require, in the order it is asked.
+REQUIREMENT_ORDER = ("age", "illness_medicines", "allergies", "regular_medicines", "conditions",
+                     "pregnancy", "breastfeeding", "weight", "onset", "name")
+_REQUIREMENT_CODE = {
+    "age": "AGE_UNKNOWN", "name": "NAME_MISSING", "allergies": "ALLERGIES_UNKNOWN",
+    "regular_medicines": "REGULAR_MEDS_UNKNOWN", "illness_medicines": "ILLNESS_MEDS_UNKNOWN",
+    "conditions": "CONDITIONS_UNKNOWN", "pregnancy": "PREGNANCY_UNKNOWN",
+    "breastfeeding": "BREASTFEEDING_UNKNOWN", "weight": "WEIGHT_REQUIRED", "onset": "ONSET_UNKNOWN",
 }
 
 
@@ -80,16 +101,136 @@ def _present(record: dict) -> list[str]:
 
 
 def emergency_reasons(state: dict, record: dict, signals=()) -> list[str]:
-    """Warning signs reported anywhere in the consultation."""
+    """Active warning signs (latest state, not earlier answers that were corrected)."""
+    from services import warning_signs   # local import avoids a cycle at start-up
     reasons = [str(s) for s in signals or []]
-    for key, entry in record["symptoms"].items():
-        if entry.get("warning") == "yes":
-            reasons.append(f"warning sign reported with {entry.get('label', key)}")
-    for spec in ck.rules().get("focused_questions") or []:
-        answer = (state.get("findings", {}).get(spec["id"]) or {}).get("answer")
-        if spec.get("type") == "red_flag" and answer and answer == spec.get("urgent_on"):
-            reasons.append(f"red flag: {spec['id']}")
+    for cid in warning_signs.active(state):
+        reasons.append(f"warning sign: {warning_signs.short(cid)}")
     return list(dict.fromkeys(reasons))
+
+
+def requirements(protocol: dict) -> dict:
+    """Protocol-specific information requirements.
+
+    A protocol's own ``requirements`` block wins. Without one, the requirements are
+    derived from what can actually change a decision for this protocol: its
+    medicines' allergy, interaction, condition and pregnancy rules and its
+    eligibility block. Only these fields are asked for or block a draft.
+    """
+    explicit = protocol.get("requirements")
+    options = protocol.get("medicine_options") or []
+    eligibility = protocol.get("eligibility") or {}
+    ingredients = [o.get("ingredient") for o in options if o.get("ingredient")]
+    relevant_conditions = sorted({c for i in ingredients for c in (ck.ingredient(i).get("condition_cautions") or {})
+                                  if c not in ("pregnancy", "regular alcohol use")})
+    if explicit:
+        fields = list(explicit.get("patient_information") or []) + list(explicit.get("medicine_safety") or []) \
+            + list(explicit.get("clinical_findings") or [])
+        if explicit.get("pregnancy") == "required":
+            fields.append("pregnancy")
+        if explicit.get("breastfeeding") == "required":
+            fields.append("breastfeeding")
+        if explicit.get("weight") == "required":
+            fields.append("weight")
+        relevant_conditions = explicit.get("relevant_conditions") or relevant_conditions
+        review = explicit.get("clinician_review", "required")
+    else:
+        fields = ["name", "age", "onset"]
+        if options:
+            fields += ["allergies", "illness_medicines"]
+            interacting = any(rule for rule in (ck.medicines().get("interactions") or [])
+                              for i in ingredients
+                              if {rule["a"], rule["b"]} & ({i} | {f"class:{c}" for c in ck.classes_of(i)}))
+            if interacting:
+                fields.append("regular_medicines")
+            if relevant_conditions:
+                fields.append("conditions")
+        pregnancy_caution = any("pregnancy" in (ck.ingredient(i).get("condition_cautions") or {}) for i in ingredients)
+        if eligibility.get("exclude_pregnancy") or pregnancy_caution:
+            fields.append("pregnancy")
+        if eligibility.get("exclude_pregnancy") and eligibility.get("exclude_breastfeeding", True):
+            fields.append("breastfeeding")
+        if eligibility.get("requires_weight"):
+            fields.append("weight")
+        review = "required"
+    ordered = [f for f in REQUIREMENT_ORDER if f in fields]
+    return {"fields": ordered, "relevant_conditions": relevant_conditions, "clinician_review": review,
+            "min_age_years": eligibility.get("min_age_years"), "max_age_years": eligibility.get("max_age_years"),
+            "exclude_pregnancy": bool(eligibility.get("exclude_pregnancy")),
+            "exclude_breastfeeding": bool(eligibility.get("exclude_pregnancy")
+                                          and eligibility.get("exclude_breastfeeding", True))}
+
+
+def field_known(state: dict, record: dict, field: str) -> bool:
+    profile = state["profile"]
+    if field == "age":
+        return profile.get("age") is not None and not profile.get("age_conflict")
+    if field == "name":
+        return bool(profile.get("name"))
+    if field in ("allergies", "regular_medicines", "illness_medicines", "conditions"):
+        return profile[field]["status"] in (patient_profile.NONE, patient_profile.REPORTED)
+    if field == "pregnancy":
+        return patient_profile.pregnancy_known(profile)
+    if field == "breastfeeding":
+        return patient_profile.breastfeeding_known(profile)
+    if field == "weight":
+        return profile.get("weight_kg") is not None
+    if field == "onset":
+        present = _present(record)
+        return bool(present) and all(record["symptoms"][k].get("onset") for k in present)
+    return True
+
+
+def missing_requirements(state: dict, record: dict, protocol: dict) -> list[str]:
+    return [f for f in requirements(protocol)["fields"] if not field_known(state, record, f)]
+
+
+def _ineligible(state: dict, protocol: dict) -> list[dict]:
+    """Eligibility failures that no further answer can fix."""
+    profile = state["profile"]
+    req = requirements(protocol)
+    out = []
+    age = profile.get("age")
+    if patient_profile.is_minor(profile):
+        out.append(_blocker("MINOR"))
+    elif age is not None:
+        low, high = req["min_age_years"], req["max_age_years"]
+        if (low is not None and age < low) or (high is not None and age > high):
+            out.append(_blocker("POPULATION_AGE"))
+    if (req["exclude_pregnancy"] and profile.get("pregnancy") == "pregnant") or \
+            (req["exclude_breastfeeding"] and profile.get("breastfeeding") == "yes"):
+        out.append(_blocker("POPULATION_PREGNANCY"))
+    return out
+
+
+def _candidates(pattern_ids: list[str]) -> list[dict]:
+    candidates = []
+    for pattern_id in pattern_ids:
+        found = ck.protocol_for([pattern_id])
+        if found and found["id"] not in [c["id"] for c in candidates]:
+            candidates.append(found)
+    return candidates
+
+
+def applicable_protocol(state: dict, record: dict, assessment: dict, signals=()) -> dict | None:
+    """The approved, current, complete protocol that could still produce a draft for this
+    patient, or None. Only then is the protocol's required information worth asking for."""
+    if emergency_reasons(state, record, signals) or not _present(record):
+        return None
+    from services import warning_signs
+    if any(warning_signs.urgency(c) == warning_signs.EMERGENCY for c in warning_signs.unclear(state)):
+        return None
+    candidates = _candidates([p["id"] for p in assessment.get("patterns") or []])
+    if len(candidates) != 1:
+        return None
+    protocol = candidates[0]
+    if not ck.protocol_authorized(protocol) or not _protocol_current(protocol):
+        return None
+    if not any(ck.option_complete(o) for o in protocol.get("medicine_options") or []):
+        return None
+    if _ineligible(state, protocol):
+        return None
+    return protocol
 
 
 def _formulation_consistent(option_formulation: str, record_formulations: list[str]) -> bool:
@@ -110,10 +251,18 @@ def _protocol_current(protocol: dict, today: date | None = None) -> bool:
 
 
 def evaluate(state: dict, record: dict, assessment: dict, emergency_signals=(), today: date | None = None) -> dict:
-    """Decide whether a prescription draft can be prepared, and prepare its lines."""
+    """Decide whether a prescription draft can be prepared, and prepare its lines.
+
+    Gates run in order and stop at the first one that makes further checks
+    meaningless (an emergency, no protocol, an unapproved or dose-less protocol),
+    so the reasons shown to the patient are the real ones rather than a list of
+    every missing field.
+    """
+    from services import warning_signs
     profile = state["profile"]
     decision = {"eligible": False, "blockers": [], "protocol": None, "items": [], "excluded": [],
-                "evidence": [], "condition": {"ids": [], "labels": [], "status": DIAGNOSIS_STATUS_POSSIBLE}}
+                "evidence": [], "missing": [], "requirements": None,
+                "condition": {"ids": [], "labels": [], "status": DIAGNOSIS_STATUS_POSSIBLE}}
     blockers = decision["blockers"]
     pattern_ids = [p["id"] for p in assessment.get("patterns") or []]
     decision["condition"]["ids"] = pattern_ids
@@ -123,6 +272,10 @@ def evaluate(state: dict, record: dict, assessment: dict, emergency_signals=(), 
     if emergency:
         blockers.append(_blocker("EMERGENCY"))
         return decision
+    unclear = [c for c in warning_signs.unclear(state) if warning_signs.urgency(c) == warning_signs.EMERGENCY]
+    if unclear:
+        blockers.append(_blocker("WARNING_SIGN_UNCLEAR", "; ".join(warning_signs.short(c) for c in unclear)))
+        return decision
     if not _present(record):
         blockers.append(_blocker("NO_SYMPTOMS"))
         return decision
@@ -130,11 +283,7 @@ def evaluate(state: dict, record: dict, assessment: dict, emergency_signals=(), 
         blockers.append(_blocker("NO_CONDITION"))
         return decision
 
-    candidates = []
-    for pattern_id in pattern_ids:
-        found = ck.protocol_for([pattern_id])
-        if found and found["id"] not in [c["id"] for c in candidates]:
-            candidates.append(found)
+    candidates = _candidates(pattern_ids)
     if not candidates:
         blockers.append(_blocker("NO_PROTOCOL"))
         return decision
@@ -145,6 +294,8 @@ def evaluate(state: dict, record: dict, assessment: dict, emergency_signals=(), 
     content_hash = ck.protocol_hash(protocol)
     decision["protocol"] = {"id": protocol["id"], "title": protocol["title"], "hash": content_hash,
                             "review_due": protocol.get("review_due"), "approval": None}
+    req = requirements(protocol)
+    decision["requirements"] = req
 
     try:
         approval = ck.protocol_approval(protocol)
@@ -153,44 +304,36 @@ def evaluate(state: dict, record: dict, assessment: dict, emergency_signals=(), 
         return decision
     if approval is None:
         blockers.append(_blocker("PROTOCOL_NOT_APPROVED"))
-    else:
-        decision["protocol"]["approval"] = {
-            "clinician": approval["full_name"], "council": approval["registration_council"],
-            "registration": approval["registration_number"], "approved_at": approval["approved_at"]}
+        if not _protocol_current(protocol, today):
+            blockers.append(_blocker("PROTOCOL_OUTDATED", f"review was due {protocol.get('review_due')}"))
+        return decision
+    decision["protocol"]["approval"] = {
+        "clinician": approval["full_name"], "council": approval["registration_council"],
+        "registration": approval["registration_number"], "approved_at": approval["approved_at"]}
     if not _protocol_current(protocol, today):
         blockers.append(_blocker("PROTOCOL_OUTDATED", f"review was due {protocol.get('review_due')}"))
+        return decision
     options = protocol.get("medicine_options") or []
     if not options:
         blockers.append(_blocker("NOT_INDICATED"))
+        return decision
+    if not any(ck.option_complete(o) for o in options):
+        blockers.append(_blocker("NO_SUITABLE_MEDICINE",
+                                 "the approved protocol does not specify complete prescribing details for any "
+                                 "medicine"))
+        return decision
 
     contradictions = [c for c in state.get("contradictions") or [] if not c.get("resolved")]
     if contradictions:
         blockers.append(_blocker("CONTRADICTORY_ANSWERS", "; ".join(c["text"] for c in contradictions)))
 
-    eligibility = protocol.get("eligibility") or {}
-    age = profile.get("age")
-    if patient_profile.is_minor(profile):
-        blockers.append(_blocker("MINOR"))
-    elif age is None:
-        blockers.append(_blocker("AGE_UNKNOWN"))
-    else:
-        low, high = eligibility.get("min_age_years"), eligibility.get("max_age_years")
-        if (low is not None and age < low) or (high is not None and age > high):
-            blockers.append(_blocker("POPULATION_AGE"))
-    if not profile.get("name"):
-        blockers.append(_blocker("NAME_MISSING"))
-    for field, code in (("allergies", "ALLERGIES_UNKNOWN"), ("regular_medicines", "REGULAR_MEDS_UNKNOWN"),
-                        ("illness_medicines", "ILLNESS_MEDS_UNKNOWN"), ("conditions", "CONDITIONS_UNKNOWN")):
-        if profile[field]["status"] in (patient_profile.UNKNOWN, patient_profile.NOT_SURE):
-            blockers.append(_blocker(code))
-    if eligibility.get("exclude_pregnancy"):
-        could_be_pregnant = profile.get("sex") != "male" and (age is None or 12 <= age <= 55)
-        if profile.get("pregnancy") in ("pregnant", "breastfeeding"):
-            blockers.append(_blocker("POPULATION_PREGNANCY"))
-        elif could_be_pregnant and profile.get("pregnancy") is None:
-            blockers.append(_blocker("PREGNANCY_UNKNOWN"))
-    if eligibility.get("requires_weight") and profile.get("weight_kg") is None:
-        blockers.append(_blocker("WEIGHT_REQUIRED"))
+    ineligible = _ineligible(state, protocol)
+    blockers.extend(ineligible)
+    if not any(b["code"] == "MINOR" for b in ineligible):
+        missing = missing_requirements(state, record, protocol)
+        decision["missing"] = missing
+        for field in missing:
+            blockers.append(_blocker(_REQUIREMENT_CODE[field]))
     if assessment.get("see_doctor_today"):
         blockers.append(_blocker("SEE_DOCTOR_FIRST", "; ".join(assessment["see_doctor_today"])))
 
@@ -249,6 +392,32 @@ def evaluate(state: dict, record: dict, assessment: dict, emergency_signals=(), 
     return decision
 
 
+def explain(decision: dict) -> dict:
+    """Plain-language explanation of the prescription decision for the consultation report.
+
+    Returns {"status": "draft_ready" | "not_prepared", "headline": str, "reasons": [str], "meaning": str}.
+    """
+    if decision.get("eligible"):
+        return {"status": "draft_ready", "headline": "A prescription draft can be prepared for clinician review.",
+                "reasons": [], "meaning": PENDING_LABEL + "."}
+    codes = [b["code"] for b in decision.get("blockers") or []]
+    reasons = [b["text"] for b in decision.get("blockers") or []]
+    if "EMERGENCY" in codes or "WARNING_SIGN_UNCLEAR" in codes:
+        meaning = "Your safety comes first: please get the urgent care described above."
+    elif "PROTOCOL_NOT_APPROVED" in codes:
+        meaning = ("This does not mean you need a prescription. For most situations like this the self-care and "
+                   "pharmacy information above is the usual management; a doctor or pharmacist can advise on "
+                   "doses.")
+    elif "NOT_INDICATED" in codes:
+        meaning = "The recommended management is the self-care advice above."
+    elif set(codes) & set(_REQUIREMENT_CODE.values()):
+        meaning = "Only the information listed above is needed; nothing else is required for this protocol."
+    else:
+        meaning = "A doctor can examine you and decide on treatment."
+    return {"status": "not_prepared", "headline": "No prescription draft was prepared.",
+            "reasons": reasons, "meaning": meaning}
+
+
 def build_draft(state: dict, record: dict, assessment: dict, plan: dict, decision: dict) -> dict:
     """The structured draft document stored for clinician review. Values are copied, never generated."""
     if not decision.get("eligible"):
@@ -266,6 +435,7 @@ def build_draft(state: dict, record: dict, assessment: dict, plan: dict, decisio
             "sex": profile.get("sex"),
             "weight_kg": profile.get("weight_kg"),
             "pregnancy": profile.get("pregnancy"),
+            "breastfeeding": profile.get("breastfeeding"),
             "allergies": patient_profile.describe_list(profile, "allergies"),
             "conditions": patient_profile.describe_list(profile, "conditions"),
             "regular_medicines": patient_profile.describe_list(profile, "regular_medicines"),
