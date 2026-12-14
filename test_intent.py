@@ -196,7 +196,11 @@ class ConversationTests(unittest.TestCase):
             reply = self._chat(client, "fever")
             self.assertEqual(reply.count("?"), 1)
             self.assertIn("yourself", reply)
-            self.assertIn("When did your fever start", self._chat(client, "myself"))
+            # Once it is the patient's own fever, the consultation starts with the fever's
+            # emergency screen (one question), not a fixed questionnaire.
+            reply = self._chat(client, "myself")
+            self.assertIn("You mentioned fever", reply)
+            self.assertEqual(reply.count("?"), 1)
 
     def test_medicine_information_has_no_doses(self):
         with app.test_client() as client:

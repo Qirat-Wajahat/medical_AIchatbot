@@ -1,0 +1,62 @@
+{% extends 'rx_base.html' %}
+{% block title %}{% if rx.status == 'authorized' %}Prescription{% else %}Prescription draft{% endif %} – Anna Balla{% endblock %}
+{% block body %}
+{% if rx.status == 'authorized' %}
+<div class="rx-status rx-status-authorized" role="status">
+    <strong>AUTHORIZED PRESCRIPTION</strong>
+    <span>Authorized by {{ clinician.full_name }} ({{ clinician.registration_council }} {{ clinician.registration_number }}) on {{ rx.authorized_at }}. Verification code <code>{{ code }}</code>.</span>
+</div>
+{% elif rx.status == 'pending_review' %}
+<div class="rx-status rx-status-pending" role="status">
+    <strong>PENDING CLINICIAN REVIEW — NOT AN AUTHORIZED PRESCRIPTION</strong>
+    <span>A clinician has not reviewed this yet. Do not use it to buy or take medicine.</span>
+</div>
+{% elif rx.status == 'rejected' %}
+<div class="rx-status rx-status-pending" role="status">
+    <strong>REJECTED BY A CLINICIAN</strong>
+    <span>{{ rx.rejection_reason }}. Do not use this draft. Please see a doctor.</span>
+</div>
+{% else %}
+<div class="rx-status rx-status-pending" role="status">
+    <strong>SUPERSEDED</strong><span>A newer version of this prescription exists. Do not use this version.</span>
+</div>
+{% endif %}
+
+<section class="rx-card">
+    <h1>{% if rx.status == 'authorized' %}Prescription{% else %}Prescription draft{% endif %}</h1>
+    <p class="rx-small">ID {{ rx.id[:8] }} · version {{ rx.version }} · prepared {{ draft.prepared_at }}</p>
+    <dl class="rx-facts">
+        <dt>Patient</dt><dd>{{ draft.patient.name }} <span class="rx-muted">({{ draft.patient.name_status }})</span></dd>
+        <dt>Age</dt><dd>{{ draft.patient.age }} years</dd>
+        <dt>Allergies</dt><dd>{{ draft.patient.allergies }}</dd>
+        <dt>Long-term conditions</dt><dd>{{ draft.patient.conditions }}</dd>
+        <dt>Regular medicines</dt><dd>{{ draft.patient.regular_medicines }}</dd>
+        <dt>Medicines already taken</dt><dd>{{ draft.patient.illness_medicines }}</dd>
+        <dt>Main complaint</dt><dd>{{ draft.clinical.complaint|join('; ') }}</dd>
+        <dt>Assessment</dt><dd>{{ draft.clinical.assessment|join('; ') }}</dd>
+        <dt>Diagnosis status</dt><dd>{% if rx.status == 'authorized' and rx.diagnosis_confirmed %}Working diagnosis confirmed by the authorizing clinician{% else %}{{ draft.clinical.diagnosis_status }}{% endif %}</dd>
+    </dl>
+
+    <h2>Medication</h2>
+    <div class="rx-table-wrap"><table class="rx-table">
+        <thead><tr>{% for key, label in columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for item in draft["items"] %}<tr>{% for key, label in columns %}<td>{{ item[key] if item[key] else ('Not specified' if key == 'brand' else 'MISSING') }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% for item in draft["items"] %}
+    <p class="rx-small"><strong>{{ item.medicine }}</strong>: {{ item.purpose }}.{% if item.timing %} Timing: {{ item.timing }}.{% endif %}{% if item.interval %} Interval: {{ item.interval }}.{% endif %}{% if item.max_dose %} Maximum: {{ item.max_dose }}.{% endif %}{% if item.monitoring %} Monitoring: {{ item.monitoring }}.{% endif %} {{ item.precautions|join(' ') }}</p>
+    {% endfor %}
+    {% for e in draft.excluded %}<p class="rx-small rx-excluded">Not included: {{ e.medicine }}. {% for r in e.reasons %}{{ r.text }} {% endfor %}</p>{% endfor %}
+
+    <h2>Self-care and follow-up</h2>
+    <ul>{% for line in draft.non_medicine_management %}<li>{{ line }}</li>{% endfor %}{% for line in draft.follow_up %}<li>{{ line }}</li>{% endfor %}</ul>
+    <h2>Get urgent medical care for</h2>
+    <ul>{% for line in draft.warning_signs %}<li>{{ line }}</li>{% endfor %}</ul>
+
+    <h2>Documents</h2>
+    <p class="rx-links">
+        {% if rx.status != 'authorized' %}<a class="rx-button" href="{{ url_for('prescriptions.draft_pdf', rx_id=rx.id) }}">Open draft document (PDF)</a>{% endif %}
+        {% if rx.status == 'authorized' %}<a class="rx-button" href="{{ url_for('prescriptions.authorized_pdf', rx_id=rx.id) }}">Open authorized prescription (PDF)</a>{% endif %}
+    </p>
+    <p class="rx-small rx-muted">Protocol: {{ draft.protocol.title }} (this protocol version was approved by a verified clinician on {{ draft.protocol.approval.approved_at }}; that clinician is not the prescriber). Sources: {{ draft.sources|join('; ') }}.</p>
+</section>
+{% endblock %}

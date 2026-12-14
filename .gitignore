@@ -45,3 +45,12 @@ nltk_data/
 
 # Secrets
 .env
+
+# Prescription database and generated documents (contain patient data)
+instance/
+
+# Generated test documents
+test_output/
+
+.vercel
+.env*

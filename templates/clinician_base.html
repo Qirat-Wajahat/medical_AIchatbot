@@ -1,0 +1,8 @@
+{% extends 'rx_base.html' %}
+{% block tagline %}Clinician portal{% endblock %}
+{% block actions %}
+{% if account %}<span class="rx-who">{{ account.full_name }}</span>
+<a class="btn-ghost" href="{{ url_for('prescriptions.queue') }}">Review queue</a>
+<a class="btn-ghost" href="{{ url_for('prescriptions.protocols') }}">Protocols</a>
+<form method="post" action="{{ url_for('prescriptions.logout') }}" class="rx-inline"><button class="btn-ghost" type="submit">Log out</button></form>{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "purpose": "Maps each medicine ingredient that an approved care protocol may mention to one exact product in data/medicines.json, so a medicine card can show a real product photo and product page. The mapping is presentation only: it never decides whether a medicine is suitable (the protocol and the safety checks in clinical_knowledge do).",
+    "selection_rule": "Single-ingredient adult product whose catalogue name states the same ingredient and an ordinary adult strength; no combination, children's, night or extra-strength products. The service re-checks at load time that the product's ingredients are exactly the mapped ingredient and that its image is an https URL on an allowed host.",
+    "not_a_recommendation": "A product is an example of the ingredient. Any brand with the same ingredient and strength is equivalent; no brand is endorsed.",
+    "product_page_base": "https://www.dvago.pk",
+    "allowed_image_hosts": [
+      "dvago-assets.s3.ap-southeast-1.amazonaws.com",
+      "www.dvago.pk"
+    ],
+    "checked": "2026-12-13: image URLs and product pages returned HTTP 200. Not reviewed by a clinician or pharmacist.",
+    "review_status": "needs_pharmacist_review",
+    "display_rule": "Cards show the brand and form only. The pack strength is visible in the photo and on the product page; it is not presented as a dose."
+  },
+  "examples": {
+    "paracetamol": {
+      "product": "Calpol Tablets 500Mg  (1 Strip = 10 Tablets)",
+      "display_name": "Calpol tablets",
+      "strength": "500 mg tablet"
+    },
+    "ibuprofen": {
+      "product": "Brufen Tablets 200Mg (1 Strip = 10 Tablets)",
+      "display_name": "Brufen tablets",
+      "strength": "200 mg tablet"
+    },
+    "cetirizine": {
+      "product": "Rigix Tablets 10Mg (1 Box = 2 Strips) (1 Strip = 15 Tablets)",
+      "display_name": "Rigix tablets",
+      "strength": "10 mg tablet"
+    },
+    "oral rehydration salts": {
+      "product": "Osmolar Ors Powder (1 Box = 20 Sachets)",
+      "display_name": "Osmolar ORS sachets",
+      "strength": "oral rehydration powder (sachet)"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{% extends 'rx_base.html' %}
+{% block title %}Verify a prescription – Anna Balla{% endblock %}
+{% block body %}
+<section class="rx-card">
+    <h1>Prescription verification</h1>
+    {% if rx and rx.status == 'authorized' and rx.hash_intact %}
+    <p class="rx-status rx-status-authorized"><strong>Valid authorized prescription</strong><span>Code {{ code|upper }} matches version {{ rx.version }}, authorized by {{ clinician.full_name }} ({{ clinician.registration_council }} {{ clinician.registration_number }}) on {{ rx.authorized_at }}.</span></p>
+    {% elif rx %}
+    <p class="rx-status rx-status-pending"><strong>Not valid for dispensing</strong><span>This code belongs to a prescription whose status is: {{ rx.status|replace('_', ' ') }}.</span></p>
+    {% else %}
+    <p class="rx-status rx-status-pending"><strong>Unknown code</strong><span>No prescription matches this verification code.</span></p>
+    {% endif %}
+    <p class="rx-small rx-muted">This page shows no patient information.</p>
+</section>
+{% endblock %}

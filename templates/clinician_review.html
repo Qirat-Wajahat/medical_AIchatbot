@@ -1,0 +1,92 @@
+{% extends 'clinician_base.html' %}
+{% block title %}Review {{ rx.id[:8] }} – Anna Balla{% endblock %}
+{% block body %}
+{% if error %}<p class="rx-error" role="alert">{{ error }}</p>{% endif %}
+{% if rx.status == 'authorized' %}
+<div class="rx-status rx-status-authorized" role="status"><strong>AUTHORIZED</strong><span>By {{ clinician.full_name }} ({{ clinician.registration_council }} {{ clinician.registration_number }}) at {{ rx.authorized_at }}. Verification code <code>{{ code }}</code>. This version can no longer be changed; use an amendment.</span></div>
+{% elif rx.status == 'pending_review' %}
+<div class="rx-status rx-status-pending" role="status"><strong>PENDING CLINICIAN REVIEW — NOT AN AUTHORIZED PRESCRIPTION</strong><span>Prepared automatically from protocol {{ draft.protocol.title }}.</span></div>
+{% else %}
+<div class="rx-status rx-status-pending" role="status"><strong>{{ rx.status|replace('_', ' ')|upper }}</strong><span>{% if rx.rejection_reason %}Reason: {{ rx.rejection_reason }}{% endif %}</span></div>
+{% endif %}
+{% if not rx.hash_intact %}<p class="rx-error" role="alert">Integrity check failed: the stored content does not match its hash. Do not authorize.</p>{% endif %}
+
+<div class="rx-grid">
+<section class="rx-card">
+    <h1>Draft {{ rx.id[:8] }} v{{ rx.version }}</h1>
+    {% if rx.amendment_note %}<p class="rx-small">Amendment of a previous version: {{ rx.amendment_note }}</p>{% endif %}
+    <dl class="rx-facts">
+        <dt>Patient</dt><dd>{{ draft.patient.name }} <span class="rx-muted">({{ draft.patient.name_status }})</span></dd>
+        <dt>Age / sex</dt><dd>{{ draft.patient.age }} years / {{ draft.patient.sex or 'not recorded' }}</dd>
+        <dt>Pregnancy</dt><dd>{{ draft.patient.pregnancy or 'not recorded' }}</dd>
+        <dt>Allergies</dt><dd>{{ draft.patient.allergies }}</dd>
+        <dt>Conditions</dt><dd>{{ draft.patient.conditions }}</dd>
+        <dt>Regular medicines</dt><dd>{{ draft.patient.regular_medicines }}</dd>
+        <dt>Taken for this illness</dt><dd>{{ draft.patient.illness_medicines }}</dd>
+        <dt>Complaint</dt><dd>{{ draft.clinical.complaint|join('; ') }}</dd>
+        <dt>Findings</dt><dd>{{ draft.clinical.findings|join(' ') or 'none' }}</dd>
+        <dt>Assessment</dt><dd>{{ draft.clinical.assessment|join('; ') }} <span class="rx-muted">({{ draft.clinical.diagnosis_status }})</span></dd>
+    </dl>
+    <h2>Medication (copied from the approved protocol)</h2>
+    <div class="rx-table-wrap"><table class="rx-table">
+        <thead><tr>{% for key, label in columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for item in draft["items"] %}<tr>{% for key, label in columns %}<td>{{ item[key] if item[key] else ('Not specified' if key == 'brand' else 'MISSING') }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% for item in draft["items"] %}<p class="rx-small"><strong>{{ item.medicine }}</strong>: {% if item.timing %}timing {{ item.timing }}; {% endif %}{% if item.interval %}interval {{ item.interval }}; {% endif %}{% if item.max_dose %}maximum {{ item.max_dose }}; {% endif %}{% if item.monitoring %}monitoring {{ item.monitoring }}; {% endif %}{{ item.precautions|join(' ') }}</p>{% endfor %}
+    {% for e in draft.excluded %}<p class="rx-small rx-excluded">Not included: {{ e.medicine }}. {% for r in e.reasons %}{{ r.text }} {% endfor %}</p>{% endfor %}
+    {% if missing %}<p class="rx-error">Incomplete: {{ missing|join(', ') }}. This draft cannot be authorized.</p>{% endif %}
+    <h2>Evidence</h2>
+    <ul class="rx-small">{% for e in draft.evidence %}<li>{{ e.title }} ({{ e.kind }}{% if e.matched %}, matched{% endif %}) – {{ e.sources|join('; ') }}</li>{% endfor %}</ul>
+    <p class="rx-small rx-muted">Protocol {{ draft.protocol.id }} · hash {{ draft.protocol.hash[:16] }} · approved by {{ draft.protocol.approval.clinician }} at {{ draft.protocol.approval.approved_at }}</p>
+    <p class="rx-links"><a class="rx-button rx-button-quiet" href="{{ url_for('prescriptions.draft_pdf', rx_id=rx.id) }}">Draft PDF</a>{% if rx.status == 'authorized' %}<a class="rx-button" href="{{ url_for('prescriptions.authorized_pdf', rx_id=rx.id) }}">Authorized PDF</a>{% endif %}</p>
+</section>
+
+<aside>
+{% if rx.status == 'pending_review' %}
+<section class="rx-card">
+    <h2>Authorize</h2>
+    {% if can_authorize and not missing and rx.hash_intact %}
+    <form method="post" action="{{ url_for('prescriptions.authorize', rx_id=rx.id) }}" class="rx-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="content_hash" value="{{ rx.content_hash }}">
+        <label class="rx-check"><input type="checkbox" name="attest" value="yes"> I have reviewed this patient's consultation and take clinical responsibility for this prescription.</label>
+        <label class="rx-check"><input type="checkbox" name="confirm_diagnosis" value="yes"> I confirm the working diagnosis.</label>
+        <label>Your password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="rx-button" type="submit">Authorize prescription</button>
+    </form>
+    {% else %}<p class="rx-small">Authorization is not available{% if not can_authorize %}: your registration has not been checked{% endif %}.</p>{% endif %}
+</section>
+<section class="rx-card">
+    <h2>Reject</h2>
+    <form method="post" action="{{ url_for('prescriptions.reject', rx_id=rx.id) }}" class="rx-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Reason <textarea name="reason" rows="2" required></textarea></label>
+        <button class="rx-button rx-button-quiet" type="submit">Reject draft</button>
+    </form>
+</section>
+{% endif %}
+{% if rx.status in ('pending_review', 'authorized') and can_authorize %}
+<section class="rx-card">
+    <h2>Amend</h2>
+    <p class="rx-small">An amendment creates a new version that needs authorization again; this version is kept and marked superseded.</p>
+    <form method="post" action="{{ url_for('prescriptions.amend', rx_id=rx.id) }}" class="rx-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% for item in draft["items"] %}<label class="rx-check"><input type="checkbox" name="remove" value="{{ item.ingredient }}"> Remove {{ item.medicine }}</label>{% endfor %}
+        <label>Amendment note <textarea name="note" rows="2" required></textarea></label>
+        <label>Your password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="rx-button rx-button-quiet" type="submit">Create amended version</button>
+    </form>
+</section>
+{% endif %}
+<section class="rx-card">
+    <h2>Patient's messages</h2>
+    <ul class="rx-small">{% for m in snapshot.patient_messages %}<li>{{ m }}</li>{% endfor %}</ul>
+    {% if snapshot.unknown %}<h2>Still unknown</h2><ul class="rx-small">{% for u in snapshot.unknown %}<li>{{ u }}</li>{% endfor %}</ul>{% endif %}
+</section>
+<section class="rx-card">
+    <h2>Audit trail</h2>
+    <ul class="rx-small">{% for h in history %}<li>{{ h.at }} – {{ h.action|replace('_', ' ') }} by {{ h.actor }}</li>{% endfor %}</ul>
+</section>
+</aside>
+</div>
+{% endblock %}

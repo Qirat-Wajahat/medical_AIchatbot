@@ -99,7 +99,8 @@ _PROTECTED = {"what", "with", "this", "that", "they", "them", "then", "have", "h
               "please", "thanks", "hello", "hurts", "hurting", "since", "still", "every", "today",
               "night", "brother", "sister", "mother", "father", "friend", "people", "cures",
               "cured", "tired", "tried", "chess", "cheat", "these", "those", "their", "other",
-              "feeling", "feel", "fine", "pains", "paint", "breath", "breathe", "cold", "colds"}
+              "feeling", "feel", "fine", "pains", "paint", "breath", "breathe", "cold", "colds",
+              "allergic", "pregnant", "diabetic", "asthmatic", "panadol", "brufen", "calpol"}
 
 
 def normalize(text: str) -> str:
@@ -127,12 +128,20 @@ def normalize(text: str) -> str:
 
 # ---------------------------------------------------------------- feature patterns
 
+SALAM = (r"(?:as+-?\s*sala+m+(?:\s*[-']?\s*(?:u|o|o-|ul|ulaikum)?\s*[-']?\s*"
+         r"(?:a?lai?kum|alaykum|alykum|alekum|alaikom|alaikoum))?|salaa?m|aoa|slm)")
 _GREETING_ONLY = re.compile(
-    r"^(?:(?:hi|hey|hello|hiya|yo|salam|assalam(?:u|o)?\s*alaikum|greetings|good\s+"
-    r"(?:morning|afternoon|evening|day))(?:\s+(?:there|anna(?:\s+balla)?|again))?[\s!.,]*)+$")
+    rf"^(?:(?:hi|hey|hello|hiya|yo|{SALAM}|greetings|good\s+"
+    r"(?:morning|afternoon|evening|day))(?:\s*,?\s*(?:there|anna(?:\s+balla)?|again|doctor|doc|sir|"
+    r"madam|ma'am))?[\s!.,]*)+$")
 _GREETING_PREFIX = re.compile(
-    r"^(?:hi|hey|hello|hiya|salam|good\s+(?:morning|afternoon|evening))(?:\s+(?:there|anna"
-    r"(?:\s+balla)?))?[\s,!.]+")
+    rf"^(?:hi|hey|hello|hiya|{SALAM}|good\s+(?:morning|afternoon|evening))(?:\s*,?\s*(?:there|anna"
+    r"(?:\s+balla)?|doctor|doc|sir|madam))?[\s,!.]+")
+_SALAM_START = re.compile(rf"^\s*{SALAM}\b", re.IGNORECASE)
+
+
+def starts_with_salam(text: str) -> bool:
+    return bool(_SALAM_START.search((text or "").lower()))
 
 _NAME_PATTERNS = [
     re.compile(r"\bmy name(?:'s| is)\s+(?P<name>[a-z][a-z'\-]+(?:\s+[a-z][a-z'\-]+)?)"),
@@ -186,9 +195,12 @@ _SELF_ASSERTION = re.compile(
     r"suffer|suffering|experience|experiencing|caught|developed|woke up|can't|cannot|also)|"
     r"i'm\s+(?:having|feeling|suffering|experiencing|getting|coughing|sneezing|vomiting|"
     r"so|very|really|still|now|also|a bit|sick|ill|unwell|dizzy|nauseous|tired|bleeding)|"
-    r"my\s+(?:head|stomach|tummy|belly|throat|chest|back|ear|ears|tooth|teeth|eye|eyes|nose|"
-    r"skin|body|leg|legs|arm|arms|joints?|muscles?|neck|temperature)\b|"
-    r"(?:hurts|aching|is sore|is pounding) me)")
+    r"my\s+(?:(?:left|right)\s+)?(?:head|stomach|tummy|belly|throat|chest|back|ear|ears|tooth|teeth|eye|eyes|nose|"
+    r"skin|body|leg|legs|arm|arms|joints?|muscles?|neck|temperature|hands?|wrists?|fingers?|thumbs?|"
+    r"elbows?|shoulders?|knees?|ankles?|foot|feet|toes?|hips?)\b|"
+    r"(?:hurts|aching|is sore|is pounding) me|"
+    # "I'm shivering", "I'm shaking"; and "it burns / hurts / stings when I pee"
+    r"i'm\s+\w+ing\b|it\s+(?:burns|hurts|stings|aches)\s+when\s+i\b)")
 _BODY_PAIN = re.compile(
     r"\bmy\s+(?P<part>head|stomach|tummy|belly|throat|chest|back|ear|ears|tooth|teeth|eye|eyes|"
     r"neck|legs?|arms?|joints?|muscles?|body)\s+(?:is\s+|are\s+|keeps\s+|has\s+been\s+)?"
@@ -234,6 +246,10 @@ _ELLIPTICAL = re.compile(
 _AFFIRM = re.compile(r"^(?:yes|yeah|yep|yup|ya|y|sure|correct|right|i do|i am|i have|still|"
                      r"it's me|me|myself|for me|i'm the one|yes i (?:do|am|have)|"
                      r"yes,? (?:still|it's me|me|myself)|still have it|i still have it)\b")
+_ONSET_ONLY = re.compile(r"^(?:it |i've had it |i have had it )?(?:started |began |since |from |for )?(?:about |around )?"
+                         r"(?:today|yesterday|last night|this (?:morning|afternoon|evening)|tonight|"
+                         r"(?:\d+|a|an|one|two|three|four|five|six|seven|a few|a couple of) "
+                         r"(?:hours?|days?|weeks?)(?: ago)?)\W*$")
 _NEGATE = re.compile(r"^(?:no|nope|nah|not really|no it's gone|it's gone|gone|not anymore|"
                      r"no longer|it went away|just curious|general|information|info|"
                      r"just (?:info|information|asking|wondering)|i'm just asking)\b")
@@ -275,6 +291,13 @@ def _detect_aspect(text: str) -> str:
     return "summary"
 
 
+_STATE_VERBS = frozenset((
+    "drooling", "vomiting", "bleeding", "coughing", "sneezing", "shaking", "shivering", "sweating",
+    "wheezing", "fainting", "itching", "burning", "aching", "choking", "struggling", "suffering",
+    "feeling", "having", "getting", "hurting", "dying", "gasping", "panting", "fine", "okay", "sick",
+))
+
+
 def _extract_name(text: str) -> str | None:
     for pattern in _NAME_PATTERNS:
         match = pattern.search(text)
@@ -285,6 +308,8 @@ def _extract_name(text: str) -> str | None:
         for word in words:
             if word in _NOT_NAMES or word in _INFORMAL.values() or len(word) < 2:
                 break
+            if pattern is not _NAME_PATTERNS[0] and word in _STATE_VERBS:
+                break         # "I'm drooling", "I'm vomiting" describe the patient, not a name
             if any(word in alias.split() for aliases in SYMPTOM_ALIASES.values() for alias in aliases):
                 break
             clean.append(word)
@@ -293,9 +318,16 @@ def _extract_name(text: str) -> str | None:
     return None
 
 
+# "My throat is very sore" / "my throat hurts": a symptom report the fixed aliases miss.
+_THROAT_REPORT = re.compile(r"\bthroat (?:is |feels |has been )?(?:very |really |so |quite |a bit |a little |"
+                            r"extremely )?(?:sore|painful|scratchy|raw|hurting|hurts|aching|irritated)\b")
+
+
 def _symptoms_in(text: str):
     analysis = analyze_symptoms(text)
     symptoms = list(dict.fromkeys(analysis.confirmed + analysis.suspected + analysis.negated))
+    if _THROAT_REPORT.search(text) and "sore throat" not in symptoms:
+        symptoms.append("sore throat")
     for match in _BODY_PAIN.finditer(text):
         mapped = _BODY_PART_SYMPTOM.get(match.group("part"), f"{match.group('part')} pain")
         if mapped not in symptoms:
@@ -382,7 +414,9 @@ def classify(message: str, context: dict | None = None, extra_medicine_names=())
 
     # 2) Pending clarification answers
     if pending.get("type") in ("past", "self_or_info") and len(core.split()) <= 8:
-        if _AFFIRM.search(core):
+        # "fever" -> "are you experiencing it yourself?" -> "today" / "since 2 days": telling us
+        # when it started is a yes.
+        if _AFFIRM.search(core) or (pending.get("type") == "self_or_info" and _ONSET_ONLY.match(core)):
             result.intent = SYMPTOM_REPORT
             result.subject = "self"
             result.temporal = "current"

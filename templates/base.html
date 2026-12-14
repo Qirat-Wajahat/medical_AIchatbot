@@ -7,6 +7,7 @@
     <meta name="description" content="Anna Balla – a medical information assistant for general health questions.">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/rx.css') }}">
     <title>{% block title %}Anna Balla Chat_Bot{% endblock %}</title>
 </head>
 <body>
@@ -206,11 +207,26 @@
 
         function markBrokenImages(root) {
             root.querySelectorAll('img').forEach((img) => {
-                img.loading = 'lazy';
-                img.addEventListener('error', () => {
-                    img.classList.add('image-failed');
-                    img.alt = img.alt || 'Image unavailable';
-                }, { once: true });
+                if (!img.getAttribute('loading')) img.loading = 'lazy';
+                const showFallback = () => {
+                    // the image may sit inside a link, so look in the whole image box
+                    const box = img.closest('.medicine-image-wrap, .consult-med-image-wrap') || img.parentElement;
+                    const fallback = box
+                        ? box.querySelector('.medicine-image-fallback, .consult-med-image-fallback')
+                        : null;
+                    if (fallback) {
+                        img.hidden = true;
+                        fallback.hidden = false;
+                    } else {
+                        img.classList.add('image-failed');
+                        img.alt = img.alt || 'Image unavailable';
+                    }
+                };
+                img.addEventListener('error', showFallback, { once: true });
+                // An image can fail before this listener exists (fast network error or cache).
+                if (img.loading !== 'lazy' && img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+                    showFallback();
+                }
             });
         }
 

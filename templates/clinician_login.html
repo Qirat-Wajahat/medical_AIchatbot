@@ -1,0 +1,14 @@
+{% extends 'clinician_base.html' %}
+{% block title %}Clinician login – Anna Balla{% endblock %}
+{% block body %}
+<section class="rx-card rx-narrow">
+    <h1>Clinician login</h1>
+    <p class="rx-small rx-muted">For registered clinicians who review prescription drafts. Accounts are created by the administrator.</p>
+    {% if error %}<p class="rx-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="rx-form">
+        <label>Username <input name="username" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="rx-button" type="submit">Log in</button>
+    </form>
+</section>
+{% endblock %}

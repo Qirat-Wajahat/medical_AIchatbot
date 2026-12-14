@@ -1,0 +1,15 @@
+# Allowlist: upload only what the app needs. Everything else (.env with the Groq key,
+# .venv, instance/ with the local prescription database, tests, benchmarks) stays local.
+/*
+!wsgi.py
+!app_flask.py
+!prescriptions_web.py
+!requirements.txt
+!services
+!utils
+!models
+!data
+!static
+!templates
+models/*.pkl
+**/__pycache__

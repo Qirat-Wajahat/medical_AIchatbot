@@ -1,8 +1,10 @@
 # Anna Balla Medical AI Chatbot
 
-A Flask-based educational chatbot that combines deterministic symptom analysis, safety checks, a local medicine-product catalogue, and optional Groq-generated conversational responses.
+A Flask-based educational chatbot that combines deterministic symptom analysis, safety checks, a local medicine-product catalogue, and Groq-assisted structured reasoning with deterministic fallback.
 
 The application does not diagnose diseases. Catalogue matches are not prescriptions or individualized treatment recommendations. Consult a qualified healthcare professional for medical concerns and local emergency services in an emergency.
+
+https://anna-balla-medical-chatbot.vercel.app
 
 ## Features
 
@@ -11,7 +13,7 @@ The application does not diagnose diseases. Catalogue matches are not prescripti
 - Deterministic emergency and possible-overdose checks.
 - Symptom-to-product catalogue matching using `data/medicines.json`.
 - Verbatim display of a selected product's stored usage text.
-- Optional Groq response generation; it can be disabled with `GROQ_LLM_ENABLED=0`.
+- Groq-assisted message understanding, adaptive questioning and condition assessment; it can be disabled with `GROQ_LLM_ENABLED=0`.
 
 When Groq is enabled, recent eligible user messages and symptom context may be sent to the external provider. The active symptom path has no separate health-topic keyword gate. Review [Models and AI](./docs/MODELS_AND_AI.md) before enabling the integration.
 
