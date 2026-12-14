@@ -1,3 +1,4 @@
+import functools
 import re
 from dataclasses import dataclass, field
 
@@ -16,6 +17,10 @@ class SymptomAnalysis:
     symptom_sequence: list[str] = field(default_factory=list)
     reported_food_context: list[str] = field(default_factory=list)
 
+
+_LIMB_PARTS = ("hand", "hands", "wrist", "wrists", "finger", "fingers", "thumb", "arm", "arms", "elbow",
+               "shoulder", "shoulders", "leg", "legs", "knee", "knees", "ankle", "ankles", "foot", "feet",
+               "toe", "toes", "hip", "hips", "joint", "joints")
 
 SYMPTOM_ALIASES = {
     "flu-like illness": ("flu", "influenza", "flu-like", "the flu"),
@@ -45,10 +50,24 @@ SYMPTOM_ALIASES = {
     ),
     "rash": ("rash", "skin rash", "hives"),
     "itching": ("itching", "itchy", "itch"),
-    "urinary burning": ("burning urination", "burning when urinating", "painful urination"),
+    "urinary burning": ("burning urination", "burning when urinating", "painful urination",
+                        "burns when i pee", "burning when i pee", "burning when i urinate", "burning when peeing",
+                        "stings when i pee", "hurts when i pee", "pain when i pee", "pain when peeing",
+                        "burning when passing urine", "burning feeling when passing urine",
+                        "pain when passing urine"),
     "fatigue": ("fatigue", "tired", "tiredness", "weak", "weakness", "lazy", "laziness"),
     "dizziness": ("dizzy", "dizziness", "lightheaded"),
     "blood in stool": ("blood in stool", "bloody stool", "bloody diarrhea"),
+    "back pain": ("back pain", "backache", "back ache", "pain in my back", "lower back pain",
+                  "my back hurts", "back is hurting"),
+    "limb or joint pain": tuple(
+        form.format(part=part)
+        for part in _LIMB_PARTS
+        for form in ("pain in my {part}", "pain in the {part}", "pain in {part}", "{part} pain",
+                     "{part} hurts", "{part} hurt", "{part} is hurting", "{part} is painful", "{part} is sore",
+                     "{part} aches", "{part} are hurting", "{part} are sore",
+                     "sore {part}", "painful {part}", "aching {part}")
+    ) + ("limb or joint pain", "joints hurt"),  # plain "joint pain" stays body aches (a dengue sign)
 }
 
 EMERGENCY_ALIASES = {
@@ -127,6 +146,12 @@ def _mention_status(clause: str, alias: str) -> str | None:
     return status
 
 
+@functools.lru_cache(maxsize=None)
+def _alias_pattern(alias: str) -> re.Pattern:
+    # Cached: with several hundred aliases, re's own cache (512 entries) would be thrashed.
+    return re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)", re.IGNORECASE)
+
+
 def _find_status(text: str, aliases: tuple[str, ...]) -> tuple[str | None, int | None]:
     matches = []
     start = 0
@@ -134,7 +159,7 @@ def _find_status(text: str, aliases: tuple[str, ...]) -> tuple[str | None, int |
         end = boundary.start() if boundary else len(text)
         clause = text[start:end]
         for alias in aliases:
-            pattern = re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)", re.IGNORECASE)
+            pattern = _alias_pattern(alias)
             for match in pattern.finditer(clause):
                 matches.append((start + match.start(), _mention_status(clause, alias)))
         start = boundary.end() if boundary else len(text)

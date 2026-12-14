@@ -4,6 +4,8 @@ A Flask-based educational chatbot that combines deterministic symptom analysis, 
 
 The application does not diagnose diseases. Catalogue matches are not prescriptions or individualized treatment recommendations. Consult a qualified healthcare professional for medical concerns and local emergency services in an emergency.
 
+https://anna-balla-medical-chatbot.vercel.app
+
 ## Features
 
 - Browser chat interface with multi-turn context.

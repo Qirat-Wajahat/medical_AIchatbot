@@ -270,7 +270,12 @@
       ],
       "soft": [],
       "advice": "With urinary symptoms, a fever, shivering or pain in your back or side can mean the infection has reached the kidneys. Please see a doctor soon, ideally today.",
-      "source": "NHS: Urinary tract infections (nhs.uk/conditions/urinary-tract-infections-utis)"
+      "source": "NHS: Urinary tract infections (nhs.uk/conditions/urinary-tract-infections-utis)",
+      "requires_any_symptom": [
+        "urinary burning",
+        "urinary frequency"
+      ],
+      "requires_why": "Fever, shivering or back/side pain point to a kidney infection only together with urinary symptoms; on their own they are handled by the fever or pain pathways."
     }
   },
   "confusable_features": {

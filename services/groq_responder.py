@@ -85,6 +85,7 @@ class GroqGuard:
             self._consecutive_failures = 0
             self._open_until = 0.0
         self.reset_stats()
+        reset_models()
 
     def _semaphore(self):
         size = _env_int("GROQ_MAX_CONCURRENCY", 8, 1, 64)
@@ -114,7 +115,8 @@ class GroqGuard:
             return None
         return slots
 
-    def record(self, ok: bool, elapsed: float, timeout=False, rate_limited=False, retry_after=None):
+    def record(self, ok: bool, elapsed: float, timeout=False, rate_limited=False, retry_after=None,
+               model_scoped=False):
         threshold = _env_int("GROQ_BREAKER_THRESHOLD", 3, 1, 100)
         cooldown = _env_float("GROQ_BREAKER_COOLDOWN_SECONDS", 30.0, 1.0, 300.0)
         with self._lock:
@@ -128,6 +130,11 @@ class GroqGuard:
             self.stats["failures"] += 1
             if timeout:
                 self.stats["timeouts"] += 1
+            if model_scoped:
+                # A per-model quota (HTTP 429): the caller moves to the next model, so neither the
+                # breaker nor the failure count changes.
+                self.stats["rate_limited"] += 1
+                return
             self._consecutive_failures += 1
             if rate_limited:
                 self.stats["rate_limited"] += 1
@@ -413,7 +420,6 @@ def generate_structured_response(system_prompt: str, payload: dict, max_tokens: 
     except (TypeError, ValueError):
         timeout = 15
     api_key = os.getenv("GROQ_API_KEY", "").strip()
-    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
     system = _safe_message(system_prompt)[:12000]
     if "json" not in system:
         # Groq's JSON mode rejects the request (HTTP 400) unless the messages contain the
@@ -424,12 +430,74 @@ def generate_structured_response(system_prompt: str, payload: dict, max_tokens: 
         {"role": "user", "content": json.dumps(payload, ensure_ascii=False)[:30000]},
     ]
     max_attempts = _env_int("GROQ_MAX_RETRIES", 2, 1, 3)
-    for _ in range(max_attempts):
-        result = _complete_json(messages, max_tokens=max_tokens,
-                                api_key=api_key, model=model, timeout=timeout)
-        if result is not None or not getattr(_thread_state, "retryable", False):
+    models = available_models()
+    if not models:
+        _thread_state.outcome = "http_429_rate_limited"     # every model is out of quota for now
+        return None
+    for model in models:
+        result = None
+        for _ in range(max_attempts):
+            result = _complete_json(messages, max_tokens=max_tokens,
+                                    api_key=api_key, model=model, timeout=timeout)
+            if result is not None or not getattr(_thread_state, "retryable", False) \
+                    or _thread_state.outcome == "http_429_rate_limited":
+                break
+        if result is not None:
+            _thread_state.model = model
             return result
+        if not _switch_model(model):
+            return None
     return None
+
+
+# ---------------------------------------------------------------- model chain
+# Each Groq model has its own free-tier quota (100 requests a day on this account), so when one
+# model is rate-limited the next one is used. GROQ_MODEL comes first; GROQ_FALLBACK_MODELS lists the
+# rest (comma-separated).
+_DEFAULT_FALLBACKS = "qwen/qwen3.8-27b,openai/gpt-oss-20b"
+_exhausted_until: dict = {}
+_exhausted_lock = threading.Lock()
+
+
+def model_chain() -> list[str]:
+    first = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
+    rest = [m.strip() for m in os.getenv("GROQ_FALLBACK_MODELS", _DEFAULT_FALLBACKS).split(",") if m.strip()]
+    return list(dict.fromkeys([first] + rest))
+
+
+def available_models() -> list[str]:
+    now = time.monotonic()
+    with _exhausted_lock:
+        chain = [m for m in model_chain() if _exhausted_until.get(m, 0) <= now]
+    return chain
+
+
+def _has_other_model(model: str) -> bool:
+    return any(m != model for m in available_models())
+
+
+def _switch_model(model: str) -> bool:
+    """After a failure on ``model``: True when the next model should be tried. Only a quota (429) or
+    an unavailable model (404) moves on; other failures would fail the same way on every model."""
+    outcome = getattr(_thread_state, "outcome", None)
+    if outcome not in ("http_429_rate_limited", "http_404_model_or_endpoint"):
+        return False
+    pause = getattr(_thread_state, "retry_after", None) or 60.0
+    if outcome == "http_404_model_or_endpoint":
+        pause = 3600.0
+    with _exhausted_lock:
+        _exhausted_until[model] = time.monotonic() + max(5.0, min(float(pause), 3600.0))
+    logger.info("Groq model %s unavailable (%s); trying the next model", model, outcome)
+    return True
+
+
+def reset_models() -> None:
+    with _exhausted_lock:
+        _exhausted_until.clear()
+
+
+def current_model() -> str | None:
+    return getattr(_thread_state, "model", None)
 
 
 def _complete_json(messages, max_tokens, api_key, model, timeout) -> dict | None:
@@ -521,11 +589,22 @@ def _complete_json(messages, max_tokens, api_key, model, timeout) -> dict | None
         elapsed = time.perf_counter() - started
         _thread_state.last_seconds = elapsed
         slot.release()
-        guard.record(ok, elapsed, timeout=timed_out, rate_limited=rate_limited, retry_after=retry_after)
+        _thread_state.retry_after = retry_after
+        guard.record(ok, elapsed, timeout=timed_out, rate_limited=rate_limited, retry_after=retry_after,
+                     model_scoped=rate_limited and _has_other_model(model))
         logger.debug("Groq structured call finished ok=%s in %.3fs", ok, elapsed)
 
 
 def _complete(messages, max_tokens, api_key, model, timeout) -> str:
+    """A chat completion on the first model with quota left. Returns "" on any failure."""
+    for name in available_models() or [model]:
+        text = _complete_once(messages, max_tokens, api_key, name, timeout)
+        if text or not _switch_model(name):
+            return text
+    return ""
+
+
+def _complete_once(messages, max_tokens, api_key, model, timeout) -> str:
     """One bounded, guarded chat-completion call. Returns "" on any failure."""
     payload = {
         "model": model,
@@ -580,7 +659,10 @@ def _complete(messages, max_tokens, api_key, model, timeout) -> str:
         elapsed = time.perf_counter() - started
         _thread_state.last_seconds = elapsed
         slot.release()
-        guard.record(ok, elapsed, timeout=timed_out, rate_limited=rate_limited, retry_after=retry_after)
+        _thread_state.retry_after = retry_after
+        _thread_state.outcome = "ok" if ok else ("http_429_rate_limited" if rate_limited else "failed")
+        guard.record(ok, elapsed, timeout=timed_out, rate_limited=rate_limited, retry_after=retry_after,
+                     model_scoped=rate_limited and _has_other_model(model))
         logger.debug("Groq call finished ok=%s in %.3fs", ok, elapsed)
 
 

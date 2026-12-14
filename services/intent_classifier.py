@@ -195,9 +195,12 @@ _SELF_ASSERTION = re.compile(
     r"suffer|suffering|experience|experiencing|caught|developed|woke up|can't|cannot|also)|"
     r"i'm\s+(?:having|feeling|suffering|experiencing|getting|coughing|sneezing|vomiting|"
     r"so|very|really|still|now|also|a bit|sick|ill|unwell|dizzy|nauseous|tired|bleeding)|"
-    r"my\s+(?:head|stomach|tummy|belly|throat|chest|back|ear|ears|tooth|teeth|eye|eyes|nose|"
-    r"skin|body|leg|legs|arm|arms|joints?|muscles?|neck|temperature)\b|"
-    r"(?:hurts|aching|is sore|is pounding) me)")
+    r"my\s+(?:(?:left|right)\s+)?(?:head|stomach|tummy|belly|throat|chest|back|ear|ears|tooth|teeth|eye|eyes|nose|"
+    r"skin|body|leg|legs|arm|arms|joints?|muscles?|neck|temperature|hands?|wrists?|fingers?|thumbs?|"
+    r"elbows?|shoulders?|knees?|ankles?|foot|feet|toes?|hips?)\b|"
+    r"(?:hurts|aching|is sore|is pounding) me|"
+    # "I'm shivering", "I'm shaking"; and "it burns / hurts / stings when I pee"
+    r"i'm\s+\w+ing\b|it\s+(?:burns|hurts|stings|aches)\s+when\s+i\b)")
 _BODY_PAIN = re.compile(
     r"\bmy\s+(?P<part>head|stomach|tummy|belly|throat|chest|back|ear|ears|tooth|teeth|eye|eyes|"
     r"neck|legs?|arms?|joints?|muscles?|body)\s+(?:is\s+|are\s+|keeps\s+|has\s+been\s+)?"

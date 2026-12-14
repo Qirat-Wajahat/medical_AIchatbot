@@ -238,7 +238,8 @@ def _profile_acks(state: dict, changes: list[dict], out: dict) -> None:
 
 def _warning_update(state: dict, record: dict, text: str, pending: dict, out: dict) -> None:
     turn = record.get("turn", 0)
-    result = warning_signs.apply(state, text, pending, turn)
+    present = {k for k, e in record["symptoms"].items() if e["status"] in ("present", "possible")}
+    result = warning_signs.apply(state, text, pending, turn, present=present)
     painful = (record["symptoms"].get("painful swallowing") or {}).get("status") == "present"
     # One acknowledgement for a corrected screen answer, not one per sign as well.
     covered = {m for change in result["changes"] if change.get("corrected") and change["concept"].startswith("any:")
@@ -967,3 +968,115 @@ def plan(state: dict, assessment: dict, record: dict | None = None, emergency_si
     result["rx_explanation"] = prescription_engine.explain(decision)
     result["prescription_blocked"] = [b["text"] for b in decision["blockers"]]
     return result
+
+
+# ---------------------------------------------------------------- medicines for any condition
+# The clinical rules list medicines only for the conditions they have a reviewed protocol for. For
+# every other possible condition the AI model names the medicines a general physician would usually
+# consider (ai_reasoning.suggest_medicines); this step decides, from the patient's own answers and the
+# medicine database, whether and how each one is shown. The AI cannot override it.
+
+_RX_MARKERS = re.compile(
+    r"antibiotic|amoxi|azithro|cipro|levoflox|ofloxacin|moxiflox|cef|doxycyc|metronidazole|clarithro|"
+    r"erythro|tetracyc|nitrofurantoin|cotrimoxazole|sulfamethox|clindamycin|tobramycin|gentamicin|"
+    r"chloramphenicol|fusidic|mupirocin|neomycin|polymyxin|steroid|predniso|dexameth|betameth|"
+    r"hydrocortisone|clobetasol|insulin|metformin|glimepiride|tramadol|codeine|benzodiazep|diazepam|"
+    r"alprazolam|zolpidem|antidepress|sertraline|fluoxetine|amlodipine|losartan|warfarin|antiviral|"
+    r"acyclovir|oseltamivir|fluconazole|terbinafine tablet|isotretinoin", re.IGNORECASE)
+_NSAID_LIKE = re.compile(r"profen|fenac|aspirin|naproxen|mefenamic|ketorolac|piroxicam|meloxicam|celecoxib|"
+                         r"etoricoxib|nimesulide|indomethacin|nsaid", re.IGNORECASE)
+_RX_NOTE = "Prescription-only: a doctor must decide whether it is needed."
+
+
+def _known_ingredient(option: dict) -> str | None:
+    for text in [option["ingredient"]] + list(option.get("brands") or []):
+        found = ck.find_medicines(text, fuzzy=False)
+        keys = {i for med in found for i in med["ingredients"]}
+        if len(keys) == 1:
+            return next(iter(keys))
+    return None
+
+
+def _example_for(key: str | None, option: dict) -> dict | None:
+    if key and product_examples.example_for(key):
+        return product_examples.example_for(key)
+    names = list(option.get("brands") or [])
+    if key:
+        names += [b for b, ings in (ck.medicines().get("brands") or {}).items() if ings == [key]]
+        names.append(ck.short_name(key))
+    names.append(option["ingredient"])
+    forms = [option["form"]] if option.get("form") else ["tablets", "capsules"]
+    return product_examples.find_catalogue_product(names, key, forms=forms)
+
+
+def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: list[str]) -> None:
+    """Add the AI's medicine suggestions to ``plan["medicines"]`` after the safety checks."""
+    if plan.get("emergency") or (suggestions or {}).get("status") != "validated":
+        return
+    nsaid_caution = any(c.get("class") == "nsaid" for p in (ck.rules().get("patterns") or [])
+                        if p["id"] in pattern_ids for c in p.get("medicine_cautions") or [])
+    allergies = [str(a).lower() for a in (profile.get("allergies") or {}).get("items") or []]
+    seen = {m.get("ingredient") or m["name"].lower() for m in plan["medicines"]}
+    pregnancy_note = None
+    if profile.get("pregnancy") in ("pregnant", "not_sure") or profile.get("breastfeeding") == "yes":
+        pregnancy_note = "You may be pregnant or breastfeeding: a doctor or pharmacist must confirm it is safe first."
+    for option in suggestions.get("options") or []:
+        key = _known_ingredient(option)
+        ident = key or option["ingredient"].lower()
+        if ident in seen:
+            continue
+        seen.add(ident)
+        purpose = f"{option['condition']}: {option['purpose']}" if option.get("purpose") else option["condition"]
+        if key:
+            spec = ck.ingredient(key)
+            review = ck.check_ingredient(key, profile, pattern_ids)
+            notes = [n for n in review["notes"] if n != _RX_NOTE]
+            status = review["status"]
+            if spec.get("prescription_only"):
+                hard = (ck.allergy_conflict(key, allergies)
+                        or (spec.get("min_age_years") and profile.get("age") is not None
+                            and profile["age"] < spec["min_age_years"])
+                        or (nsaid_caution and "nsaid" in ck.classes_of(key)))
+                status = "avoid" if hard else "prescription"
+            name, warnings, sources = ck.generic_name(key), list(spec.get("warnings") or []), \
+                list(spec.get("sources") or [])
+        else:
+            text = " ".join([option["ingredient"]] + list(option.get("brands") or [])).lower()
+            notes, warnings, sources = [], [], []
+            conflict = next((a for a in allergies if len(a) > 2 and a in text), None)
+            if conflict:
+                status = "avoid"
+                notes.append(f"Not suitable: you reported an allergy to {conflict}.")
+            elif nsaid_caution and _NSAID_LIKE.search(text):
+                status = "avoid"
+                notes.append("Until dengue has been ruled out, NSAID painkillers should be avoided because they "
+                             "can increase bleeding risk.")
+            elif option.get("prescription_only") or _RX_MARKERS.search(text):
+                status = "prescription"
+            else:
+                status = "unverified"
+                notes.append("This medicine is not in my verified medicine list, so I could not check it "
+                             "against your allergies, age and other medicines.")
+            if status != "avoid" and (profile.get("allergies") or {}).get("status") in (None, "unknown", "not_sure"):
+                notes.append("Your allergy status is not confirmed; tell the pharmacist about any allergies first.")
+            name = option["ingredient"][:1].upper() + option["ingredient"][1:]
+        if status == "prescription":
+            notes.insert(0, "Prescription only: a doctor decides whether you need it and sets the dose.")
+        if pregnancy_note and status != "avoid":
+            notes.append(pregnancy_note)
+        if patient_profile.is_minor(profile) and status != "avoid":
+            notes.append("Children need a pharmacist's or doctor's advice on the right product and amount.")
+        plan["medicines"].append({
+            "ingredient": key, "name": name, "purpose": purpose, "status": status,
+            "notes": list(dict.fromkeys(notes)), "cautions": [], "warnings": warnings, "sources": sources,
+            "example": _example_for(key, option), "source": "ai", "condition": option["condition"],
+        })
+    plan["ai_medicines"] = True
+
+
+def fill_product_examples(plan: dict) -> None:
+    """A real product photo for protocol medicines outside the hand-made product map."""
+    for med in plan.get("medicines") or []:
+        if not med.get("example") and med.get("ingredient"):
+            med["example"] = _example_for(med["ingredient"], {"ingredient": ck.short_name(med["ingredient"]),
+                                                              "brands": [], "form": None})

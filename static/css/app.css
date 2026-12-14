@@ -618,6 +618,9 @@ a { color: var(--accent); }
 .badge-avoid { background: var(--danger-soft); border-color: var(--danger-border); color: #fbd5cf; }
 .badge-caution { background: rgba(240, 190, 90, 0.08); border-color: rgba(240, 190, 90, 0.3); color: #f4dcae; }
 .badge-option { background: var(--accent-soft); border-color: var(--accent-ring); color: #bff3ea; }
+.badge-rx { background: rgba(140, 160, 255, 0.10); border-color: rgba(140, 160, 255, 0.35); color: #d4dbff; }
+.badge-check { background: rgba(200, 200, 200, 0.08); border-color: rgba(200, 200, 200, 0.3); color: #e6e6e6; }
+.consult-med-ai { font-size: 0.8rem; opacity: 0.75; margin: 0.25rem 0 0; }
 .consult-blocked {
     margin: 8px 0; padding: 10px 12px;
     border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);

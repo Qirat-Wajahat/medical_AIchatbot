@@ -150,7 +150,13 @@ def now_utc() -> str:
 
 
 def db_path() -> str:
-    return os.environ.get("ANNA_DB_PATH") or DEFAULT_DB_PATH
+    if os.environ.get("ANNA_DB_PATH"):
+        return os.environ["ANNA_DB_PATH"]
+    if os.environ.get("VERCEL"):
+        # Vercel functions can write only to /tmp, which is temporary and per instance:
+        # review requests saved there do not persist. Use a real database for production.
+        return "/tmp/anna_balla.db"
+    return DEFAULT_DB_PATH
 
 
 def canonical(value) -> str:

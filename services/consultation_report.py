@@ -18,6 +18,8 @@ _STATUS_BADGE = {
     "avoid": ("Avoid", "badge-avoid"),
     "caution": ("Use with caution", "badge-caution"),
     "option": ("Suggested option", "badge-option"),
+    "prescription": ("Prescription only", "badge-rx"),
+    "unverified": ("Ask a pharmacist first", "badge-check"),
 }
 
 DISCLAIMER = ("Anna Balla is an AI medical information assistant, not a licensed physician. This "
@@ -142,8 +144,24 @@ def _explanations(assessment: dict) -> str:
                                if review.get("missing_information") else "") + "</div>")
             parts.append("<li>" + " ".join(item) + "</li>")
         parts.append("</ul>")
+    uncovered = assessment.get("ai_uncovered") or {}
+    ai_written = uncovered.get("status") == "validated"
     for limitation in assessment.get("limitations") or []:
+        if ai_written and limitation.startswith("My clinical knowledge base has no reliable pattern"):
+            limitation = ("My reviewed clinical rules have no pattern for " + ", ".join(uncovered["symptoms"])
+                          + ", so the possibilities below were written by the AI model (Groq). They are "
+                          "common causes to discuss with a doctor, not a diagnosis.")
         parts.append(f'<p class="consult-caveat">{_q(limitation)}</p>')
+    if ai_written:
+        parts.append('<ul class="consult-explanations consult-ai-written">')
+        for cause in uncovered["possible_causes"]:
+            why = f" {_q(cause['why'])}" if cause.get("why") else ""
+            parts.append(f"<li><strong>{_q(cause['name'])}</strong>.{why}</li>")
+        parts.append("</ul>")
+        for title, key in (("What may help", "self_care"), ("See a doctor if", "see_doctor_if")):
+            if uncovered.get(key):
+                parts.append(f'<p><em>{title}:</em></p><ul>'
+                             + "".join(f"<li>{_q(item)}</li>" for item in uncovered[key]) + "</ul>")
     parts.append("</section>")
     return "".join(parts)
 
@@ -183,6 +201,10 @@ def _in_short(assessment: dict, plan: dict) -> str:
 def _reasoning_note(assessment: dict) -> str:
     ai = assessment.get("ai_assessment") or {}
     status = ai.get("status")
+    if (assessment.get("ai_uncovered") or {}).get("status") == "validated":
+        return ("The possible causes, self-care and warning signs above were written by the Groq model, "
+                "because my reviewed rules do not cover these symptoms, and passed a safety check (no doses, "
+                "medicines, brands or diagnoses). The next step and urgency still come from the clinical rules.")
     if status == "validated":
         return ("The evidence review and summary were produced by the Groq model and checked against your "
                 "answers and the retrieved clinical rules.")
@@ -221,6 +243,8 @@ _CHECK_FIRST = {
     "caution": "Ask a pharmacist or doctor before using it (see the safety note).",
     "already_taken": "You have already taken this; do not take a second product with the same ingredient.",
     "avoid": "Do not take this for now.",
+    "prescription": "Only a doctor can prescribe this. Show this summary to a doctor, who decides whether you need it.",
+    "unverified": "Ask a pharmacist to confirm it suits you (allergies, age, pregnancy, other medicines) before buying.",
 }
 
 
@@ -264,6 +288,7 @@ def _approved_dose(med: dict, plan: dict) -> str | None:
 
 
 def _medicine_cards(plan: dict) -> str:
+    # Every medicine except those ruled out for this patient gets a card with its product photo.
     shown = [m for m in plan["medicines"] if m["status"] != "avoid"]
     parts = ['<div class="consult-medicine-grid" role="list">']
     for med in shown:
@@ -275,8 +300,12 @@ def _medicine_cards(plan: dict) -> str:
         dose_html = (f'<p class="consult-med-line"><strong>Dose:</strong> {_q(dose)} '
                      '<span class="consult-med-pending">(approved protocol, waiting for a clinician to '
                      'authorize it)</span></p>' if dose else
+                     '<p class="consult-med-line"><strong>Dose:</strong> set by the prescribing doctor.</p>'
+                     if med["status"] == "prescription" else
                      '<p class="consult-med-line"><strong>Dose:</strong> follow the package leaflet or ask a '
                      'pharmacist. I give a personal dose only from a clinician-approved protocol.</p>')
+        ai_line = ('<p class="consult-med-ai">Suggested by the AI model (Groq) for a possible condition, then '
+                   "checked against your answers by Anna's safety rules.</p>" if med.get("source") == "ai" else "")
         sources = _ul(med.get("sources") or [], "consult-med-sources")
         details = _ul(more, "consult-med-notes") + (f"<strong>Sources</strong>{sources}" if sources else "")
         title = example.get("product_name") or med["name"]
@@ -291,6 +320,7 @@ def _medicine_cards(plan: dict) -> str:
             + f'<p class="consult-med-line"><strong>Used for:</strong> {_q(med["purpose"])}</p>'
             + dose_html
             + f'<p class="consult-med-line"><strong>Check first:</strong> {_q(_CHECK_FIRST[med["status"]])}</p>'
+            + ai_line
             + (_ul(key_notes, "consult-med-notes") if key_notes else "")
             + (f'<details class="consult-med-more"><summary>More safety information</summary>{details}</details>'
                if details else "")
@@ -334,14 +364,23 @@ def render_medicine_information(profile: dict, plan: dict) -> str:
     if plan.get("emergency"):
         parts.append("<p>Medicine information is not shown because you need urgent medical assessment first.</p>")
     elif plan.get("medicines"):
-        suggested = [med for med in plan["medicines"] if med.get("status") in ("option", "caution")]
+        suggested = [med for med in plan["medicines"] if med.get("status") in ("option", "caution", "unverified")]
+        prescribed = [med for med in plan["medicines"] if med.get("status") == "prescription"]
         if suggested:
             names = ", ".join(med["name"] for med in suggested)
             parts.append(
                 f'<p class="consult-recommendation">For your symptoms, these non-prescription medicines may help: '
                 f'{_q(names)}.</p>'
             )
-        else:
+        if prescribed:
+            names = ", ".join(med["name"] for med in prescribed)
+            parts.append(f'<p class="consult-recommendation">A doctor may consider these prescription medicines: '
+                         f'{_q(names)}. Only a doctor can decide whether you need them.</p>')
+        if plan.get("ai_medicines"):
+            parts.append('<p class="consult-caveat">My reviewed care guidance has no medicine list for these '
+                         'conditions, so the AI model (Groq) named the medicines a general physician usually '
+                         "considers. Each one was then checked against your answers by my safety rules.</p>")
+        if not (suggested or prescribed):
             parts.append(
                 "<p>No new medicine is marked as a suitable option based on the information you provided. "
                 "The cards below explain why.</p>"
@@ -410,6 +449,9 @@ def render(state: dict, assessment: dict, plan: dict, user_name: str | None = No
                      'need urgent medical assessment first.</p>')
     if plan["self_care"]:
         parts.append("<h6>Self-care</h6>" + _ul(plan["self_care"]))
+    elif not plan.get("emergency") and (assessment.get("ai_uncovered") or {}).get("self_care"):
+        parts.append("<h6>Self-care</h6><p>(Written by the AI model, see Possible explanations.)</p>"
+                     + _ul(assessment["ai_uncovered"]["self_care"]))
     elif not plan.get("emergency"):
         parts.append("<h6>Self-care</h6><p>My knowledge base has no verified self-care advice for this "
                      "situation. A pharmacist or doctor can advise you.</p>")

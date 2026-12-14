@@ -37,6 +37,9 @@ from services.symptom_analyzer import _NEGATION, _UNCERTAINTY
 
 # key -> (label, area, self_described, patterns). Longer / more specific patterns
 # first; every pattern is matched on lower-cased, typo-normalised text.
+_LIMBS = (r"(?:hands?|wrists?|fingers?|thumbs?|arms?|elbows?|shoulders?|legs?|knees?|ankles?|"
+          r"foot|feet|toes?|hips?)")
+
 _LEXICON = {
     "flu-like illness": ("flu-like symptoms", None, True, (
         r"flu-like symptoms?", r"flu-like", r"influenza", r"(?:the |a )?flu\b",
@@ -46,6 +49,7 @@ _LEXICON = {
     )),
     "fever": ("fever", None, False, (
         r"high temperature", r"(?:a |my )?temperature\b", r"feverish", r"fever", r"bukhar",
+        r"hot and (?:shivery|cold)", r"burning up",
     )),
     "throat discomfort": ("throat discomfort", "throat", False, (
         r"(?:sore|scratchy|itchy|irritated|dry|raw|painful|burning) throat",
@@ -92,7 +96,7 @@ _LEXICON = {
         r"pain all over(?: my body)?", r"joint pains?",
         r"(?:my )?body (?:is |feels )?(?:aching|hurts|sore|painful)",
     )),
-    "chills": ("chills", None, False, (r"chills", r"shivering", r"shivers")),
+    "chills": ("chills", None, False, (r"chills", r"shivering", r"shivers", r"shivery")),
     "fatigue": ("tiredness", None, False, (
         r"fatigue", r"exhausted", r"tired(?:ness)?", r"weak(?:ness)?\b", r"lazy", r"laziness",
         r"no energy", r"low energy",
@@ -112,11 +116,19 @@ _LEXICON = {
                                              r"(?:my )?ears? (?:is |are )?(?:hurting|hurts|aching)")),
     "back pain": ("back pain", "back", False, (r"back ?pain", r"backache",
                                                 r"(?:my )?back (?:is )?(?:hurting|hurts|aching)")),
+    "limb or joint pain": ("limb or joint pain", "limb", False, (
+        r"limb or joint pain", r"joint pains?", r"joints? (?:hurt|ache)",
+        rf"(?:pain|ache|aching|soreness) in (?:my |the |both )?(?:left |right )?{_LIMBS}\b",
+        rf"(?:my |the )?(?:left |right )?{_LIMBS} (?:is |are |has been |have been |keeps? )?"
+        r"(?:hurting|hurts|hurt|aching|aches|sore|painful)",
+        rf"(?:sore|painful|aching) (?:left |right )?{_LIMBS}\b", rf"{_LIMBS} (?:pain|ache)\b",
+    )),
     "loss of appetite": ("loss of appetite", None, False, (r"(?:no|loss of|lost (?:my )?)appetite",
                                                            r"not hungry")),
     "urinary burning": ("burning when urinating", None, False, (
         r"burning (?:when|while) (?:urinating|peeing)", r"painful urination", r"burning urination",
         r"it burns when i pee",
+        r"(?:burn\w*|sting\w*|hurt\w*|pain)(?: feeling)? (?:when|while) (?:i )?(?:pee|urinate|passing urine|peeing)",
     )),
     "chest pain": ("chest pain", "chest", False, (
         r"chest (?:pain|tightness|pressure|discomfort)", r"pain in (?:my |the )?chest",

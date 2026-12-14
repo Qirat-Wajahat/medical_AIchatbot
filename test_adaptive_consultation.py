@@ -38,6 +38,8 @@ class _Case(unittest.TestCase):
         self._env.start()
         groq_responder.guard.reset()
         clinical_knowledge.reload()
+        import app_flask
+        app_flask._AI_RESULTS.clear()   # Groq results cached per input must not leak between tests
         self.client = app.test_client()
         self.raw: list[str] = []
         self.cookies: list[int] = []

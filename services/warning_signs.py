@@ -234,7 +234,15 @@ def _resolve_screens(state: dict, turn: int, changes: list) -> None:
                 changes.append(change)
 
 
-def apply(state: dict, text: str, pending: dict | None, turn: int) -> dict:
+def context_ok(cid: str, present) -> bool:
+    """Whether a sign means something with the patient's symptoms. Some signs only matter in
+    context: shivering or back pain is a kidney-infection warning only with urinary symptoms.
+    ``present`` None means the caller has no symptom context (no filtering)."""
+    required = concept(cid).get("requires_any_symptom") if not cid.startswith("any:") else None
+    return present is None or not required or bool(set(required) & set(present))
+
+
+def apply(state: dict, text: str, pending: dict | None, turn: int, present=None) -> dict:
     """Update warning signs from one patient message.
 
     Returns {"changes": [...], "new_present": [cid], "clarify": [cid], "confirm": [cid],
@@ -243,7 +251,7 @@ def apply(state: dict, text: str, pending: dict | None, turn: int) -> dict:
     pending = pending or {}
     asked = list(pending.get("concepts") or []) if pending.get("kind") in ("warning", "warning_followup") else []
     lowered = re.sub(r"\s+", " ", (text or "").lower().replace("’", "'")).strip()
-    mentions = detect(lowered)
+    mentions = {cid: m for cid, m in detect(lowered).items() if cid in asked or context_ok(cid, present)}
     benign = confusables(lowered)
     answer = polarity(lowered)
     correction_cue = bool(_CORRECTION.search(lowered))

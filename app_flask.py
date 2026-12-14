@@ -2,6 +2,8 @@ from flask import Flask, g, has_request_context, render_template, request, sessi
 from werkzeug.exceptions import HTTPException
 from dotenv import load_dotenv
 from markupsafe import Markup
+import hashlib
+import html as _html_lib
 import json
 import os
 import re
@@ -797,6 +799,33 @@ def _append_message(role: str, text: str, card: str | None = None):
 
 
 _CARD_SLOT = "<!--consultation-card-->"
+_AI_CACHE_KEEP = ("validated", "invalid")
+
+
+def _cached_ai(name: str, inputs, compute):
+    """The card is re-rendered whenever the chat is shown, so each Groq result is kept per input and
+    reused: one call per change in the patient's facts, not one per page load. Only validated and
+    invalid results are kept; an unavailable Groq is tried again next time."""
+    key = hashlib.sha256(json.dumps(inputs, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+    cache = (g.get("ai_cache") or {}) if has_request_context() else {}
+    if key in cache:
+        return cache[key]
+    stored = _AI_RESULTS.get(key)
+    if stored is not None:
+        return stored
+    result = compute()
+    if result.get("status") in _AI_CACHE_KEEP:
+        _AI_RESULTS[key] = result
+        while len(_AI_RESULTS) > 500:
+            _AI_RESULTS.pop(next(iter(_AI_RESULTS)))
+    if has_request_context():
+        g.ai_cache = {**cache, key: result}
+    return result
+
+
+# Per-process cache (a serverless instance keeps it while warm). Not in the session cookie, which
+# browsers cap at 4 KB.
+_AI_RESULTS: dict = {}
 
 
 def _render_consultation_card(kind: str) -> str:
@@ -813,17 +842,22 @@ def _render_consultation_card(kind: str) -> str:
         ai_review = ai_reasoning.fallback_result("possible_condition_assessment",
                                                  "Emergency: urgent advice only", "not_called")
     else:
-        ai_review = ai_reasoning.assess_possible_conditions(
-            patient_context={"facts": consultation.reasoning_facts(cons, record),
-                             **consultation.snapshot(cons, record)},
-            clinical_evidence={
-                "approved_patterns": assessment.get("patterns") or [],
-                "medicines": [med["name"] for med in plan.get("medicines") or []],
-                "deterministic_next_action": deterministic_action,
-            },
-        )
+        facts = consultation.reasoning_facts(cons, record)
+        evidence = {
+            "approved_patterns": assessment.get("patterns") or [],
+            "medicines": [med["name"] for med in plan.get("medicines") or []],
+            "deterministic_next_action": deterministic_action,
+        }
+        ai_review = _cached_ai("assessment", (facts, evidence), lambda: ai_reasoning.assess_possible_conditions(
+            patient_context={"facts": facts, **consultation.snapshot(cons, record)}, clinical_evidence=evidence))
+        uncovered = [record["symptoms"][k]["label"] for k in symptom_tracker.active_symptoms(record)]
+        if not assessment.get("patterns") and uncovered:
+            assessment["ai_uncovered"] = _cached_ai(
+                "uncovered", (uncovered, facts), lambda: ai_reasoning.explain_uncovered_symptoms(
+                    uncovered, facts, banned_words=_CATALOG_BRAND_TOKENS_FOR_INTENT))
     assessment["ai_assessment"] = ai_review
     assessment["deterministic_next_action"] = deterministic_action
+    _add_physician_medicines(cons, record, assessment, plan)
     trace = session.get("ai_reasoning_trace") or {}
     trace["assessment"] = ai_review.get("status")
     trace["assessment_outcome"] = ai_review.get("groq_outcome")
@@ -835,6 +869,32 @@ def _render_consultation_card(kind: str) -> str:
     return consultation_report.render(cons, assessment, plan, session.get("user_name"), rx_form=rx_form)
 
 
+def _add_physician_medicines(cons, record, assessment, plan) -> None:
+    """Every possible condition gets medicine information with product photos: the reviewed protocol's
+    medicines where one exists, otherwise the medicines the AI model names for the possible conditions,
+    each passed through the safety checks (consultation.add_ai_medicines)."""
+    consultation.fill_product_examples(plan)
+    if plan.get("emergency") or assessment.get("emergency") or plan.get("medicines"):
+        return
+    facts = consultation.reasoning_facts(cons, record)
+    conditions = [p["label"] for p in assessment.get("patterns") or []]
+    if not conditions:
+        uncovered = [record["symptoms"][k]["label"] for k in symptom_tracker.active_symptoms(record)]
+        if not uncovered:
+            return
+        explained = assessment.get("ai_uncovered") or _cached_ai(
+            "uncovered", (uncovered, facts), lambda: ai_reasoning.explain_uncovered_symptoms(
+                uncovered, facts, banned_words=_CATALOG_BRAND_TOKENS_FOR_INTENT))
+        conditions = [c["name"] for c in explained.get("possible_causes") or []][:3] or uncovered
+    suggestions = _cached_ai("medicines", (conditions, facts),
+                             lambda: ai_reasoning.suggest_medicines(conditions, facts))
+    consultation.add_ai_medicines(plan, suggestions, cons["profile"], [p["id"] for p in assessment["patterns"]])
+    trace = session.get("ai_reasoning_trace") or {}
+    trace["medicine_suggestions"] = suggestions.get("status")
+    trace["medicine_suggestions_outcome"] = suggestions.get("groq_outcome")
+    session["ai_reasoning_trace"] = trace
+
+
 def _render_consultation_medicine_information() -> str:
     cons = _consultation()
     record = _symptom_record()
@@ -842,6 +902,7 @@ def _render_consultation_medicine_information() -> str:
     context = session.get("symptom_context") or {}
     signals = list(context.get("emergency_signals") or []) + list(context.get("suspected_emergency_signals") or [])
     plan = consultation.plan(cons, assessment, record, signals)
+    _add_physician_medicines(cons, record, assessment, plan)
     return consultation_report.render_medicine_information(cons["profile"], plan)
 
 
@@ -1534,6 +1595,20 @@ def _process_user_turn(message: str):
         session["user_name"] = result.name
 
     intent = _route_with_symptom_context(message, result)
+    open_consult = session.get("open_consult") and not symptom_tracker.is_active(_symptom_record())
+    if open_consult and intent == SYMPTOM_REPORT and set(result.symptoms or []) & _RULES_TAKE_OVER:
+        session.pop("open_consult", None)      # a symptom the rules screen for danger: the rules take over
+    elif open_consult and intent in (UNCLEAR, FOLLOW_UP, SMALL_TALK, PAST_SYMPTOM, GENERAL_INFO, SYMPTOM_REPORT):
+        # Answers in a conversation Groq is leading ("2 days", "no", "what causes it?") stay with Groq,
+        # which has the context; the rules could only answer them out of context.
+        session["last_intent"] = "open_reply"
+        if not _groq_open_reply(message, result):
+            # Groq failed mid-conversation: say so, rather than let the rules answer out of context.
+            session.pop("open_consult", None)
+            _bot_html("<p>Sorry, the AI model could not answer just now (it may be busy). Please send that "
+                      "again in a minute. For a problem like this, a pharmacist or doctor can also advise you, "
+                      "and if it gets worse or you feel very unwell, please seek medical care.</p>")
+        return
     session["last_intent"] = intent
     handler = _INTENT_HANDLERS.get(intent, _reply_unclear)
     handler(message, result, pending)
@@ -1794,7 +1869,142 @@ def _reply_medicine(message, result, pending):
     _reply_unclear(message, result, pending)
 
 
+def _groq_symptom_rescue(message, result, pending) -> bool:
+    """Ask Groq to read a message the rules could not classify.
+
+    Only a validated reading that names symptoms from the allowed list (or possible warning signs) is
+    used, and then the message goes through the normal symptom pipeline, where the rules still decide
+    the questions, warnings and care plan. Returns True when the message was handled.
+    """
+    if result.subject == "third_party" or len((message or "").split()) < 3 \
+            or not ai_reasoning.reasoning_available():
+        return False
+    understanding = ai_reasoning.understand_patient_message(
+        message,
+        deterministic_context={
+            "parser_found_symptoms": [], "parser_intent": "unclear",
+            "instruction": "The rules could not read this message. List a symptom only when the patient's main "
+                           "complaint IS that allowed symptom. A problem of the eye, ear, tooth, mouth, skin, hair, "
+                           "sleep, mood, periods or another body part not named in allowed_symptoms must return "
+                           "empty lists (another assistant handles it), even if a word such as 'itchy' or 'pain' "
+                           "appears."},
+        conversation_history=session.get("symptom_history") or [],
+    )
+    symptoms = list(understanding.get("understood_symptoms") or [])
+    if understanding.get("status") != "validated" or not (symptoms or understanding.get("warning_signals")):
+        session["ai_reasoning_trace"] = {
+            "patient_message_understanding": understanding.get("status"),
+            "provider": understanding.get("provider"),
+            "groq_outcome": understanding.get("groq_outcome"),
+            "unclear_rescue": "no_symptoms_found",
+        }
+        return False
+    g.prefetched_understanding = understanding
+    result.intent = SYMPTOM_REPORT
+    result.subject = "self"
+    result.symptoms = symptoms
+    result.reasons.append("Groq read symptoms the rules missed")
+    session["last_intent"] = SYMPTOM_REPORT
+    _run_symptom_turn(message, result, pending)
+    trace = session.get("ai_reasoning_trace") or {}
+    trace["unclear_rescue"] = "symptom_report"
+    session["ai_reasoning_trace"] = trace
+    return True
+
+
+_OPEN_CONSULT_MAX_TURNS = 8
+# In a conversation Groq is leading (e.g. about a red eye), details such as "itchy" stay with Groq,
+# which has the context. These symptoms instead hand over to the rules, which screen them for danger
+# signs (dengue, sepsis, dehydration, heart and lung problems). Emergencies always go to the rules first.
+_RULES_TAKE_OVER = {"fever", "flu-like illness", "cough", "sore throat", "vomiting", "diarrhea",
+                    "abdominal pain", "chest pain", "trouble breathing", "headache", "urinary burning",
+                    "blood in stool", "dizziness"}
+_URGENT_NOTE = ("Some of what you describe may need medical attention today. Please see a doctor today, and call "
+                "your local emergency number (1122 in Pakistan) if it gets suddenly worse or you feel very unwell.")
+
+
+def _plain_text(html_text: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", html_text or "")
+    return re.sub(r"\s+", " ", _html_lib.unescape(text)).strip()
+
+
+def _open_consult_medicines(message: str) -> str:
+    patient_said = [_plain_text(m.get("text"))[:200] for m in _get_chat_history() if m.get("role") == "user"][-4:]
+    description = "; ".join(dict.fromkeys(patient_said + [message[:200]]))[:500]
+    if not description:
+        return ""
+    cons = _consultation()
+    profile = cons["profile"]
+    facts = ["Patient's own description: " + description] + consultation.reasoning_facts(cons, _symptom_record())
+    suggestions = _cached_ai("open_medicines", (description, facts), lambda: ai_reasoning.suggest_medicines(
+        [], facts, description=description))
+    plan = {"medicines": [], "emergency": False, "pharmacy_information": [], "protocol": None,
+            "adult_information": False, "allergy_status": profile["allergies"]["status"]}
+    consultation.add_ai_medicines(plan, suggestions, profile, [])
+    trace = session.get("ai_reasoning_trace") or {}
+    trace["medicine_suggestions"] = suggestions.get("status")
+    session["ai_reasoning_trace"] = trace
+    if not plan["medicines"]:
+        return ""
+    g.open_medicines_shown = True
+    return consultation_report.render_medicine_information(profile, plan)
+
+
+def _groq_open_reply(message, result) -> bool:
+    """Let Groq answer a message the rules could not handle: a symptom they do not know, unusual wording,
+    a follow-up in such a conversation, or a message that is not about health. The safety rules have
+    already run (emergencies never get here); Groq's text is safety-filtered and labelled. Returns True
+    when Groq answered."""
+    if result.subject == "third_party" or not ai_reasoning.reasoning_available():
+        return False
+    state = session.get("open_consult") or {"questions": 0, "turns": 0}
+    history = [{"from": "patient" if m.get("role") == "user" else "anna", "text": _plain_text(m.get("text"))[:400]}
+               for m in _get_chat_history()[:-1][-8:] if not m.get("card")]
+    answer = ai_reasoning.open_reply(message, history, questions_asked=state["questions"],
+                                     banned_words=_CATALOG_BRAND_TOKENS_FOR_INTENT)
+    trace = {"open_reply": answer.get("status"), "provider": answer.get("provider"),
+             "groq_outcome": answer.get("groq_outcome"), "open_reply_kind": answer.get("kind")}
+    if answer.get("fallback_reason"):
+        trace["open_reply_reason"] = answer["fallback_reason"]
+    if answer.get("sentences_removed"):
+        trace["open_reply_sentences_removed"] = answer["sentences_removed"]
+    session["ai_reasoning_trace"] = trace
+    if answer.get("status") != "validated":
+        return False
+    paragraphs = [p for p in re.split(r"\n\s*\n|\n", answer["reply"]) if p.strip()]
+    html_out = "".join(f"<p>{_html_escape(p.strip())}</p>" for p in paragraphs)
+    if answer["urgency"] == "urgent":
+        html_out += f"<p><strong>{_html_escape(_URGENT_NOTE)}</strong></p>"
+    elif answer["kind"] != "not_health" and not answer["asked_question"] \
+            and (session.get("open_consult") or answer["kind"] == "symptom") \
+            and not (session.get("open_consult") or {}).get("medicines_shown"):
+        # Groq has moved from questions to advice: like a general physician, add the medicines usually
+        # considered, with product photos, after the same safety checks as the consultation card.
+        html_out += _open_consult_medicines(message)
+    if answer["kind"] != "not_health":
+        html_out += ('<p class="info-note">Written by the AI model (Groq), because my clinical rules do not cover '
+                     'this. General information only, not a diagnosis; a doctor or pharmacist can advise you '
+                     'properly.</p>')
+    # Groq keeps the conversation while it is asking the questions (or was already leading it).
+    if answer["kind"] != "not_health" and (answer["asked_question"] or session.get("open_consult")):
+        state = {**state, "questions": state["questions"] + (1 if answer["asked_question"] else 0),
+                 "turns": state["turns"] + 1, "medicines_shown": state.get("medicines_shown") or bool(
+                     g.get("open_medicines_shown"))}
+        if state["turns"] < _OPEN_CONSULT_MAX_TURNS:
+            session["open_consult"] = state
+        else:
+            session.pop("open_consult", None)
+    _bot_html(html_out)
+    return True
+
+
 def _reply_unclear(message, result, pending):
+    if _groq_symptom_rescue(message, result, pending):
+        return
+    if (not result.topic or result.subject == "self") and _groq_open_reply(message, result):
+        # "I can't sleep at night" names a topic but is about the patient: Groq can answer it in
+        # context instead of asking whether they want general information.
+        return
     if result.topic:
         title = health_info.topic_title(result.topic).lower()
         session["pending_clarification"] = {
@@ -1920,7 +2130,8 @@ def _run_symptom_turn(message: str, result=None, pending=None):
                             if item["topic"] not in asked_topics)
         session["asked_followups"] = asked_topics[-20:]
         # Record the volunteered sign too, so later corrections update the same state.
-        warning_signs.apply(cons, normalized, None, record.get("turn", 0))
+        warning_signs.apply(cons, normalized, None, record.get("turn", 0),
+                            present=set(symptom_tracker.active_symptoms(record)))
         symptom_tracker.mark_asked(record, None)
         _save_symptom_record(record)
         _save_consultation(cons)
@@ -1938,7 +2149,11 @@ def _run_symptom_turn(message: str, result=None, pending=None):
         "progression": getattr(structured, "progression", None),
         "symptom_sequence": structured.symptom_sequence,
     }
-    if ai_reasoning.needs_understanding(message):
+    prefetched = g.pop("prefetched_understanding", None)
+    if prefetched is not None:
+        # Already read by Groq when the rules could not classify the message (see _groq_symptom_rescue).
+        ai_understanding = prefetched
+    elif ai_reasoning.needs_understanding(message):
         ai_understanding = ai_reasoning.understand_patient_message(
             message,
             deterministic_context=ai_context,
@@ -1982,8 +2197,9 @@ def _run_symptom_turn(message: str, result=None, pending=None):
     ai_acks = []
     added_by_ai = [c["symptom"] for c in merged["changes"] if c.get("type") in ("added", "now_present")]
     if added_by_ai:
-        ai_acks.append(f"I understood that you also have {_names_of(record, added_by_ai)}; tell me if I got that "
-                       "wrong.")
+        others = [k for k in symptom_tracker.active_symptoms(record) if k not in added_by_ai]
+        ai_acks.append(f"I understood that you {'also ' if others else ''}have {_names_of(record, added_by_ai)}; "
+                       "tell me if I got that wrong.")
     other_ai = [c for c in merged["changes"] if c.get("type") not in ("added", "now_present")]
     changes = changes + other_ai
 
@@ -2487,6 +2703,32 @@ def _add_server_timing(response):
             f"app;dur={total_ms - groq_ms:.2f}, groq;dur={groq_ms:.2f}, total;dur={total_ms:.2f}"
         )
         response.headers['X-Worker-Pid'] = str(os.getpid())
+    return response
+
+
+_COOKIE_BUDGET = 3800   # browsers ignore cookies over 4,096 bytes, which would silently end the chat
+
+
+@app.after_request
+def _fit_session_cookie(response):
+    """Drop the oldest chat messages until the signed session cookie fits the browser limit. The
+    consultation state itself is small; the chat transcript is what grows."""
+    try:
+        if not session.modified or not session.get("chat_history"):
+            return response
+        serializer = app.session_interface.get_signing_serializer(app)
+        if serializer is None:
+            return response
+        history = list(session["chat_history"])
+        while len(serializer.dumps(dict(session))) > _COOKIE_BUDGET and len(history) > 2:
+            history.pop(0)
+            session["chat_history"] = history
+        if len(history) > 2:
+            return response
+        # Still too large: drop the remaining transcript rather than lose the whole session.
+        session["chat_history"] = history[-1:]
+    except Exception:          # never fail a request over this
+        app.logger.exception("Could not fit the session cookie")
     return response
 
 

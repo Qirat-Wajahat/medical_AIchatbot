@@ -192,6 +192,7 @@ class GroqResilienceTests(_AppTestCase):
     def setUp(self):
         super().setUp()
         self._groq_env = patch.dict(os.environ, {
+            "GROQ_FALLBACK_MODELS": "",   # one model: these tests cover the breaker itself
             "GROQ_LLM_ENABLED": "1", "GROQ_API_KEY": "test-key-not-real",
             "GROQ_BREAKER_THRESHOLD": "3", "GROQ_BREAKER_COOLDOWN_SECONDS": "30",
         })

@@ -51,3 +51,6 @@ instance/
 
 # Generated test documents
 test_output/
+
+.vercel
+.env*
