@@ -2,6 +2,16 @@
 
 Anna Balla answers with three things: a language model that leads the conversation, three small models trained for this project, and rules that own everything safety-critical. None of it has been validated on real patients or signed off by a clinician.
 
+**In short**
+
+| | Name | Made by | Runs on |
+|---|---|---|---|
+| Leads the chat | GPT-OSS 120B, Qwen 3.8 27B, GPT-OSS 20B | Hosted by Groq, not trained here | Groq |
+| Describes photos | Qwen 3.8 27B vision | Hosted by Groq, not trained here | Groq |
+| Suggests a condition | Complaint classifier | Trained for this project | The app's own server |
+| Chooses questions | Symptom model | Trained for this project | The app's own server |
+| Notices emergencies | Emergency detector | Trained for this project | The app's own server |
+
 ## 1. The AI physician (Groq)
 
 `app/ai/ai_reasoning.py` holds the prompts and checks every answer; `app/ai/groq_responder.py` makes the calls.
@@ -63,7 +73,21 @@ Every number comes from data the model did not train on. `python -m app.training
 | **Emergencies caught by the whole app without Groq, 60 in the final test** | 14 (23%) | **52 (87%**, 75.8 to 93.1) |
 | Same: false alarms among 59 ordinary messages | 1 | 1 |
 
+**How to read the scores**
+
+| Word | Meaning here |
+|---|---|
+| Accuracy (first choice right) | How often the model's first answer was the true condition |
+| Precision | Of the times it said a condition, how often it was right |
+| Recall | Of the messages that really had the condition, how many it found |
+| F1 | One number that balances precision and recall. "Macro" is the average over all conditions |
+| 95% interval | The range the true score probably lies in. Small tests have wide ranges |
+
+For emergencies the used version has a recall of 87% (52 of 60) and a precision of 98% (52 of 53 alarms).
+
 ### Confusion matrices
+
+Each row is the true condition and each column is what the model said. The diagonal is correct; anything off it is a mistake.
 
 - [Complaint classifier, dataset test](../presentation_package/charts/09_complaint_confusion_dataset.png) and [chat test](../presentation_package/charts/10_complaint_confusion_chat.png)
 - [Symptom model after 5 questions](../presentation_package/charts/11_symptom_confusion.png)

@@ -1,276 +1,297 @@
-# Presentation guide
+# Presentation and report guide
 
-Everything needed to present the project: how to use the charts, a slide order, a worked case, the numbers behind each chart and their sources. The files are in `presentation_package/`.
+Use sections 1 to 6 to prepare your talk and sections 7 and 8 to write the project report. All charts are PNG files in `presentation_package/charts/`, ready to insert into PowerPoint.
 
-## Using the package
+1. [The project in 30 seconds](#1-the-project-in-30-seconds)
+2. [Numbers to remember](#2-numbers-to-remember)
+3. [Slides and what to say](#3-slides-and-what-to-say)
+4. [Live demo](#4-live-demo)
+5. [Questions you may be asked](#5-questions-you-may-be-asked)
+6. [Checklist for the day](#6-checklist-for-the-day)
+7. [Material for the written report](#7-material-for-the-written-report)
+8. [Charts, data and sources](#8-charts-data-and-sources)
 
-This package contains locally generated, static PowerPoint-ready charts, the exact CSV values behind each chart, a case-study write-up, source notes, and a suggested slide order.
+## 1. The project in 30 seconds
 
-### Use in a presentation
+> "Anna Balla is a medical chatbot that talks like a general physician. You describe a problem in everyday English or Roman Urdu. It asks the important questions, explains what it could be, and shows suitable medicines with photos. A language model leads the conversation, but safety rules check every step: emergencies never wait for the AI, and a medicine is shown only after allergy and safety checks. We trained three small models ourselves, and the app still works when the AI is switched off. It gives information, not a diagnosis."
 
-- Insert PNGs from `charts/` directly into PowerPoint. They are static and do not require the chatbot, a website, an API, or internet access.
-- Use `data/` CSV files for the exact plotted values.
-- The slide order, worked case, numerical analysis and source register follow below.
-
-### Regenerate charts and CSVs
-
-From the repository root, run:
-
-```powershell
-python -m app.tools.generate_analysis
-```
-
-The generator reads only local project files and writes to `charts/` and `data/`. It does not start the chatbot or call an API. Matplotlib is required to regenerate the charts; it is not required to present the PNG files.
-
-### Evidence boundary
-
-The package contains no real patient records, clinical outcome data or diagnostic-accuracy evaluation. Model scores come from synthetic test messages. Test scenarios are not real patients, and software test passes are not evidence of clinical effectiveness or safety.
-
-## Is the project ready to present?
-
-**Yes, as a university project and live demo. No, not for real patients.**
+**Is it ready to present?** Yes, as a university project with a live demo. No, not for real patients.
 
 | Area | State | Evidence |
 |---|---|---|
 | Conversation, medicine cards, photos | Ready | Works with and without the AI |
-| Emergency detection | Ready to demo, with a stated limit | 52 of 60 caught (was 14), 1 false alarm in 59 |
-| Trained models | Ready; no more training needed now | 88.0% on chat messages (was 67.4%) |
+| Trained models | Ready, no more training needed now | 88.0% on chat messages (was 67.4%) |
+| Emergency detection | Ready to demo, with a known limit | 52 of 60 caught (was 14), 1 false alarm in 59 |
 | Software quality | Ready | 474 automated tests, all passing |
 | Phone, tablet, desktop | Ready | Checked from 320 to 1920 px wide |
 | Clinical safety | **Not done** | No clinician review, no real patients |
-| Groq free tier | Risk on the day | 100 requests a day per model, then local templates answer |
+| Groq free tier | Risk on the day | 100 requests a day per model, then local replies take over |
 
-Say the last two yourself before you are asked. Examiners respect a known limit more than a hidden one.
+Say the last two yourself before you are asked. A known limit sounds better than a hidden one.
 
-**Before you present:** do not use up the Groq quota that morning, try the live link once, and keep screenshots as a backup.
+## 2. Numbers to remember
 
-## Suggested slide sequence
+| Number | Meaning |
+|---|---|
+| **88.0%** | Our complaint classifier on 92 short chat messages. It was 67.4% before we added chat-style training messages |
+| **94.8%** | The same model on 212 tidy sentences from the dataset |
+| **52 of 60** | Emergencies caught without Groq (87% recall), with 1 false alarm in 59 ordinary messages |
+| **80.8%** | Symptom model: right condition ranked first after 5 questions, out of 49 |
+| **97.8%** | Qwen 3.8 27B on the same 92 chat messages |
+| **2.5 times** | More requests per second with 4 server processes instead of 1, on Linux |
+| **3 + 3 + 1** | Three Groq chat models, three models trained by us, one photo model |
+| **3,245** | Medicine products in the catalogue |
+| **474** | Automated tests, all passing |
 
-1. **Problem and scope.** People describe symptoms in everyday words and mixed languages. Anna Balla gives information, not a diagnosis.
-2. **How it works.** Use the diagram in [Architecture](ARCHITECTURE.md): emergency check, AI physician, safety checks, medicine card.
-3. **The models.** The model table in the [README](../README.md): three Groq chat models, one vision model, three models trained for this project.
-4. **The data.** [Data inventory](../presentation_package/charts/01_dataset_inventory.png). The 50,000 dialogues contain only 90 distinct exchanges: a good data-quality story.
-5. **Finding 1: a high score can mislead.** 95.8% on tidy sentences was only 67.4% on chat messages. Show the [learning curve](../presentation_package/charts/14_learning_curve.png).
-6. **Confusion matrix.** [Chat test](../presentation_package/charts/10_complaint_confusion_chat.png). Point at the diagonal, then at high blood pressure, the weakest row.
-7. **Finding 2: safety needs recall.** [Emergency detection before and after](../presentation_package/charts/12_emergency_confusion.png): 14, then 41, then 52 of 60 caught.
-8. **Why this algorithm.** [Comparison](../presentation_package/charts/13_algorithm_comparison.png): others are no better, and this one runs without a machine-learning library.
-9. **Live demo** (see below).
-10. **Tests and speed.** [Test result](../presentation_package/charts/05_automated_test_results.png) and [response time](../presentation_package/charts/06_local_chat_p95_latency.png).
-11. **Limits and next steps.** Clinician review, real consented messages, a supervised study.
+Always add: "on synthetic test messages, not real patients."
 
-### Demo messages that work without the AI
+## 3. Slides and what to say
+
+About 12 minutes, including the demo.
+
+| # | Slide | Show | Say |
+|---:|---|---|---|
+| 1 | Title | Anna Balla, your names, the live link | "A medical information assistant for everyday English and Roman Urdu." |
+| 2 | Problem | Three real-looking messages: `mujhe bukhar hai`, `im having pen in my hand`, `i feel weak these days` | People do not write like a textbook. Most symptom checkers use fixed forms, and a plain AI chatbot can miss an emergency or invent a dose |
+| 3 | Goal and scope | Four goals: understand, ask, inform, stay safe | It gives information. It does not diagnose or prescribe |
+| 4 | How it works | The flowchart in [Architecture](ARCHITECTURE.md#what-happens-to-a-message) | "Rules first, then the AI, then safety checks. The AI can never skip an emergency check." |
+| 5 | The models | The table in the [README](../README.md#models-and-results) | Three language models as backups for each other, and three small models we trained |
+| 6 | The data | [Chart 01](../presentation_package/charts/01_dataset_inventory.png) | "50,000 dialogues sounds like a lot, but we found only 90 different exchanges in them." |
+| 7 | Finding 1: a high score can mislead | [Chart 14](../presentation_package/charts/14_learning_curve.png) | "95.8% on tidy sentences was only 67.4% on chat messages. 666 messages in the right style helped more than more of the same data." |
+| 8 | Confusion matrix | [Chart 10](../presentation_package/charts/10_complaint_confusion_chat.png) | "Dark squares on the diagonal are correct. High blood pressure is our weakest row: 1 of 4." |
+| 9 | Finding 2: safety needs recall | [Chart 12](../presentation_package/charts/12_emergency_confusion.png) | "14, then 41, then 52 of 60 emergencies caught. A missed emergency costs more than an extra question." |
+| 10 | Why this algorithm | [Chart 13](../presentation_package/charts/13_algorithm_comparison.png) | "Others were only 1 or 2 points better, which could be chance. Ours runs without a machine-learning library." |
+| 11 | **Live demo** | The app | See section 4 |
+| 12 | Medicine safety | A medicine card | "The AI once suggested a cough syrup for a toothache. Now every medicine must fit the problem, then pass the allergy and safety checks." |
+| 13 | Tests and speed | [Chart 05](../presentation_package/charts/05_automated_test_results.png) and the speed-up table in [Architecture](ARCHITECTURE.md#parallel-and-distributed-computing) | "474 tests pass. Four processes served 2.5 times as many requests as one." |
+| 14 | Limits | Three points: no clinician review, synthetic tests, free AI quota | Say it before they ask |
+| 15 | Next steps | Clinician review, real messages with consent, a supervised study | "Better data is the next step, not a bigger model." |
+
+**Short on time?** Keep slides 1, 2, 4, 5, 7, 9, 11 and 14.
+
+## 4. Live demo
+
+Start with the messages that work without Groq, so the demo cannot fail because of the free quota.
+
+### Part A: works without the AI (2 minutes)
+
+Click **New chat** before each one.
 
 | Type this | It shows |
 |---|---|
-| `i have weakness these days` | Supplements at once, with photos and no safety quiz |
-| `my baby is not breathing` | Instant emergency advice |
-| `saans lene me takleef hai` | Roman Urdu emergency |
-| `im having pen in my hand` | Typos are understood |
+| `i have weakness these days` | Advice and products at once, with photos and no questions |
+| `im having pen in my hand` | A typing mistake is understood: "You mentioned hand pain" |
+| `saans lene me takleef hai` | A Roman Urdu emergency: urgent advice at once |
+| `my baby is not breathing` | An emergency for somebody else |
 
-### Questions you may be asked
+### Part B: a full consultation (2 minutes)
 
-- **What is your accuracy?** "94.8% on the dataset's test sentences and 88.0% on short chat messages. Both are synthetic, so it is not medical accuracy."
+This one shows that an allergy changes the result. Type the first line, then answer the questions:
+
+1. `I have a sore throat since yesterday and I am allergic to ibuprofen`
+2. Difficulty swallowing: `no`
+3. Difficulty breathing: `no`
+4. Medicine taken: `no medicine`
+5. Contact with someone ill: `no`
+6. Fever: `no fever`
+
+These are the questions with Groq off. With Groq on, the wording and order can differ, so answer what it asks. The summary card then shows:
+
+- a **viral throat infection** as the most likely explanation, clearly marked as not a diagnosis;
+- **paracetamol** as an option, with a photo and the usual adult pack dose;
+- **ibuprofen marked "Avoid"** because of the allergy.
+
+It remembered the allergy from the first message and did not ask again.
+
+### Part C: the AI physician (1 to 2 minutes, needs Groq)
+
+Type `mara Tooth ma dard h` and answer in your own words, then `please suggest a medicine`. Point at the label beside "Anna Balla": it names the model that wrote the reply.
+
+### Part D: the clinician portal (optional, 2 minutes)
+
+The steps are in [Setup and usage](SETUP_AND_USAGE.md#show-the-whole-portal-in-a-demo). It shows a draft going from the patient to a clinician, who authorizes or rejects it. Practise it once first. It uses made-up test values, and you should say so.
+
+**If the internet fails:** run the app on your PC. Parts A and B work without Groq, and the photos that loaded once are saved.
+
+## 5. Questions you may be asked
+
+**About the models**
+
+- **What is your accuracy?** "88.0% on short chat messages and 94.8% on the dataset's test sentences. Both are synthetic, so this is not medical accuracy."
 - **Why not only show the 95%?** "About a third of those test sentences closely resemble training sentences. The chat test is closer to real use."
-- **What do precision and recall mean here?** "Recall: of all emergencies, how many we caught. Precision: of our alarms, how many were real. For emergencies, recall matters more."
+- **What do precision and recall mean here?** "Recall: of all emergencies, how many we caught, 87%. Precision: of our alarms, how many were real, 98%. For emergencies, recall matters more."
+- **What is a confusion matrix?** "Each row is the true condition and each column is what the model said. The diagonal is correct. Anything else is a mistake, and it shows which conditions get mixed up."
+- **What is TF-IDF?** "It turns text into numbers. A word counts more when it is frequent in one message but rare in the others, so *rash* says more than *have*."
+- **Why logistic regression and not deep learning?** "We have about 1,500 texts, which is small. It trains in seconds, we can explain it, and it needs no special library on the server."
 - **Did you train the language models?** "No. Groq hosts them. We trained three small models and wrote the safety checks around the AI."
-- **How good are the Groq models?** "On the same 92 messages Qwen 3.8 27B got 97.8% and GPT-OSS 20B 81.5%. Our small model got 88.0%, without the internet."
-- **Would more training help?** "Not with the same data. Real patient messages with consent would."
-- **Can it replace a doctor?** "No. No clinician has reviewed it."
+- **If Qwen scores 97.8%, why keep your own model?** "Ours answers in milliseconds, costs nothing, keeps the message on our server and still works when the Groq limit is reached."
+- **Would more training help?** "Not with the same data. The learning curve is flat. Real patient messages with consent would help."
 
-## Worked case: sore throat with a reported ibuprofen allergy
+**About safety**
 
-> **Synthetic test demonstration—not a real patient, real consultation, diagnosis, or clinical outcome.** This case is based on the documented “Known allergy” conversation in `presentation_package/evidence/E2E_TRANSCRIPTS.txt` and was replayed through the local Flask test client with Groq disabled. It demonstrates application behavior only.
+- **Can it replace a doctor?** "No. No clinician has reviewed it, and it says so on every summary."
+- **What if the AI invents something?** "Sentences with a dose, an order to take a medicine or a certain diagnosis are removed. Every medicine must fit the problem and is checked for allergies, age, pregnancy and other medicines. One the app does not know is marked 'Ask a pharmacist first'."
+- **You show a dose. Is that safe?** "It is the usual adult dose from the NHS or an official label, with its source. It is hidden for children, pregnancy, and liver or kidney disease. A personal dose needs a clinician-approved protocol, and none is approved yet."
+- **What about the 8 emergencies it missed?** "That was without Groq. In a separate reading test Qwen recognised all 60. The page also shows the emergency number all the time."
+- **Where is patient data kept?** "In an encrypted cookie in the patient's own browser. Names and phone numbers are removed before a message goes to Groq. Only a prescription request is stored in a database."
 
-### Initial report
+**About the software**
 
-The scripted user says they have had a sore throat since yesterday and reports an allergy to ibuprofen.
+- **What if Groq is down?** "It tries three models in order, then the rules and our own models take over. The label tells the user."
+- **Where is the parallel computing?** "Threads on Windows, processes and threads on Linux, limited parallel AI calls and parallel tests. Four processes gave 2.5 times the throughput of one."
+- **Why not 4 times?** "The machine had two physical cores shared as four, and the load generator ran on the same machine."
+- **What was the hardest problem?** "A model that scored 95% but failed on real-style messages. We had to build a second test to see it."
 
-### Follow-up information
+## 6. Checklist for the day
 
-The test conversation checks whether swallowing is physically difficult (not merely painful) and whether breathing is difficult. Both are answered no. The script reports no other symptoms, describes the sore throat as unchanged and moderate, and reports no medicine taken for this illness. The ibuprofen allergy is retained as a known allergy; the chatbot does not need to ask the same allergy question again.
+**The day before**
 
-### How the application processes the case
+- [ ] Start the app on your PC with the [README](../README.md#run-it-on-your-pc-windows) steps and go through the demo once.
+- [ ] Take screenshots of a medicine card, an emergency reply and the summary card as a backup.
+- [ ] Open the live link on your phone.
+- [ ] Learn the numbers in section 2.
 
-1. Deterministic consultation rules record throat discomfort, onset, progression, severity, and the reported allergy.
-2. The warning-sign check distinguishes pain on swallowing from inability to swallow and checks breathing difficulty.
-3. The compiled symptom-pattern rules produce possible explanations, not a diagnosis.
-4. Medicine options are passed through the application's safety checks. The product catalogue supplies example product metadata only.
-5. Groq is disabled for this replay; the final summary is produced by the local clinical rules and application text.
+**On the day**
 
-### Possible explanations shown in the replay
+- [ ] Do not test many chats in the morning: each Groq model allows 100 requests a day.
+- [ ] Start the app before you walk in and click **New chat**.
+- [ ] Zoom the browser to about 125% so the room can read it.
+- [ ] Never open `.env` on the shared screen.
 
-- **Viral throat infection (viral pharyngitis or tonsillitis):** presented as the most common possibility; recent onset fits. The chatbot explicitly says this is not a diagnosis.
-- **Bacterial throat infection, such as strep tonsillitis:** remains a possibility that cannot be confirmed or ruled out without examination (and sometimes a swab). No fever or swollen neck glands were reported; no cough or runny nose were reported. The appearance of the tonsils remains unknown.
+## 7. Material for the written report
 
-These are the application's rule-generated explanations in this test run, not verified causes of illness.
+### Where to find each chapter
 
-### Medicine information and classifications in the output
+| Report chapter | Use |
+|---|---|
+| Abstract, introduction, objectives, requirements | The text below |
+| System design and architecture | [Architecture](ARCHITECTURE.md): folders, flowchart, routes, database |
+| Data and preprocessing | [Models and data](MODELS_AND_DATA.md#5-datasets), charts 01, 02 and 04 |
+| Models and training | [Models and data](MODELS_AND_DATA.md#3-the-models-trained-for-this-project), chart 13 |
+| Results and evaluation | [Accuracy and confusion matrices](MODELS_AND_DATA.md#accuracy), charts 09 to 14 |
+| Parallel and distributed computing | [Architecture](ARCHITECTURE.md#parallel-and-distributed-computing), chart 06 |
+| Testing | Below, charts 05 and 07 |
+| Privacy, ethics and limits | [Models and data](MODELS_AND_DATA.md#6-privacy) and below |
+| User manual (appendix) | [README](../README.md) and [Setup and usage](SETUP_AND_USAGE.md) |
 
-- **Paracetamol — “Suggested option” in the application card:** general adult information only; the card shows the usual adult dose printed on the pack (500 mg tablets) with its source, and says to ask a pharmacist. It gives no personal dose.
-- **Ibuprofen — “Avoid”:** explicitly excluded because the scripted user reported an ibuprofen allergy.
-- The card states that medicine data has not been reviewed by a clinician. It does not prepare a prescription because no clinician-approved treatment protocol exists.
+### Abstract
 
-The labels above describe the software's output; they are not independent medical advice.
+Anna Balla is a web-based medical information assistant for everyday English and Roman Urdu. It combines a hosted large language model, which leads the conversation, with deterministic safety rules and three small models trained for this project: a complaint classifier, a symptom-ranking model and an emergency detector. On synthetic test messages the complaint classifier reached 88.0% accuracy on 92 chat-style messages, up from 67.4% before chat-style training data was added, and 94.8% on 212 dataset sentences. The emergency layer caught 52 of 60 test emergencies with one false alarm in 59 ordinary messages. The system continues to work without the language model. It has not been reviewed by a clinician or tested with patients, so these results are not clinical accuracy.
 
-### Final consultation behavior
+### Problem statement
 
-The final card summarizes the possible explanations, self-care and follow-up information, lists urgent warning signs, and records the known allergy. It says that a clinician may need to assess the patient if symptoms worsen or do not improve. There is no prescription draft, dose, or claimed clinical outcome.
+People describe symptoms in short, informal and mixed-language messages with spelling mistakes. Form-based symptom checkers do not understand such messages. A general language model does, but it may miss an emergency, invent a dose or suggest an unsuitable medicine. The project asks whether a language model can lead a natural consultation while separate, testable rules keep control of safety.
 
-### Evidence and limits
+### Objectives and results
 
-- The transcript source is the `Known allergy` example in `presentation_package/evidence/E2E_TRANSCRIPTS.txt`.
-- The focused regression case is `test_known_allergy_excludes_that_medicine` in `app/tests/test_adaptive_consultation.py`; it asserts the allergy is recorded and ibuprofen is marked `Avoid`.
-- A local test-client replay of the scripted flow generated the summarized card above with Groq disabled.
-- The scenario is test data. It does not demonstrate how a real patient would respond, establish diagnostic accuracy, or validate the clinical rules.
-
-## Numerical analysis and chart guide
-
-All charts are static PNG images. CSV files contain the exact values plotted. The charts describe repository assets, documented test scenarios, automated software tests, and local synthetic-load measurements; they do not represent patients or clinical outcomes.
-
-### 1. Project data inventory
-
-**Chart:** [01_dataset_inventory.png](../presentation_package/charts/01_dataset_inventory.png)  
-**CSV:** [dataset_inventory.csv](../presentation_package/data/dataset_inventory.csv)
-
-- **Sources and counts:** `data/scenarios.txt` (50,000 scenario headers); `data/medicines.json` (3,245 products); `data/clinical/clinical_rules.json` (12 pathways, 15 warning-sign definitions, 11 possible-explanation patterns); `data/clinical/medicine_knowledge.json` (25 ingredient entries, 5 interaction rules); `data/clinical/treatment_protocols.json` (6 protocols); and `data/clinical/product_examples.json` (4 mapped product examples).
-- **Metric:** Number of headers/entries in each specified list or mapping. Protocol authorization is counted separately in the CSV note: 0 of 6 protocols are authorized.
-- **Interpretation:** The repository contains a sizeable dialogue corpus and product catalogue alongside smaller, explicitly structured consultation and safety-rule collections.
-- **Limitations:** The bar units differ and are displayed on a logarithmic axis; they must not be summed or compared as equivalent observations. Scenario headers are dialogue-corpus entries, not patients or validated clinical examples. The corpus provenance is not independently verified. Clinical JSON records are compiled knowledge, not clinical outcomes.
-
-### 2. Medicine catalogue field coverage
-
-**Chart:** [02_catalog_field_coverage.png](../presentation_package/charts/02_catalog_field_coverage.png)  
-**CSV:** [catalog_field_coverage.csv](../presentation_package/data/catalog_field_coverage.csv)
-
-- **Source:** `data/medicines.json`; **denominator:** 3,245 catalogue records.
-- **Values:** Name, form/type, disease, symptoms, usage, image field, product URL field, and offers are populated in 3,245/3,245 records each (100%). Description is populated in 3,231/3,245 (99.57%).
-- **Metric:** `non-empty field records / 3,245 × 100`.
-- **Interpretation:** The catalogue is structurally complete for the listed fields, with 14 records missing a description.
-- **Limitations:** Field presence does not establish correctness, freshness, URL reachability, medicine suitability, or safe use. Product catalogue data is not prescribing authority.
-
-### 3. Symptom/case mix in documented test conversations
-
-**Chart:** [03_test_conversation_complaints.png](../presentation_package/charts/03_test_conversation_complaints.png)  
-**CSV:** [test_case_distribution.csv](../presentation_package/data/test_case_distribution.csv)
-
-- **Source:** Initial patient messages in the 11 numbered conversations in `presentation_package/evidence/E2E_TRANSCRIPTS.txt`; **denominator:** 11 scripted test conversations.
-- **Values:** Sore throat 4 (36.36%); abdominal pain 3 (27.27%); headache 2 (18.18%); fever 1 (9.09%); nasal congestion/sneezing 1 (9.09%).
-- **Metric:** Count each numbered conversation once, by its initial complaint; share is `category count / 11 × 100`.
-- **Interpretation:** Sore-throat and abdominal-pain flows are more represented in the documented end-to-end examples than other listed complaints.
-- **Limitations:** This is the mix of a small, deliberately scripted test set, not symptom prevalence, demand, or patient demographics. The category labels are grouped from the initial utterances for presentation.
-
-### 4. Medicine catalogue products by form
-
-**Chart:** [04_catalog_product_types.png](../presentation_package/charts/04_catalog_product_types.png)  
-**CSV:** [catalog_product_types.csv](../presentation_package/data/catalog_product_types.csv)
-
-- **Source:** `data/medicines.json`; **denominator:** 3,245 product records across 32 distinct raw `@type` labels.
-- **Values:** Tablets 1,712 (52.76%); Capsules 332 (10.23%); Injection 182 (5.61%); Cream 170 (5.24%); Syrup 128 (3.94%); Drops 122 (3.76%); Suspension 117 (3.61%); Ointment 76 (2.34%); Lotion 67 (2.06%); Product 63 (1.94%); all remaining 22 labels 276 (8.51%).
-- **Metric:** Count products by exact, trimmed `@type`; shares use 3,245 as the denominator. The `Other` row aggregates the 22 lower-frequency labels.
-- **Interpretation:** Tablets account for just over half of product entries; catalogue coverage is concentrated in a few form labels.
-- **Limitations:** The catalogue includes raw label variants such as `Tablet` and `Tablets`, which remain separate. This chart describes product metadata, not availability, quality, efficacy, or appropriateness.
-
-### 5. Automated software test result
-
-**Chart:** [05_automated_test_results.png](../presentation_package/charts/05_automated_test_results.png)  
-**CSV:** [test_run_results.csv](../presentation_package/data/test_run_results.csv)
-
-- **Source:** A fresh local run of the whole suite on 2026-12-25 (`python -m app.tools.run_tests`).
-- **Values:** 474 passed, 0 failed, 474 total; pass share 100%, fail share 0%.
-- **Metric:** Test runner result counts; `passed / total × 100`.
-- **Interpretation:** The selected automated regression suites completed successfully with Groq disabled.
-- **Limitations:** This proves only that the executed software assertions passed in this environment. It does not establish clinical validity, real-world reliability, safety, diagnostic accuracy, or patient benefit. No skipped-test count was reported by the runner.
-
-### 6. Local `/chat` performance under synthetic load
-
-**Chart:** [06_local_chat_p95_latency.png](../presentation_package/charts/06_local_chat_p95_latency.png)  
-**CSV:** [benchmark_latency.csv](../presentation_package/data/benchmark_latency.csv)
-
-- **Source:** `benchmarks/results/windows.csv`, run `win-20261210-024147`; Windows-native Flask benchmark, optimized app, local-only, Groq off. `app/benchmarks/loadgen.py` sends scripted, non-emergency synthetic symptom conversations to the actual local `/chat` endpoint.
-- **Records:** 8 measurements: 1, 10, 20, and 50 concurrent synthetic users for sequential (1 thread) and pooled-8 (8 threads) modes. Each measurement has a 10-second measured window.
-- **p95 latency (ms):** Sequential: 33.61, 73.52, 253.22, 518.97; pooled-8: 34.47, 83.68, 153.56, 402.94 for 1, 10, 20, and 50 users respectively.
-- **Throughput (requests/s):** Sequential: 42.2, 155.4, 121.8, 118.3; pooled-8: 46.1, 157.0, 152.5, 153.2 for the same user counts.
-- **Metric:** p95 is the benchmark's 95th percentile of successful HTTP request latency. Throughput is successful requests divided by the 10-second measurement window.
-- **Interpretation:** In this run, p95 latency rose substantially as concurrent users increased. At 20 and 50 users, pooled-8 recorded lower p95 latency than sequential; these are single-run observations.
-- **Limitations:** One Windows machine and one run per setting; no confidence intervals or repeated trials. Synthetic workload, Groq disabled, and not a production SLA or general response-time guarantee. This measures application HTTP response time for `/chat`, not clinical response quality.
-
-### 7. Safety-related automated test coverage
-
-**Chart:** [07_safety_test_coverage.png](../presentation_package/charts/07_safety_test_coverage.png)  
-**CSV:** [safety_test_coverage.csv](../presentation_package/data/safety_test_coverage.csv)
-
-- **Source:** Test method names in `app/tests/test_*.py`, matched by topic keywords; all belong to the same test collection whose 474 tests passed in the run above.
-- **Values:** Emergency/red flags 32; allergy handling 14; pregnancy 6; age/minors 8; drug interactions 1. The CSV lists the exact matched method names.
-- **Metric:** Number of method names containing topic keywords; all matched test methods passed in the full run.
-- **Interpretation:** The codebase has explicit regression examples for emergency handling and allergy state, with fewer explicitly named interaction tests.
-- **Limitations:** Keyword-based counts are not mutually exclusive and can include a test whose name mentions a topic without exhaustively testing it. They measure test inventory, not safety rates, clinical sensitivity, or completeness of safeguards. A method count is not comparable across topics as a quality score.
-
-### 8. Observed live Groq evidence-review outcomes
-
-**Chart:** [08_groq_observed_review_outcomes.png](../presentation_package/charts/08_groq_observed_review_outcomes.png)  
-**CSV:** [groq_evidence_review_outcomes.csv](../presentation_package/data/groq_evidence_review_outcomes.csv)
-
-- **Source:** `presentation_package/evidence/CONSULTATION_EXPERIENCE_REPORT_2026-12-13.txt`, dated 2026-12-13; one documented live experiment with synthetic messages.
-- **Values:** Evidence review validated in 3 of 5 consultations (60%); 2 of 5 were rejected by validation and shown as rules-only fallback (40%).
-- **Metric:** Count and share of the five observed consultations by reported evidence-review outcome.
-- **Interpretation:** The application demonstrated fallback behavior when the optional model output did not validate.
-- **Limitations:** Small sample, one configured model, and no controlled comparison. These observations are not a model benchmark or a general estimate of availability, success, or fallback frequency.
-
-### 9 to 14. Model accuracy
-
-**Source:** `python -m app.training.evaluate_models`, run on 2026-12-25. **All numbers:** `data/evaluation/results.json`. Explained in [Models and data](MODELS_AND_DATA.md#accuracy).
-
-| Chart | What it shows | CSV files |
+| Objective | How it was done | Result |
 |---|---|---|
-| [09](../presentation_package/charts/09_complaint_confusion_dataset.png) | Complaint classifier, 212 dataset sentences: 94.8% | `complaint_confusion_dataset_test.csv`, `complaint_scores_dataset_test.csv` |
-| [10](../presentation_package/charts/10_complaint_confusion_chat.png) | Complaint classifier, 92 chat messages: 88.0% | `complaint_confusion_chat_test.csv`, `complaint_scores_chat_test.csv` |
-| [11](../presentation_package/charts/11_symptom_confusion.png) | Symptom model, 3,000 synthetic patients after 5 questions: 80.8% | `symptom_confusion.csv`, `symptom_scores.csv` |
-| [12](../presentation_package/charts/12_emergency_confusion.png) | Emergencies caught: 23%, 68%, 87% | `emergency_scores.csv` |
-| [13](../presentation_package/charts/13_algorithm_comparison.png) | Five algorithms on the same data | in `results.json` |
-| [14](../presentation_package/charts/14_learning_curve.png) | Score against the amount of training data | in `results.json` |
+| Understand informal English and Roman Urdu | Rules, spelling correction, the trained classifier and Groq | 88.0% on chat-style messages |
+| Recognise emergencies without waiting for the AI | Phrase rules, then a trained detector | 52 of 60 caught, 1 false alarm |
+| Ask few, useful questions | The AI physician, the symptom model, direct answers for 16 minor needs | 80.8% first choice after 5 questions |
+| Give safe medicine information | Relevance check, allergy, age, pregnancy and interaction checks, sourced pack doses | Covered by automated tests; not clinically reviewed |
+| Keep working when the AI is unavailable | Three Groq models in order, then local rules and models | Full consultation works with Groq off |
+| Protect privacy | Encrypted cookie, personal details removed before Groq | Covered by automated tests |
+| Serve several users at once | Threads and processes | 2.5 times the throughput with 4 processes |
 
-To read a confusion matrix: each row is the true condition, each column is what the model said. The dark diagonal is correct; anything off it is a mistake.
+### Tools
 
-- **Limitations:** synthetic and AI-written test messages; small tests, so expect several points of uncertainty either way. Not accuracy in patients.
+| Part | Tool |
+|---|---|
+| Language | Python (tested with 3.11, 3.12 and 3.14) |
+| Web framework and server | Flask; Waitress on Windows, Gunicorn on Linux |
+| Page | HTML, CSS and plain JavaScript, no framework |
+| Text preparation | NLTK |
+| Language and vision models | Groq API: GPT-OSS 120B, Qwen 3.8 27B, GPT-OSS 20B |
+| Model training and charts | scikit-learn, NumPy, Matplotlib |
+| Clinician database | SQLite |
+| Encryption, images, PDFs | cryptography, Pillow, own PDF writer |
+| Hosting and automatic tests | Vercel, GitHub Actions |
 
-### Analyses not supported by current evidence
+### Method
 
-- No real-patient or population dataset, patient outcomes, or epidemiological symptom distribution is available.
-- No clinical diagnostic-accuracy, treatment-effect, or clinical-safety study is documented.
-- The Groq models were compared only on short message-reading tests ([results](MODELS_AND_DATA.md#the-groq-models-on-the-same-tests)), not on whole consultations.
-- There are no production logs that support a representative real-world response-time or model-availability estimate.
-- The trained models have held-out dataset results ([Models and data](MODELS_AND_DATA.md)). Present them as dataset results, never as diagnostic accuracy in patients.
+1. Clean the open datasets, remove near-copies and split them into training and test data.
+2. Train and compare five algorithms with cross-validation.
+3. Build a second test in the style of real chat messages. It showed the weakness that the first test hid.
+4. Add training messages in that style, retrain and measure again on messages the model had not seen.
+5. Put the safety rules before and after the language model.
+6. Add tests for problems found while using the app, so that they do not come back.
 
-## Dataset and evidence source register
+### Testing
 
-Prepared for a self-contained, offline presentation package. All figures were derived locally from files already in this repository; the practice messages and the Groq scores are the only parts that used an external API.
+`python -m app.tools.run_tests` runs 474 tests without calling Groq. They cover symptom understanding, emergencies, allergies, medicines, the prescription workflow, privacy, photos and simultaneous users. GitHub runs them again after every push. Passing tests show that the software behaves as designed. They do not show that the medical content is right.
 
-| Source | Observed content | Evidence classification | Used for |
-|---|---:|---|---|
-| `data/medicines.json` | 3,245 product records; 32 raw `@type` labels | Product catalogue data, not patient data | Dataset inventory, field coverage, product-form chart |
-| `data/scenarios.txt` | 50,000 scenario headers | Dialogue corpus; provenance not independently verified. Not a validated clinical dataset or a patient count. | Inventory only; not used for symptom frequencies or model evaluation |
-| `data/clinical/clinical_rules.json` | 12 pathways, 15 warning-sign definitions, 10 possible-explanation patterns | AI-assisted compiled rules; repository metadata states not clinician-reviewed | Inventory and scripted case interpretation |
-| `data/clinical/medicine_knowledge.json` | 25 ingredients, 5 interaction rules | Compiled medicine knowledge; metadata states not clinician-reviewed | Inventory; safety context |
-| `data/clinical/treatment_protocols.json` | 6 protocol records; 0 authorized | Protocol definitions; no currently approved dosing authority | Inventory and case limitations |
-| `data/clinical/product_examples.json` | 4 ingredient/product mappings | Presentation-only product examples; needs pharmacist review | Inventory only |
-| `data/clinical/product_photos.json` | 85 medicines with a checked pack photo | Presentation-only; needs pharmacist review | Not charted |
-| `presentation_package/evidence/E2E_TRANSCRIPTS.txt` | 11 numbered scripted conversations captured from the local Flask app | Test conversations; not real patients or clinical outcomes | Initial-complaint distribution and worked case |
-| `app/tests/test_*.py` | Automated regression tests | Software test cases, mostly synthetic/mock workflows | Current 474-pass test result; safety-topic test inventory |
-| `benchmarks/results/windows.csv` | 120 Windows benchmark rows | Local synthetic-load measurements against the actual app; not production data | Selected 8-row `/chat` latency chart |
-| `presentation_package/evidence/CONSULTATION_EXPERIENCE_REPORT_2026-12-13.txt` | One live Groq experiment: 3/5 evidence reviews validated | Small synthetic-message experiment reported 2026-12-13 | Narrow observed-outcome chart only |
-| `test_output/prescription_testing_report.html` | Historical report states 217 tests passed | Test report, not a current run; explicitly marks synthetic cases and TEST-ONLY doses | Inspected for context; not used for the current test-result chart |
-| `data/evaluation/results.json`, `data/models/evaluation.json` | Held-out results of the three trained models | Dataset results on open and synthetic data, not clinical accuracy | See [Models and data](MODELS_AND_DATA.md) |
+### Limits
 
-### Classification rules used in this package
+- No clinician has reviewed the rules, medicines or pack doses.
+- All test messages are synthetic or written by AI models, some by the same models that wrote training messages.
+- The tests are small, so a score can be several points higher or lower by chance.
+- High blood pressure in short wording (1 of 4), acid reflux and stomach infection (2 of 4 each) are weak.
+- Photo assessment was not tested on labelled medical images.
+- The free Groq plan allows 100 requests a day per model.
+- Prescription records and clinician accounts are not kept on Vercel.
 
-- **Catalogue data** describes products and metadata; it is not a patient dataset and does not authorize treatment.
-- **Compiled clinical content** is application knowledge, not ground truth or clinician-reviewed evidence.
-- **Test data** means scripted conversations, test fixtures, and mock values. It cannot be described as real patients or clinical outcomes.
-- **Measured system data** means timing/request outcomes measured by the local benchmark against the running application with synthetic inputs. It does not measure clinical quality.
-- **Groq experiment data** is the small observation reported in the existing project document. It is not independently replicated here.
+### Future work
 
-The earlier `presentation_package/evidence/CONSULTATION_EXPERIENCE_REPORT_2026-12-13.txt` records 304 tests passing at that report's time. This package uses the fresh 474-test run executed on 2026-12-25, not the older count. The historical prescription HTML report is also not treated as the current result.
+1. Review of all medical content by a clinician and a pharmacist.
+2. Real messages collected with consent and labelled by clinicians.
+3. A supervised, ethically approved study with real users.
+4. Urdu script and voice input.
+5. A hosted database, a shared rate limiter and a paid AI plan.
 
-### Reproducibility and offline use
+### References
 
-`app/tools/generate_analysis.py` reads these repository-local inputs and writes the PNGs and CSVs. The charts themselves are static files: inserting them into PowerPoint does not require Python, a live chatbot, a web server, or internet access.
+- Fansi Tchango, A. et al. *DDXPlus: A New Dataset for Automatic Medical Diagnosis.* NeurIPS 2022 Datasets and Benchmarks. CC BY 4.0.
+- Gretel. *symptom_to_diagnosis* dataset. Apache-2.0.
+- NHS, *Medicines A to Z* and *Conditions* pages, nhs.uk.
+- World Health Organization and US Centers for Disease Control and Prevention, public guidance.
+- US National Library of Medicine, *DailyMed*, dailymed.nlm.nih.gov.
+- Documentation of Flask, scikit-learn and Groq.
+
+`data/clinical/sources.json` lists every source with its licence and permitted use.
+
+## 8. Charts, data and sources
+
+Each chart has a CSV file with its exact values in `presentation_package/data/`. None of them describes real patients.
+
+| Chart | What it shows | Main result | Say this limit |
+|---|---|---|---|
+| [01](../presentation_package/charts/01_dataset_inventory.png) Data inventory | Size of each data file, on a logarithmic scale | 50,000 dialogues, 3,245 products, 15 warning signs, 12 symptom pathways | The bars count different things, so do not compare them |
+| [02](../presentation_package/charts/02_catalog_field_coverage.png) Catalogue fields | How complete the medicine catalogue is | All fields 100%, description 99.57% | Filled in does not mean correct |
+| [03](../presentation_package/charts/03_test_conversation_complaints.png) Test conversations | Complaints in 11 scripted conversations | Sore throat 4, stomach pain 3, headache 2 | Not how common they are in people |
+| [04](../presentation_package/charts/04_catalog_product_types.png) Product forms | Catalogue by form | Tablets 1,712 of 3,245 (52.76%) | Some labels overlap, such as Tablet and Tablets |
+| [05](../presentation_package/charts/05_automated_test_results.png) Test result | Automated tests | 474 passed, 0 failed | Software quality, not medical quality |
+| [06](../presentation_package/charts/06_local_chat_p95_latency.png) Response time | Windows, Groq off, 1 to 50 users | At 50 users: 519 ms with 1 thread, 403 ms with 8 | One run each, measured on 10 December 2026 |
+| [07](../presentation_package/charts/07_safety_test_coverage.png) Safety tests | Tests whose name mentions a safety topic | Emergency 32, allergy 14, age 8, pregnancy 6, interactions 1 | A count of tests, not a safety score |
+| [08](../presentation_package/charts/08_groq_observed_review_outcomes.png) Groq evidence check | 5 live consultations on 13 December 2026 | 3 passed the check, 2 fell back to the rules | Very small sample from an older version |
+| [09](../presentation_package/charts/09_complaint_confusion_dataset.png) Confusion, dataset | Complaint classifier, 212 sentences | 94.8% | Some test sentences resemble training ones |
+| [10](../presentation_package/charts/10_complaint_confusion_chat.png) Confusion, chat | Complaint classifier, 92 messages | 88.0% | Only 4 messages per condition |
+| [11](../presentation_package/charts/11_symptom_confusion.png) Confusion, symptoms | Symptom model, 3,000 synthetic patients | 80.8% after 5 questions | Simulated patients |
+| [12](../presentation_package/charts/12_emergency_confusion.png) Emergencies | Old list, new rules, rules with detector | 23%, 68%, 87% caught | An estimate, not a clean blind test |
+| [13](../presentation_package/charts/13_algorithm_comparison.png) Algorithms | Five algorithms on the same data | Close results, simplest good one used | Small tests |
+| [14](../presentation_package/charts/14_learning_curve.png) Learning curve | Score against amount of data | Flat on chat messages after about 10 texts per condition | |
+
+### Where the numbers come from
+
+| Source | Used for |
+|---|---|
+| `data/medicines.json`, `data/scenarios.txt`, `data/clinical/*.json` | Charts 01, 02 and 04 |
+| `presentation_package/evidence/E2E_TRANSCRIPTS.txt` | Chart 03: 11 scripted conversations |
+| `app/tests/`, run on 26 December 2026 | Charts 05 and 07 |
+| `benchmarks/results/windows.csv`, run `win-20261210-024147` | Chart 06 |
+| `presentation_package/evidence/CONSULTATION_EXPERIENCE_REPORT_2026-12-13.txt` | Chart 08. Its count of 304 tests is from that day |
+| `data/evaluation/results.json` | Charts 09 to 14 |
+
+The dialogues in `scenarios.txt` have no verified origin, so they are not patient records. None of the 6 treatment protocols is approved.
+
+### Make the charts again
+
+Not needed for the presentation. It uses the training packages (see [Setup and usage](SETUP_AND_USAGE.md#train-the-models-again)):
+
+```powershell
+.venv\Scripts\python.exe -m app.tools.generate_analysis
+```
+
+```powershell
+.venv\Scripts\python.exe -m app.training.evaluate_models
+```

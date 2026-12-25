@@ -50,7 +50,37 @@ flowchart TD
 2. **The AI leads.** There is no fixed script. It reacts to what was said, explains its thinking and asks what matters next.
 3. **Some checks cannot be skipped:** warning signs for the complaint, when it started, and allergies and current medicines before any medicine is named.
 4. **The assessment card** shows possible explanations, checked medicines, self-care, the next step and when to get urgent care. If nothing in the rules fits, the next step is to see a doctor, never "self-care is enough".
-5. **Without Groq** the same flow runs on the rules, the trained models and questions learned from `scenarios.txt`.
+5. **Medicines pass three gates.** Each one must fit the reported problem (`medicine_fit.py`), then pass the allergy, age, pregnancy and interaction checks, and only then get a card. The usual adult pack dose is added when it is safe to show (`pack_dose.py`).
+6. **Small problems skip the questions.** 16 minor needs, such as weakness or dry lips, are answered directly (`everyday_care.py`).
+7. **Without Groq** the same flow runs on the rules, the trained models and questions learned from `scenarios.txt`.
+
+## Main addresses
+
+| Address | Purpose |
+|---|---|
+| `GET /` | The chat page. `/?reset=1` starts a new chat |
+| `POST /chat` | One message in, the conversation out, as JSON |
+| `POST /image-analysis` | Photo assessment, 5 MB at most |
+| `GET /product-image/<name>` | Medicine photos |
+| `POST /prescriptions/draft` | Prepares a draft for a clinician, only when a protocol is approved |
+| `GET /prescriptions/<id>` | The draft or prescription, for its patient or a clinician, with PDF versions |
+| `GET /prescriptions/verify/<code>` | Checks the code printed on a prescription |
+| `/clinician/` | Clinician portal: login, review queue, protocols |
+| `GET /healthz` | Shows that the server is running |
+
+## Database
+
+Only the prescription workflow uses a database: SQLite, in `instance/anna_balla.db`. The chat itself is not stored in it.
+
+| Table | Contents |
+|---|---|
+| `clinicians` | Accounts, salted password hashes, and who checked the registration |
+| `protocol_approvals` | Which exact protocol version a clinician approved or revoked |
+| `consultations` | The facts a draft was based on |
+| `prescriptions` | Drafts and prescriptions with version, status and who decided |
+| `audit_log` | Every action. Each entry contains the hash of the one before it, so a change is noticeable |
+
+A draft goes from *pending review* to *authorized* or *rejected*. An amendment makes a new version, which needs authorizing again.
 
 ## The page
 
@@ -78,7 +108,20 @@ One template (`templates/base.html`), one style sheet (`static/css/app.css`) and
 | Threads inside one chat turn | Not used: each step needs the one before it |
 | Task queue, shared cache or several machines | Not used: no measured need |
 
-### Measurements
+### Speed-up with more processes (Linux)
+
+Gunicorn on a GitHub runner (AMD EPYC, 2 physical cores shared as 4), Groq off, 50 users at once, 15 seconds per setting, 9 December 2026. The load generator ran on the same machine.
+
+| Processes | Requests/s | p95 | Speed-up | Efficiency per process |
+|---:|---:|---:|---:|---:|
+| 1 | 253 | 217 ms | 1.00 | 100% |
+| 2 | 481 | 113 ms | 1.90 | 95% |
+| 3 | 572 | 95 ms | 2.26 | 75% |
+| 4 | 640 | 85 ms | 2.53 | 63% |
+
+Two processes almost doubled the throughput. After that the two physical cores are the limit. No request failed.
+
+### Threads (Windows)
 
 Windows 11, 8 logical processors, Groq off, made-up conversations, one 10-second run per setting on 2026-12-10, before the code was reorganised and the AI physician added. The newer version has not been measured.
 
