@@ -50,9 +50,10 @@ flowchart TD
 2. **The AI leads.** There is no fixed script. It reacts to what was said, explains its thinking and asks what matters next.
 3. **Some checks cannot be skipped:** warning signs for the complaint, when it started, and allergies and current medicines before any medicine is named.
 4. **The assessment card** shows possible explanations, checked medicines, self-care, the next step and when to get urgent care. If nothing in the rules fits, the next step is to see a doctor, never "self-care is enough".
-5. **Medicines pass three gates.** Each one must fit the reported problem (`medicine_fit.py`), then pass the allergy, age, pregnancy and interaction checks, and only then get a card. The usual adult pack dose is added when it is safe to show (`pack_dose.py`).
-6. **Small problems skip the questions.** 16 minor needs, such as weakness or dry lips, are answered directly (`everyday_care.py`).
-7. **Without Groq** the same flow runs on the rules, the trained models and questions learned from `scenarios.txt`.
+5. **The medicine follows the illness.** A guide of 41 everyday illnesses (`condition_medicines.py`) names the medicine for the illness itself first, for example an antifungal cream for ringworm. The AI names medicines only for an illness the guide does not know.
+6. **Medicines pass three gates.** Each one must fit the reported problem (`medicine_fit.py`), then pass the allergy, age, pregnancy and interaction checks, and only then get a card. The usual adult pack dose is added when it is safe to show (`pack_dose.py`).
+7. **Small problems skip the questions.** 16 minor needs, such as weakness or dry lips, are answered directly (`everyday_care.py`).
+8. **Without Groq** the same flow runs on the rules, the trained models and questions learned from `scenarios.txt`.
 
 ## Main addresses
 

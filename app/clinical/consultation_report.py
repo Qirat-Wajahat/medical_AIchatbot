@@ -419,7 +419,9 @@ def _medicine_cards(plan: dict, profile: dict | None = None) -> str:
                      if med["status"] == "prescription" else
                      f'<p class="consult-med-line">{_pack_dose_html(pack)}</p>')
         ai_line = ('<p class="consult-med-ai">Suggested by the AI model (Groq) for a possible condition, then '
-                   "checked against your answers by Anna's safety rules.</p>" if med.get("source") == "ai" else "")
+                   "checked against your answers by Anna's safety rules.</p>" if med.get("source") == "ai" else
+                   f'<p class="consult-med-ai">Usually considered for: {_q(med["condition"].lower())}. Based on the NHS '
+                   "advice, then checked against your answers.</p>" if med.get("source") == "guide" else "")
         sources = _ul(med.get("sources") or [], "consult-med-sources")
         details = _ul(more, "consult-med-notes") + (f"<strong>Sources</strong>{sources}" if sources else "")
         title = example.get("product_name") or med["name"]

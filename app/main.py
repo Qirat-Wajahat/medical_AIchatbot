@@ -29,6 +29,7 @@ from app.clinical.medicine_context import (
 from app.conversation import health_info
 from app.conversation import symptom_tracker
 from app.clinical import clinical_knowledge
+from app.clinical import condition_medicines
 from app.clinical import consultation
 from app.clinical import consultation_report
 from app.clinical import everyday_care
@@ -802,7 +803,14 @@ def _add_physician_medicines(cons, record, assessment, plan) -> None:
     medicines where one exists, otherwise the medicines the AI model names for the possible conditions,
     each passed through the safety checks (consultation.add_ai_medicines)."""
     consultation.fill_product_examples(plan)
-    if plan.get("emergency") or assessment.get("emergency") or plan.get("medicines"):
+    if plan.get("emergency") or assessment.get("emergency"):
+        return
+    pattern_ids = [p["id"] for p in assessment["patterns"]]
+    told = f"{' '.join(session.get('symptom_history') or [])}. " + ", ".join(
+        record["symptoms"][k]["label"] for k in symptom_tracker.active_symptoms(record))
+    # The medicine for the illness itself. Without it almost every card showed paracetamol and ibuprofen.
+    consultation.add_guide_medicines(plan, condition_medicines.find(told), cons["profile"], pattern_ids, told)
+    if plan.get("medicines"):
         return
     facts = consultation.reasoning_facts(cons, record)
     conditions = [p["label"] for p in assessment.get("patterns") or []]
@@ -817,9 +825,9 @@ def _add_physician_medicines(cons, record, assessment, plan) -> None:
     suggestions = _cached_ai("medicines", (conditions, facts),
                              lambda: ai_reasoning.suggest_medicines(
                                  conditions, facts, with_photos=product_examples.medicines_with_photos()))
-    consultation.add_ai_medicines(plan, suggestions, cons["profile"], [p["id"] for p in assessment["patterns"]],
-                                  told=f"{_patient_words()}. " + ", ".join(
-                                      record["symptoms"][k]["label"] for k in symptom_tracker.active_symptoms(record)))
+    consultation.add_ai_medicines(plan, suggestions, cons["profile"], pattern_ids, told=told)
+    if not plan.get("medicines"):          # the AI model is off or at its limit: go by the names of the possible conditions
+        consultation.add_guide_medicines(plan, condition_medicines.find("; ".join(conditions)), cons["profile"], pattern_ids, told)
     if plan.get("medicines"):
         reply_source.credit(suggestions)
     trace = session.get("ai_reasoning_trace") or {}
@@ -2159,7 +2167,24 @@ def _photos_of_named_medicines(reply: str) -> str:
     return consultation_report.render_medicine_photos(new[:3])
 
 
-def _open_consult_medicines(message: str) -> str:
+def _usual_medicines(words: str, profile: dict) -> list[str]:
+    """What the medicine guide lists for the illness in ``words``, so that the AI's text and the cards agree."""
+    return [o["ingredient"] for o in condition_medicines.options_for(condition_medicines.find(words), words, profile)]
+
+
+def _without_other_medicines(reply: str, usual: list[str]) -> str:
+    """The AI's reply without sentences that suggest a medicine for another illness (an allergy tablet for ringworm).
+    Warnings and what the patient already took stay. Nothing changes when the guide does not know the illness."""
+    allowed = {name for medicine in usual for name in _medicines_in(medicine)}
+    if "diclofenac" in allowed:          # the gel on the card; ibuprofen treats the same pain
+        allowed.add("ibuprofen")
+    if not allowed:
+        return reply
+    return " ".join(s for s in re.split(r"(?<=[.!?\u061f])[ \t]+", reply)
+                    if _NOT_ADVISED.search(s) or set(_medicines_in(s)) <= allowed)
+
+
+def _open_consult_medicines(message: str, entries: list | None = None) -> str:
     patient_said = [_plain_text(m.get("text"))[:200] for m in _get_chat_history() if m.get("role") == "user"][-4:]
     description = told = "; ".join(dict.fromkeys(patient_said + [message[:200]]))[:500]
     if not description:
@@ -2172,11 +2197,17 @@ def _open_consult_medicines(message: str) -> str:
     profile = copy.deepcopy(cons["profile"])
     for text in dict.fromkeys(patient_said + [message[:200]]):
         patient_profile.parse(text.lower(), profile, raw=text)
+    plan = {"medicines": [], "emergency": False, "pharmacy_information": [], "protocol": None,
+            "adult_information": False, "allergy_status": profile["allergies"]["status"]}
+    entries = entries or condition_medicines.find(told)
+    if entries:                    # a known illness: its own medicines, without another call to the AI model
+        consultation.add_guide_medicines(plan, entries, profile, [], told)
+        if plan["medicines"]:
+            g.open_medicines_shown = True
+            return consultation_report.render_medicine_information(profile, plan)
     facts = ["Patient's own description: " + description] + consultation.reasoning_facts(cons, _symptom_record())
     suggestions = _cached_ai("open_medicines", (description, facts), lambda: ai_reasoning.suggest_medicines(
         [], facts, description=description, with_photos=product_examples.medicines_with_photos()))
-    plan = {"medicines": [], "emergency": False, "pharmacy_information": [], "protocol": None,
-            "adult_information": False, "allergy_status": profile["allergies"]["status"]}
     consultation.add_ai_medicines(plan, suggestions, profile, [], told=told)
     trace = session.get("ai_reasoning_trace") or {}
     trace["medicine_suggestions"] = suggestions.get("status")
@@ -2203,7 +2234,8 @@ def _groq_open_reply(message, result) -> bool:
                                      wants_medicine=wants_medicine,
                                      banned_words=_CATALOG_BRAND_TOKENS_FOR_INTENT,
                                      hints=[m["name"] for m in symptom_model.classify_complaint(words)],
-                                     examples=scenario_style.examples_for((), words))
+                                     examples=scenario_style.examples_for((), words),
+                                     usual_medicines=(usual := _usual_medicines(words, _consultation()["profile"])))
     trace = {"open_reply": answer.get("status"), "provider": answer.get("provider"),
              "groq_outcome": answer.get("groq_outcome"), "open_reply_kind": answer.get("kind")}
     if answer.get("fallback_reason"):
@@ -2214,6 +2246,8 @@ def _groq_open_reply(message, result) -> bool:
     if answer.get("status") != "validated":
         return False
     reply_source.credit(answer)
+    if answer["kind"] == "symptom":
+        answer["reply"] = _without_other_medicines(answer["reply"], usual) or answer["reply"]
     paragraphs = [p for p in re.split(r"\n\s*\n|\n", answer["reply"]) if p.strip()]
     html_out = "".join(f"<p>{_html_escape(p.strip())}</p>" for p in paragraphs)
     if answer["urgency"] == "urgent":
@@ -2246,6 +2280,26 @@ def _groq_open_reply(message, result) -> bool:
     return True
 
 
+def _reply_from_guide(message: str, result) -> bool:
+    """A known illness that my questions do not cover ("my tooth hurts"), while the AI model cannot answer: the medicines
+    usually considered for it and when to see a doctor, not "I did not understand"."""
+    text = f"{message}. {result.normalized or ''}"
+    if result.subject == "third_party" or result.intent in (EMERGENCY, GREETING, INTRODUCTION) \
+            or (_ASKS_TO_LEARN.search(message) and not _wants_medicine(message)):
+        return False
+    entries = condition_medicines.find(text)
+    if not entries:
+        return False
+    cards = _open_consult_medicines(message, entries)
+    if not cards:
+        return False
+    names = " and ".join(e["label"] if i == 0 else e["label"].lower() for i, e in enumerate(entries[:2]))
+    advice = "".join(f"<li><strong>{_html_escape(e['label'])}:</strong> see a doctor if {_html_escape(e['doctor'])}.</li>"
+                     for e in entries[:2])
+    _bot_html(f"<p>{_html_escape(names)}: here is what usually helps.</p>{cards}<ul>{advice}</ul>")
+    return True
+
+
 def _reply_unclear(message, result, pending):
     if _groq_symptom_rescue(message, result, pending):
         return
@@ -2254,6 +2308,8 @@ def _reply_unclear(message, result, pending):
         # context instead of asking whether they want general information.
         return
     if result.subject != "third_party" and _everyday_follow_up(message):
+        return
+    if (not result.topic or result.subject == "self") and _reply_from_guide(message, result):
         return
     if result.topic:
         title = health_info.topic_title(result.topic).lower()
@@ -2329,7 +2385,9 @@ def _physician_turn(message: str, cons: dict, record: dict, check: dict | None, 
         own_questions_left=(ai_reasoning.PHYSICIAN_OWN_QUESTIONS - own) if may_ask and not cons["wants_medicine"] else 0,
         asked=cons.get("question_history") or [], wants_medicine=cons["wants_medicine"],
         hints=_model_hints(cons, record, words), examples=scenario_style.examples_for(present, words),
-        banned_words=_CATALOG_BRAND_TOKENS_FOR_INTENT)
+        banned_words=_CATALOG_BRAND_TOKENS_FOR_INTENT, usual_medicines=(usual := _usual_medicines(words, cons["profile"])))
+    if result.get("reply"):
+        result["reply"] = _without_other_medicines(result["reply"], usual)
     trace = session.get("ai_reasoning_trace") or {}
     trace.update({"physician": result.get("status"), "physician_outcome": result.get("groq_outcome"),
                   "physician_decision": result.get("decision", "rules")})
@@ -2637,7 +2695,7 @@ def _run_symptom_turn(message: str, result=None, pending=None):
         # "I have pimples, no allergies": the allergy is noted, but the rules do not know the complaint.
         _save_symptom_record(record)
         _save_consultation(cons)
-        if _groq_open_reply(message, result):
+        if _groq_open_reply(message, result) or _reply_from_guide(message, result):
             return
     if question is None and not record["symptoms"] and "chief_complaint" not in record["asked"]:
         question = dict(_CHIEF_COMPLAINT)

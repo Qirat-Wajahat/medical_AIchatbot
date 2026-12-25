@@ -1034,6 +1034,7 @@ _NOT_A_TREATMENT = re.compile(r"hom(?:o)?eopath|oscillococc|insecticid|pesticid|
                               r"mosquito|citronella", re.IGNORECASE)
 _PARASITE_ONLY = re.compile(r"permethrin|pyrethr|benzyl benzoate|lindane|malathion", re.IGNORECASE)
 _RETINOID = re.compile(r"retino|adapalene|tazarotene", re.IGNORECASE)
+_GENERAL_PAINKILLER = re.compile(r"paracetamol|acetaminophen|ibuprofen|aspirin", re.IGNORECASE)
 _RX_NOTE = "Prescription-only: a doctor must decide whether it is needed."
 
 
@@ -1047,7 +1048,7 @@ def _known_ingredient(option: dict) -> str | None:
 
 
 def _example_for(key: str | None, option: dict) -> dict | None:
-    if key and product_examples.example_for(key):
+    if key and product_examples.example_for(key) and str(option.get("form") or "").lower() not in ("gel", "cream"):
         return product_examples.example_for(key)
     verified = product_examples.photo_for(option["ingredient"], option.get("form")) \
         or (product_examples.photo_for(ck.short_name(key), option.get("form")) if key else None)
@@ -1063,9 +1064,11 @@ def _example_for(key: str | None, option: dict) -> dict | None:
     return None if product_examples.wrong_route(example, option.get("form")) else example
 
 
-def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: list[str], told: str = "") -> None:
+def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: list[str], told: str = "",
+                     origin: str = "ai") -> None:
     """Add the AI's medicine suggestions to ``plan["medicines"]`` after the relevance and safety checks. ``told``: the
-    patient's own words or recorded symptoms, so that a medicine for another problem is left out."""
+    patient's own words or recorded symptoms, so that a medicine for another problem is left out. ``origin``: "ai", or
+    "guide" for the medicines of condition_medicines, which pass the same checks."""
     plan["told"] = told
     if plan.get("emergency") or (suggestions or {}).get("status") != "validated":
         return
@@ -1076,7 +1079,8 @@ def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: 
     pregnancy_note = None
     if profile.get("pregnancy") in ("pregnant", "not_sure") or profile.get("breastfeeding") == "yes":
         pregnancy_note = "You may be pregnant or breastfeeding: a doctor or pharmacist must confirm it is safe first."
-    for option in suggestions.get("options") or []:
+    # The medicine for the illness itself comes before a general painkiller.
+    for option in sorted(suggestions.get("options") or [], key=lambda o: bool(_GENERAL_PAINKILLER.search(o["ingredient"]))):
         described = " ".join([option["ingredient"]] + list(option.get("brands") or []))
         if not option.get("requested") and not medicine_fit.fits(option, told):
             continue
@@ -1124,6 +1128,8 @@ def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: 
             if status != "avoid" and (profile.get("allergies") or {}).get("status") in (None, "unknown", "not_sure"):
                 notes.append("Your allergy status is not confirmed; tell the pharmacist about any allergies first.")
             name = option["ingredient"][:1].upper() + option["ingredient"][1:]
+        if option.get("ask_first") and status != "avoid":
+            notes.insert(0, f"Ask a doctor or pharmacist first if {option['ask_first']}.")
         if status == "prescription":
             notes.insert(0, "Prescription only: a doctor decides whether you need it and sets the dose.")
         if _RETINOID.search(described) and status != "avoid":
@@ -1137,10 +1143,30 @@ def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: 
             notes.append("Children need a pharmacist's or doctor's advice on the right product and amount.")
         plan["medicines"].append({
             "ingredient": key, "name": name, "purpose": purpose, "status": status,
-            "notes": list(dict.fromkeys(notes)), "cautions": [], "warnings": warnings, "sources": sources,
-            "example": _example_for(key, option), "source": "ai", "condition": option["condition"],
+            "notes": list(dict.fromkeys(notes)), "cautions": [], "warnings": warnings, "sources": sources + [s for s in [option.get("source")] if s],
+            "example": _example_for(key, option), "source": origin, "condition": option["condition"],
         })
-    plan["ai_medicines"] = True
+    if origin == "ai":
+        plan["ai_medicines"] = True
+
+
+def add_guide_medicines(plan: dict, entries: list[dict], profile: dict, pattern_ids: list[str], told: str) -> None:
+    """Medicines for the illness the patient described (condition_medicines). They come first; a protocol medicine that
+    does not belong to that illness makes room, unless it is on the card to say that it must be avoided or was taken."""
+    from app.clinical import condition_medicines
+
+    options = condition_medicines.options_for(entries, told, profile, pattern_ids)
+    if not options or plan.get("emergency"):
+        return
+    keys = [_known_ingredient(o) or o["ingredient"].lower() for o in options]
+    protocol = list(plan["medicines"])
+    if not (plan.get("rx") or {}).get("eligible"):     # a prescription draft uses the whole reviewed protocol
+        protocol = [m for m in protocol if m["ingredient"] in keys or m["status"] in ("avoid", "already_taken")]
+    purposes = {key: option["purpose"] for key, option in zip(keys, options)}
+    plan["medicines"] = [{**m, "purpose": purposes.get(m["ingredient"], m.get("purpose", ""))} for m in protocol]
+    add_ai_medicines(plan, {"status": "validated", "options": options}, profile, pattern_ids, told=told, origin="guide")
+    order = {key: place for place, key in enumerate(keys)}
+    plan["medicines"].sort(key=lambda m: order.get(m.get("ingredient") or m["name"].lower(), len(order)))
 
 
 def fill_product_examples(plan: dict) -> None:

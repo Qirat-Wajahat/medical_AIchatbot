@@ -80,6 +80,7 @@ class MedicineRequestTests(_Case):
                                      "purpose": "Helps clear blocked pores.", "prescription_only": False}]}
             return None
         with patch("app.ai.ai_reasoning._reasoning_available", return_value=True), \
+                patch("app.clinical.condition_medicines.find", return_value=[]), \
                 patch("app.ai.ai_reasoning.generate_structured_response", side_effect=answer):
             self.say("I have pimples on my face")
             reply = self.say("its been a week what medicines did use to stop it")

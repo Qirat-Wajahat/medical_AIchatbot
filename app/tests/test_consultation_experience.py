@@ -544,7 +544,7 @@ class GroqBeyondTheRulesTests(_Case):
     def test_doses_medicine_instructions_brands_and_diagnoses_are_removed(self):
         unsafe = {"kind": "symptom", "reply": "Toothache is often caused by decay. Take ibuprofen for the pain. "
                   "Use 500 mg every 6 hours. You probably have an abscess. A dentist can check it soon."}
-        with self.groq(open_reply=unsafe):
+        with self.groq(open_reply=unsafe), patch("app.clinical.condition_medicines.find", return_value=[]):
             reply = self.say("mere daant mein bohat dard hai")
         self.assertIn("often caused by decay", reply)
         self.assertIn("A dentist can check it soon", reply)
@@ -627,7 +627,8 @@ class GroqBeyondTheRulesTests(_Case):
         uncovered = {"possible_causes": [{"name": "Muscle strain", "why": "Pain after using the hand a lot."},
                                          {"name": "Take 400 mg ibuprofen", "why": "x"}],
                      "self_care": ["Rest the hand", "Use 2 tablets"], "see_doctor_if": ["The hand swells"]}
-        with self.groq(uncovered=uncovered, assessment=None, question=None):
+        with self.groq(uncovered=uncovered, assessment=None, question=None), \
+                patch("app.clinical.condition_medicines.find", return_value=[]):
             reply = self.say("my back hurts since this morning")
             self.assertIn("allergies", reply)        # asked before any medicine is named
             self.say("no medicine, no allergies")
@@ -649,7 +650,13 @@ class GeneralPhysicianMedicineTests(_Case):
     """Every possible condition gets medicine information with a product photo; the safety rules, not
     the AI, decide how each medicine is shown."""
 
-    # Back pain has no local care rule, so the AI model names the causes and the medicines.
+    # These tests are about an illness that the medicine guide does not know, so the AI model names the medicines.
+    def setUp(self):
+        super().setUp()
+        unknown = patch("app.clinical.condition_medicines.find", return_value=[])
+        unknown.start()
+        self.addCleanup(unknown.stop)
+
     BACK = ["my back hurts since this morning", "mild", "same", "no", "no", "no", "no"]
 
     def groq(self, medicines, uncovered=None):

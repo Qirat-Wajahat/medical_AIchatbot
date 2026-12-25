@@ -1,0 +1,839 @@
+{
+ "meta": {
+  "purpose": "Which medicines are usually considered for which everyday illness, most specific first. The safety checks in consultation.py decide whether and how each one is shown to this patient.",
+  "rule": "A general painkiller (paracetamol or ibuprofen) is listed only where pain or fever is part of the illness. When a fever is reported no NSAID is suggested, because dengue must be ruled out first in Pakistan.",
+  "sources": "NHS condition pages, read on 2026-12-26. Where the NHS page names only a kind of medicine (for example 'cough syrup' or 'antihistamines'), a common one sold in Pakistan was chosen.",
+  "review_status": "needs_pharmacist_review"
+ },
+ "conditions": [
+  {
+   "id": "sore_throat",
+   "label": "Sore throat",
+   "match": "throat|\\bgal[aey]\\b|tonsil|pharyng|painful swallowing",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/sore-throat/",
+   "doctor": "it is not better after a week, or you cannot swallow your saliva or have trouble breathing (go at once)",
+   "medicines": [
+    {
+     "ingredient": "Benzydamine",
+     "purpose": "A rinse that numbs a sore throat and calms the swelling.",
+     "form": "solution",
+     "min_age": 12
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Eases throat pain and fever.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "chesty_cough",
+   "label": "Cough with phlegm",
+   "match": "phlegm|balgham|sputum|chesty|wet cough|(?:mucus|mucous).{0,20}cough|cough.{0,30}(?:mucus|mucous)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/cough/",
+   "doctor": "it lasts more than 3 weeks, or at once if you cough up blood or are short of breath",
+   "medicines": [
+    {
+     "ingredient": "Guaifenesin",
+     "purpose": "May loosen the phlegm so that it is easier to cough up. A cough usually clears by itself.",
+     "form": "syrup",
+     "min_age": 12
+    }
+   ]
+  },
+  {
+   "id": "dry_cough",
+   "label": "Cough",
+   "match": "\\bcough|khans|khaans",
+   "unless": [
+    "chesty_cough"
+   ],
+   "source": "https://www.nhs.uk/conditions/cough/",
+   "doctor": "it lasts more than 3 weeks, or at once if you cough up blood or are short of breath",
+   "medicines": [
+    {
+     "ingredient": "Dextromethorphan",
+     "purpose": "May calm a dry, tickly cough. A cough usually clears by itself.",
+     "form": "syrup",
+     "min_age": 12,
+     "ask_first": "you have asthma or take medicine for depression"
+    }
+   ]
+  },
+  {
+   "id": "sinus",
+   "label": "Sinus infection",
+   "match": "sinus",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/sinusitis-sinus-infection/",
+   "doctor": "it is not better after 3 weeks, or painkillers do not help",
+   "medicines": [
+    {
+     "ingredient": "Saline nasal drops",
+     "purpose": "Salt water that rinses the nose and loosens the mucus.",
+     "form": "drops"
+    },
+    {
+     "ingredient": "Xylometazoline",
+     "purpose": "Opens a blocked nose. Not for longer than 5 days, because it can then make the nose worse.",
+     "form": "spray",
+     "min_age": 12,
+     "ask_first": "you have high blood pressure, heart disease or glaucoma"
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Eases the pain in the face and head.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "blocked_nose",
+   "label": "Blocked nose",
+   "match": "(?:blocked|stuffy|congested|band).{0,12}(?:nose|naak|nak)|(?:nose|naak|nak).{0,12}(?:blocked|stuffy|band|congest)|nasal congestion",
+   "unless": [
+    "sinus"
+   ],
+   "source": "https://www.nhs.uk/conditions/common-cold/",
+   "doctor": "it is not better after 10 days",
+   "medicines": [
+    {
+     "ingredient": "Xylometazoline",
+     "purpose": "Opens a blocked nose. Not for longer than 5 days, because it can then make the nose worse.",
+     "form": "spray",
+     "min_age": 12,
+     "ask_first": "you have high blood pressure, heart disease or glaucoma"
+    },
+    {
+     "ingredient": "Saline nasal drops",
+     "purpose": "Salt water that loosens the mucus. It has no medicine in it.",
+     "form": "drops"
+    }
+   ]
+  },
+  {
+   "id": "runny_nose",
+   "label": "Runny nose or cold",
+   "match": "runny nose|sneez|cheenk|chheenk|hay ?fever|allergic rhinitis|nazla|zukam|naak beh|\\b(?:a|have|got|common|bad) cold\\b(?! (?:sore|feeling|hand|feet|water|drink))",
+   "unless": [
+    "sinus",
+    "blocked_nose"
+   ],
+   "source": "https://www.nhs.uk/conditions/allergic-rhinitis/treatment/",
+   "doctor": "it does not settle in 2 weeks",
+   "medicines": [
+    {
+     "ingredient": "Cetirizine",
+     "purpose": "Calms sneezing and a runny nose, above all when an allergy is behind it.",
+     "form": "tablets",
+     "min_age": 6
+    },
+    {
+     "ingredient": "Saline nasal drops",
+     "purpose": "Salt water that rinses the nose. It has no medicine in it.",
+     "form": "drops"
+    }
+   ]
+  },
+  {
+   "id": "chickenpox",
+   "label": "Chickenpox",
+   "match": "chicken ?pox|lakra kakra",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/chickenpox/",
+   "doctor": "you are pregnant, have a weak immune system, or the skin around a spot gets hot, red and painful",
+   "medicines": [
+    {
+     "ingredient": "Calamine",
+     "purpose": "Cools and calms the itchy spots.",
+     "form": "lotion"
+    },
+    {
+     "ingredient": "Cetirizine",
+     "purpose": "Eases the itching.",
+     "form": "tablets",
+     "min_age": 6
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Eases pain and fever. Never take ibuprofen or aspirin with chickenpox.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "fever",
+   "label": "Fever and body aches",
+   "match": "\\bfever|bukh[ao]+r|\\bflu\\b|influenza|body ?aches?|dengue|\\bchills\\b",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/flu/",
+   "doctor": "the fever lasts more than 3 days, or you get bleeding, a rash or bad belly pain (go at once)",
+   "medicines": [
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Lowers the fever and eases body aches. Unlike ibuprofen it is safe while dengue is still possible.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "migraine",
+   "label": "Migraine",
+   "match": "migra?ine|aadh[ae]y? sa?r|one side of (?:my |the )?head|head ?ache.{0,25}one side|head.{0,12}hurts.{0,15}one side",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/migraine/",
+   "doctor": "you have migraines more than once a week, or a sudden, very bad headache (go at once)",
+   "medicines": [
+    {
+     "ingredient": "Ibuprofen",
+     "purpose": "Works best when taken as soon as the migraine starts. Take it with food.",
+     "form": "tablets"
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "The other choice when ibuprofen does not suit you.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "headache",
+   "label": "Headache",
+   "match": "head ?ache|head (?:hurts|is hurting|pain)|sa?r (?:ma?in |me |ma )?dard|sardard",
+   "unless": [
+    "migraine",
+    "fever",
+    "sinus"
+   ],
+   "source": "https://www.nhs.uk/conditions/tension-headaches/",
+   "doctor": "it keeps coming back, or it is sudden and very bad (go at once)",
+   "medicines": [
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "The first choice for a headache.",
+     "form": "tablets"
+    },
+    {
+     "ingredient": "Ibuprofen",
+     "purpose": "The other choice when paracetamol is not enough.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "period_pain",
+   "label": "Period pain",
+   "match": "(?=.*(?:pain|hurt|ache|aching|dard|dukh|sore|stiff|swell|swollen|cramp|sprain|strain|twist|moch|injur|throb))(?=.*(?:(?<!long )(?<!short )\\bperiods?\\b(?! of\\b)|menstr|mahwari|haiz))|dysmenorr",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/period-pain/",
+   "doctor": "the pain is very bad, is getting worse, or your periods have become heavier",
+   "medicines": [
+    {
+     "ingredient": "Ibuprofen",
+     "purpose": "The first choice for period cramps: it blocks the substance that causes them. Take it with food.",
+     "form": "tablets"
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "The other choice when ibuprofen does not suit you.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "toothache",
+   "label": "Toothache",
+   "match": "(?=.*(?:pain|hurt|ache|aching|dard|dukh|sore|stiff|swell|swollen|cramp|sprain|strain|twist|moch|injur|throb))(?=.*(?:\\bteeth\\b|\\btooth|\\bdaa?nt|\\bdental\\b|\\bgums?\\b|\\bmolar))|tooth ?ache",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/toothache/",
+   "doctor": "the pain lasts more than 2 days: see a dentist. Go at once if your face or neck swells or you have a fever",
+   "medicines": [
+    {
+     "ingredient": "Ibuprofen",
+     "purpose": "Eases tooth pain and swelling until a dentist treats the cause. Take it with food.",
+     "form": "tablets"
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "The other choice when ibuprofen does not suit you.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "back_pain",
+   "label": "Back pain",
+   "match": "back ?ache|back pain|\\bback\\b.{0,12}hurt|pain.{0,20}\\bback\\b|kamar.{0,12}dard|dard.{0,12}kamar",
+   "unless": [
+    "toothache"
+   ],
+   "source": "https://www.nhs.uk/conditions/back-pain/",
+   "doctor": "it is not better after a few weeks, or at once if you have numbness between the legs, weak legs or trouble passing urine",
+   "medicines": [
+    {
+     "ingredient": "Ibuprofen",
+     "purpose": "Eases the pain and swelling so that you can keep moving. Take it with food.",
+     "form": "tablets"
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "The choice when ibuprofen does not suit you.",
+     "form": "tablets",
+     "if_ruled_out": true
+    }
+   ]
+  },
+  {
+   "id": "joint_or_muscle",
+   "label": "Joint or muscle pain",
+   "match": "(?=.*(?:pain|hurt|ache|aching|dard|dukh|sore|stiff|swell|swollen|cramp|sprain|strain|twist|moch|injur|throb))(?=.*\\b(?:knees?|joints?|ankles?|shoulders?|elbows?|wrists?|hands?|arms?|fingers?|legs?|foot|feet|thumbs?|hips?|neck|muscles?|limbs?|haa?th|baa?zu|taa?ng\\w*|paa?on|ghutn\\w*|joron|jodon|kandh\\w*|gardan)\\b)|\\b(?:sprain\\w*|arthritis|moch)\\b",
+   "unless": [
+    "back_pain"
+   ],
+   "source": "https://www.nhs.uk/conditions/sprains-and-strains/",
+   "doctor": "you cannot put weight on it, or it is hot, red, badly swollen or not better in 2 weeks",
+   "medicines": [
+    {
+     "ingredient": "Diclofenac",
+     "purpose": "An anti-inflammatory gel, rubbed on the painful joint or muscle. Less of it reaches the stomach than with tablets.",
+     "form": "gel",
+     "ask_first": "the skin there is broken"
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Eases the pain when the gel is not enough.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "earwax",
+   "label": "Earwax",
+   "match": "ear ?wax|wax.{0,12}\\bears?\\b|kaan.{0,12}mail",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/earwax-build-up/",
+   "doctor": "it is not better after 5 days, or your hearing is badly affected",
+   "medicines": [
+    {
+     "ingredient": "Olive oil ear drops",
+     "purpose": "Softens the wax so that it comes out by itself.",
+     "form": "drops",
+     "ask_first": "you have a hole in your eardrum or fluid is coming out of the ear"
+    }
+   ]
+  },
+  {
+   "id": "ear_pain",
+   "label": "Ear pain",
+   "match": "ear ?(?:ache|pain|infection)|ear.{0,12}(?:hurt|pain)|pain.{0,15}\\bears?\\b|ka+n (?:ma?in |me |ma )?dard",
+   "unless": [
+    "earwax"
+   ],
+   "source": "https://www.nhs.uk/conditions/ear-infections/",
+   "doctor": "it is not better in 3 days, or fluid is coming out of the ear",
+   "medicines": [
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Eases ear pain. Most ear infections clear by themselves in about 3 days.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "diarrhoea",
+   "label": "Diarrhoea",
+   "match": "diarr|loose (?:motions?|stools?)|\\bdast\\b|watery stool",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/diarrhoea-and-vomiting/",
+   "doctor": "it lasts more than 7 days, or at once if there is blood in the stool or you pass very little urine",
+   "medicines": [
+    {
+     "ingredient": "Oral rehydration salts",
+     "purpose": "Replaces the water and salts you lose. This matters most.",
+     "form": "sachet"
+    },
+    {
+     "ingredient": "Loperamide",
+     "purpose": "Slows the diarrhoea for a few hours, for example for a journey.",
+     "form": "capsules",
+     "min_age": 12,
+     "ask_first": "you have blood in the stool or a high fever, because then it should not be taken"
+    }
+   ]
+  },
+  {
+   "id": "vomiting",
+   "label": "Vomiting",
+   "match": "vomit|throwing up|\\bulti(?:yan|an)?\\b",
+   "unless": [
+    "diarrhoea",
+    "migraine",
+    "period_pain",
+    "motion_sickness"
+   ],
+   "source": "https://www.nhs.uk/conditions/diarrhoea-and-vomiting/",
+   "doctor": "it lasts more than 2 days, or at once if you see blood or cannot keep water down",
+   "medicines": [
+    {
+     "ingredient": "Oral rehydration salts",
+     "purpose": "Replaces the water and salts you lose. Take small sips often.",
+     "form": "sachet"
+    }
+   ]
+  },
+  {
+   "id": "acidity",
+   "label": "Heartburn and acidity",
+   "match": "acidity|heart ?burn|acid reflux|reflux|indigest|tezabiat|seenay? (?:ma?in |me )?jalan|burning after (?:eating|food)|gerd",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+   "doctor": "you have it most days for 3 weeks, or food gets stuck when you swallow",
+   "medicines": [
+    {
+     "ingredient": "Alginate",
+     "purpose": "Forms a layer on top of the stomach acid, so that less comes up.",
+     "form": "syrup"
+    },
+    {
+     "ingredient": "Antacid",
+     "purpose": "Neutralises the stomach acid for quick, short relief.",
+     "form": "syrup",
+     "ask_first": "you have kidney disease"
+    }
+   ]
+  },
+  {
+   "id": "gas",
+   "label": "Bloating and gas",
+   "match": "\\bgas\\b(?! (?:stove|cylinder|heater|leak))|bloat|aphara",
+   "unless": [
+    "acidity"
+   ],
+   "source": "https://www.nhs.uk/conditions/bloating/",
+   "doctor": "you feel bloated most days for 3 weeks, or you have lost weight",
+   "medicines": [
+    {
+     "ingredient": "Simethicone",
+     "purpose": "Helps trapped gas to come out and eases the bloating.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "constipation",
+   "label": "Constipation",
+   "match": "constipat|qabz|hard stool",
+   "unless": [
+    "piles"
+   ],
+   "source": "https://www.nhs.uk/conditions/constipation/",
+   "doctor": "it is not better with this, or there is blood in the stool",
+   "medicines": [
+    {
+     "ingredient": "Ispaghula",
+     "purpose": "A natural fibre that softens the stool. Drink a full glass of water with it.",
+     "form": "sachet"
+    },
+    {
+     "ingredient": "Lactulose",
+     "purpose": "Draws water into the bowel, so that the stool becomes softer.",
+     "form": "syrup"
+    }
+   ]
+  },
+  {
+   "id": "piles",
+   "label": "Piles",
+   "match": "\\bpiles\\b|ha?emorrhoid|bawaseer",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/piles-haemorrhoids/",
+   "doctor": "it is not better after a week, or at once if you bleed a lot",
+   "medicines": [
+    {
+     "ingredient": "Ispaghula",
+     "purpose": "Softens the stool, so that you do not have to strain. Drink a full glass of water with it.",
+     "form": "sachet"
+    },
+    {
+     "ingredient": "Lidocaine",
+     "purpose": "A numbing gel for the pain and itching. Ask the pharmacist for one made for piles.",
+     "form": "gel",
+     "min_age": 18
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Eases the pain. Do not take ibuprofen if the piles bleed.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "fissure",
+   "label": "Anal fissure",
+   "match": "fissure",
+   "unless": [
+    "piles"
+   ],
+   "source": "https://www.nhs.uk/conditions/anal-fissure/treatment/",
+   "doctor": "it is not better after a few weeks",
+   "medicines": [
+    {
+     "ingredient": "Lactulose",
+     "purpose": "Keeps the stool soft while the tear heals.",
+     "form": "syrup"
+    },
+    {
+     "ingredient": "Paracetamol",
+     "purpose": "Eases the pain.",
+     "form": "tablets"
+    }
+   ]
+  },
+  {
+   "id": "ibs",
+   "label": "Irritable bowel",
+   "match": "irritable bowel|\\bibs\\b",
+   "unless": [
+    "gas",
+    "constipation"
+   ],
+   "source": "https://www.nhs.uk/conditions/irritable-bowel-syndrome-ibs/diet-lifestyle-and-medicines/",
+   "doctor": "you have lost weight or there is blood in the stool",
+   "medicines": [
+    {
+     "ingredient": "Hyoscine butylbromide",
+     "purpose": "Relaxes the bowel and eases cramps.",
+     "form": "tablets",
+     "min_age": 6
+    },
+    {
+     "ingredient": "Ispaghula",
+     "purpose": "Fibre that makes the stool more regular.",
+     "form": "sachet"
+    }
+   ]
+  },
+  {
+   "id": "fungal",
+   "label": "Ringworm (fungal skin infection)",
+   "match": "ring ?worm|\\bda+d\\b|fung(?:al|us)|tinea|(?:round|ring|circular|gol).{0,25}(?:rash|patch|itch|nishan)|(?:rash|patch).{0,20}(?:ring|circle)|jock itch|athlete",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/ringworm/",
+   "doctor": "it is on your scalp, or not better after 2 weeks",
+   "medicines": [
+    {
+     "ingredient": "Clotrimazole",
+     "purpose": "Kills the fungus. Keep using it for as long as the leaflet says, also when the rash has gone.",
+     "form": "cream"
+    },
+    {
+     "ingredient": "Terbinafine",
+     "purpose": "The other antifungal choice. Use one of the two, not both.",
+     "form": "cream",
+     "min_age": 16
+    }
+   ]
+  },
+  {
+   "id": "vaginal_thrush",
+   "label": "Vaginal thrush",
+   "match": "(?<!oral )thrush(?!.{0,15}(?:mouth|tongue))|vagina\\w*.{0,30}itch|itch\\w*.{0,30}vagina",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/thrush-in-men-and-women/",
+   "doctor": "it is the first time, you are pregnant, or it comes back",
+   "medicines": [
+    {
+     "ingredient": "Clotrimazole",
+     "purpose": "Treats thrush. Ask the pharmacist for the vaginal cream or pessary.",
+     "form": "cream",
+     "min_age": 16
+    }
+   ]
+  },
+  {
+   "id": "scabies",
+   "label": "Scabies",
+   "match": "scabies|(?:itch|kharish|khujli).{0,30}(?:at night|raat)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/scabies/",
+   "doctor": "it is not better after 4 weeks, or the skin has pus",
+   "medicines": [
+    {
+     "ingredient": "Permethrin",
+     "purpose": "Kills the mites. It goes on the whole body, and everyone at home is treated at the same time.",
+     "form": "cream"
+    }
+   ]
+  },
+  {
+   "id": "eczema",
+   "label": "Eczema",
+   "match": "eczema|dermatitis",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/atopic-eczema/treatment/",
+   "doctor": "the skin weeps, has pus or keeps you awake",
+   "medicines": [
+    {
+     "ingredient": "Emollient",
+     "purpose": "Moisturises the dry skin. This is the main treatment, every day.",
+     "form": "cream"
+    },
+    {
+     "ingredient": "Hydrocortisone",
+     "purpose": "A mild steroid cream for a red, itchy flare.",
+     "form": "cream",
+     "prescription_only": true
+    }
+   ]
+  },
+  {
+   "id": "bite",
+   "label": "Insect bite",
+   "match": "insect bite|mosquito bite|bug bite|(?:bee|wasp|insect) sting|stung|bitten by (?:an? )?(?:insect|bug|ant|bee|wasp|mosquito)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/insect-bites-and-stings/",
+   "doctor": "it gets hot, very swollen or has pus, or at once if your face swells or breathing is hard",
+   "medicines": [
+    {
+     "ingredient": "Calamine",
+     "purpose": "Cools the skin and calms the itch.",
+     "form": "lotion"
+    },
+    {
+     "ingredient": "Cetirizine",
+     "purpose": "Eases the itching and swelling.",
+     "form": "tablets",
+     "min_age": 6
+    }
+   ]
+  },
+  {
+   "id": "itch",
+   "label": "Itchy rash or hives",
+   "match": "hives|urticaria|itch|kharish|khujli|skin allerg|allergic (?:skin|rash)",
+   "unless": [
+    "fungal",
+    "vaginal_thrush",
+    "scabies",
+    "eczema",
+    "bite",
+    "chickenpox",
+    "piles",
+    "eye_allergy",
+    "worms",
+    "dandruff",
+    "runny_nose"
+   ],
+   "source": "https://www.nhs.uk/conditions/hives/",
+   "doctor": "it is not better in 2 days, or at once if your lips, face or throat swell",
+   "medicines": [
+    {
+     "ingredient": "Cetirizine",
+     "purpose": "Calms an itchy allergic rash.",
+     "form": "tablets",
+     "min_age": 6
+    },
+    {
+     "ingredient": "Calamine",
+     "purpose": "Cools the skin and eases the itch.",
+     "form": "lotion"
+    }
+   ]
+  },
+  {
+   "id": "eye_allergy",
+   "label": "Itchy or watery eyes",
+   "match": "\\beyes?\\b(?:(?!skin|but|arm|leg).){0,30}(?:itch|water)|(?:itch|water)\\w*.{0,20}\\beyes?\\b|(?:aa?nkh)\\w*.{0,20}(?:kharish|khujli|pani)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/conjunctivitis/",
+   "doctor": "it is not better after a week, or at once if the eye hurts, light hurts or you see less well",
+   "medicines": [
+    {
+     "ingredient": "Olopatadine",
+     "purpose": "Eye drops that calm an allergy in the eye.",
+     "form": "drops",
+     "min_age": 3
+    },
+    {
+     "ingredient": "Hypromellose",
+     "purpose": "Moistens the eye and washes out what irritates it. Take contact lenses out first.",
+     "form": "drops"
+    }
+   ]
+  },
+  {
+   "id": "eye_pus",
+   "label": "Sticky eye infection",
+   "match": "\\beyes?\\b.{0,30}(?:pus|sticky|discharge)|(?:pus|sticky|discharge).{0,20}\\beyes?\\b",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/conjunctivitis/",
+   "doctor": "it is not better after a week, or at once if the eye hurts, light hurts or you see less well",
+   "medicines": [
+    {
+     "ingredient": "Chloramphenicol",
+     "purpose": "Antibiotic eye drops for a bacterial infection. Many cases clear without them.",
+     "form": "drops",
+     "prescription_only": true
+    }
+   ]
+  },
+  {
+   "id": "red_eye",
+   "label": "Red or dry eyes",
+   "match": "(?:red|pink|dry|lal|surkh)\\b.{0,6}\\b(?:eyes?|aa?nkh\\w*)|\\beyes?\\b.{0,12}\\b(?:red|dry)\\b|conjunctivitis",
+   "unless": [
+    "eye_allergy",
+    "eye_pus"
+   ],
+   "source": "https://www.nhs.uk/conditions/dry-eyes/",
+   "doctor": "it is not better after a week, or at once if the eye hurts, light hurts or you see less well",
+   "medicines": [
+    {
+     "ingredient": "Hypromellose",
+     "purpose": "Moistens and soothes the eye. Take contact lenses out first.",
+     "form": "drops"
+    }
+   ]
+  },
+  {
+   "id": "uti",
+   "label": "Urine infection",
+   "match": "urinary (?:burning|tract)|\\buti\\b|burning.{0,20}(?:urin|pee|pass)|(?:urin|\\bpee|peshab)\\w*.{0,20}(?:burn|jalan|pain|hurt)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/urinary-tract-infections-utis/",
+   "doctor": "you have this burning: a urine test shows whether you need an antibiotic. Go at once with fever, back pain or blood in the urine",
+   "medicines": [
+    {
+     "ingredient": "Nitrofurantoin",
+     "purpose": "An antibiotic often used for a urine infection.",
+     "form": "tablets",
+     "prescription_only": true
+    }
+   ]
+  },
+  {
+   "id": "cold_sore",
+   "label": "Cold sore",
+   "match": "cold sores?|herpes labialis",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/cold-sores/",
+   "doctor": "it is not better in 10 days or is very big",
+   "medicines": [
+    {
+     "ingredient": "Aciclovir",
+     "purpose": "An antiviral cream that speeds up healing when you start at the first tingle.",
+     "form": "cream"
+    }
+   ]
+  },
+  {
+   "id": "motion_sickness",
+   "label": "Travel sickness",
+   "match": "(?:motion|travel|car|sea|bus) ?sick|safar.{0,20}(?:ulti|matli)|(?:vomit|nausea|sick).{0,30}(?:travel|car|bus|journey)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/motion-sickness/",
+   "doctor": "the sickness goes on after the journey",
+   "medicines": [
+    {
+     "ingredient": "Dimenhydrinate",
+     "purpose": "Prevents sickness when taken before the journey. It makes you sleepy.",
+     "form": "tablets",
+     "min_age": 6,
+     "ask_first": "you will drive"
+    }
+   ]
+  },
+  {
+   "id": "vertigo",
+   "label": "Vertigo (spinning feeling)",
+   "match": "vertigo|(?:room|head|everything|world|things?).{0,15}spin|spinning (?:feeling|sensation)|\\bchakk?ar\\b",
+   "unless": [
+    "motion_sickness"
+   ],
+   "source": "https://www.nhs.uk/conditions/vertigo/",
+   "doctor": "it does not go away or keeps coming back, or at once with weakness, trouble speaking or a very bad headache",
+   "medicines": [
+    {
+     "ingredient": "Dimenhydrinate",
+     "purpose": "An antihistamine that can ease the spinning and the sickness. It makes you sleepy.",
+     "form": "tablets",
+     "min_age": 12,
+     "ask_first": "you will drive"
+    }
+   ]
+  },
+  {
+   "id": "worms",
+   "label": "Threadworms",
+   "match": "thread ?worms?|pin ?worms?|(?:stomach|pet|pait).{0,15}(?:worms|ke+r+e)|worms? in (?:my |the |his |her )?(?:stomach|stool|poo|belly|tummy)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/threadworms/",
+   "doctor": "it comes back, or you are pregnant",
+   "medicines": [
+    {
+     "ingredient": "Mebendazole",
+     "purpose": "Kills the worms. Everyone at home is usually treated at the same time.",
+     "form": "tablets",
+     "min_age": 2,
+     "ask_first": "you are pregnant"
+    }
+   ]
+  },
+  {
+   "id": "acne",
+   "label": "Acne",
+   "match": "\\bacne\\b|pimples?|muhas[ae]",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/acne/treatment/",
+   "doctor": "it is painful, leaves scars or is not better in 6 to 8 weeks",
+   "medicines": [
+    {
+     "ingredient": "Benzoyl peroxide",
+     "purpose": "Kills the bacteria in spots. It can bleach towels and clothes.",
+     "form": "gel",
+     "min_age": 12
+    },
+    {
+     "ingredient": "Adapalene",
+     "purpose": "Unblocks the pores and prevents new spots.",
+     "form": "gel",
+     "min_age": 12
+    }
+   ]
+  },
+  {
+   "id": "mouth_ulcer",
+   "label": "Mouth ulcer",
+   "match": "mouth ulcers?|ulcers?.{0,15}(?:mouth|tongue)|canker|mun[hg]?.{0,12}(?:chal|zakh)",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/mouth-ulcers/",
+   "doctor": "it lasts more than 3 weeks",
+   "medicines": [
+    {
+     "ingredient": "Benzydamine",
+     "purpose": "A rinse that numbs the ulcer, so that eating hurts less.",
+     "form": "solution",
+     "min_age": 12
+    }
+   ]
+  },
+  {
+   "id": "dandruff",
+   "label": "Dandruff",
+   "match": "dandruff|khushki",
+   "unless": [],
+   "source": "https://www.nhs.uk/conditions/dandruff/",
+   "doctor": "it is not better after a month",
+   "medicines": [
+    {
+     "ingredient": "Ketoconazole",
+     "purpose": "A shampoo that acts on the yeast behind dandruff.",
+     "form": "solution",
+     "min_age": 12
+    }
+   ]
+  }
+ ]
+}
