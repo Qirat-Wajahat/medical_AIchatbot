@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 from app import ROOT_DIR
 from app.ai import groq_responder
 from app.training import chat_data
-from app.training.evaluate_models import wilson
+from app.training.scoring import wilson
 
 RESULTS = os.path.join(chat_data.EVALUATION, "results.json")
 

@@ -10,7 +10,7 @@ os.environ.setdefault("FLASK_SECRET_KEY", "test-secret-key")
 from app.ai import emergency_model, symptom_model
 from app.main import app
 from app.training import chat_data
-from app.training.evaluate_models import _ALARM, complaint_ranking
+from app.training.scoring import ALARM, complaint_ranking
 
 
 def plain(html):
@@ -32,7 +32,7 @@ class Chat(unittest.TestCase):
 class DetectionTests(Chat):
     def share(self, split, label):
         rows = [r for r in chat_data.read("evaluation", "emergencies.json")["rows"] if r["split"] == split and r["label"] == label]
-        return [r["text"] for r in rows if _ALARM.search(self.say(r["text"], app.test_client()))], len(rows)
+        return [r["text"] for r in rows if ALARM.search(self.say(r["text"], app.test_client()))], len(rows)
 
     def test_most_emergencies_are_caught(self):
         for split, least in (("tuning", 0.94), ("final", 0.82)):

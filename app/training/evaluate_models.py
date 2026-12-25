@@ -10,7 +10,6 @@ Every test set is synthetic or written for testing. None of these figures is cli
 """
 import csv
 import json
-import math
 import os
 import re
 import subprocess
@@ -21,6 +20,7 @@ import numpy as np
 from app import ROOT_DIR
 from app.ai import symptom_model
 from app.training import chat_data
+from app.training.scoring import ALARM, complaint_ranking, wilson
 
 SEED = 7
 CHARTS = os.path.join(ROOT_DIR, "presentation_package", "charts")
@@ -30,26 +30,7 @@ INK, MUTED, BLUE, ORANGE, GREEN = "#191919", "#666666", "#257de0", "#f47230", "#
 SHORT = {"gastroesophageal reflux disease": "acid reflux (GERD)", "urinary tract infection": "urinary infection"}
 
 
-def wilson(right: int, total: int) -> list[float]:
-    """95% confidence interval of a share."""
-    z, p = 1.96, right / total
-    middle, spread = p + z * z / (2 * total), z * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total))
-    return [round((middle - spread) / (1 + z * z / total), 3), round((middle + spread) / (1 + z * z / total), 3)]
-
-
 # ---------------------------------------------------------------- scores
-
-def complaint_ranking(text: str) -> list[tuple[str, float]]:
-    """All conditions with the app's own model, without its confidence threshold."""
-    model = symptom_model._load("complaint_model.json")
-    kept = model["threshold"]
-    model["threshold"] = 0
-    try:
-        found = symptom_model.classify_complaint(text, limit=len(model["classes"]))
-    finally:
-        model["threshold"] = kept
-    return [(m["condition"], m["score"]) for m in found]
-
 
 def complaint_scores(texts: list[str], truth: list[str]) -> tuple[dict, list, np.ndarray]:
     model = symptom_model._load("complaint_model.json")
@@ -78,10 +59,6 @@ def complaint_scores(texts: list[str], truth: list[str]) -> tuple[dict, list, np
             "per_condition": rows}, names, matrix
 
 
-_ALARM = re.compile(r"needs urgent attention|can be a medical emergency|call your local emergency number now|"
-                    r"This could be an emergency|poison (?:control|centre|center)")
-
-
 def emergency_scores(rows: list[dict]) -> dict:
     """What the whole app answers to each message, Groq off: with the phrases it had before, the new phrases, and the
     trained detector as well."""
@@ -93,7 +70,7 @@ def emergency_scores(rows: list[dict]) -> dict:
 
     def alarm(text):
         reply = app.test_client().post("/chat", json={"message": text}).get_json()["messages"][-1]["text"]
-        return bool(_ALARM.search(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", reply))))
+        return bool(ALARM.search(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", reply))))
 
     holder = symptom_analyzer if hasattr(symptom_analyzer, "PATTERNS") else emergency_phrases
     patterns, detector, out = holder.PATTERNS, emergency_model.looks_urgent, {}
