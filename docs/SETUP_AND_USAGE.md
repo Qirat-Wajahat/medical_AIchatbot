@@ -1,75 +1,156 @@
-# Setup and Usage
+# Setup and usage
 
-## Requirements
+The [README](../README.md#run-it-on-your-pc-windows) has the step-by-step guide for running the project on a Windows PC. This page covers everything else. Run every command from the project folder.
 
-- Python 3.10 or later.
-- pip.
-- Internet access for optional NLTK downloads and, if enabled, Groq API calls.
+## Install and start
 
-The repository declares Flask, NLTK, Gunicorn, and python-dotenv in `requirements.txt`. Gunicorn is intended for Linux/macOS deployments. Use Flask's development server on Windows.
+You need Python 3.11 or newer (tested with 3.11, 3.12 and 3.14).
 
-## Install
-
-From the repository root in PowerShell:
+**Windows**, short version:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+.venv\Scripts\python.exe -m app
 ```
 
-The application attempts best-effort NLTK resource downloads during initialization. If downloads are unavailable, set `DISABLE_NLTK_DOWNLOADS=1`; the preprocessor falls back to a small tokenizer, though active symptom analysis does not call that preprocessor.
+**Mac or Linux:**
 
-## Run and test
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+[ -f .env ] || cp .env.example .env
+.venv/bin/python -m app
+```
+
+Open `http://127.0.0.1:5000`. Press `Ctrl + C` to stop. Add your Groq key to `.env` for the AI physician and photos; without it the app still works on its rules and trained models. Never commit `.env`.
+
+## Settings (`.env`)
+
+| Name | Default | Meaning |
+|---|---|---|
+| `FLASK_SECRET_KEY` | A key saved in `instance/` | Encrypts the chat cookie. **Required on Vercel or with several servers**, or chats reset |
+| `GROQ_API_KEY` | none | Turns on the AI physician |
+| `GROQ_LLM_ENABLED` | `1` | `0` keeps everything on the server |
+| `GROQ_MODEL`, `GROQ_FALLBACK_MODELS` | `openai/gpt-oss-120b`, then `qwen/qwen3.8-27b` and `openai/gpt-oss-20b` | Text models, in order |
+| `GROQ_VISION_MODEL` | `qwen/qwen3.8-27b` | Photo model |
+| `GROQ_REASONING_EFFORT` | `low` | `low`, `medium` or `high` for the `gpt-oss` models |
+| `ANNA_AI_PHYSICIAN` | `1` | `0`: the rules choose the questions |
+| `ANNA_LEARNED_QUESTIONS` | `1` | `0`: no questions learned from `scenarios.txt` |
+| `ANNA_RATE_LIMIT` | `1` | `0`: no limits, for load tests only |
+| `ANNA_BEHIND_PROXY` | `0` | `1` behind an HTTPS proxy: secure cookies and real visitor addresses |
+| `HOST`, `PORT`, `ANNA_THREADS` | `127.0.0.1`, `5000`, `8` | Local server |
+
+## Test
 
 ```powershell
-$env:GROQ_LLM_ENABLED = '0'
-python test_chatbot.py
-python app_flask.py
+.venv\Scripts\python.exe -m app.tools.run_tests
 ```
 
-Open `http://127.0.0.1:5000`. The test command runs the built-in `unittest` suite.
-
-## Optional Groq configuration
-
-Copy `.env.example` to `.env`, add your API key, and set the intended model and timeout. Do not commit `.env` or expose its key in templates or JavaScript.
-
-Groq is enabled when an API key is configured and `GROQ_LLM_ENABLED` is not set to `0`. The normal symptom path can send recent user messages and structured symptom context to an external provider; there is no separate health-topic gate. Disable Groq if this data sharing is not intended.
-
-## Chat usage
-
-Describe the symptoms and when they began. Continue with follow-up details in later turns. The app retains recent conversation context in a signed client-side Flask session cookie.
-
-Catalogue cards are informational matches, not diagnoses or prescriptions. If asked about a specific identifiable catalogue item, the app can display the exact stored `usage` text. It does not personalize or calculate a dose. Consult a qualified healthcare professional for advice; contact local emergency services in an emergency.
-
-## Data and interface customization
-
-- Update product metadata in `data/medicines.json`, reviewing its accuracy and safety before use.
-- Current follow-up questions are selected by deterministic rules. `data/scenarios.txt` is parsed by a legacy helper but not used by the active chat route.
-- UI markup and JavaScript are in `templates/base.html` and `templates/index.html`.
-- `wsgi.py` exposes the app as `application` for WSGI hosts. The repository does not include production worker settings.
-
-## Troubleshooting
-
-### Flask import error
-
-Ensure the same Python environment is used to install and run dependencies:
+This runs every test in parallel without calling Groq. To check the Groq key and connection (uses a few requests):
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app_flask.py
+.venv\Scripts\python.exe -m app.tools.groq_diagnostic
 ```
 
-### NLTK resource download unavailable
+## Train the models again
 
-Set `DISABLE_NLTK_DOWNLOADS=1` before startup to prevent download attempts. The active symptom analyzer does not rely on the NLTK preprocessor.
+The trained models are already in `data/models/`. To rebuild them:
 
-### Port 5000 already in use
+```powershell
+.venv\Scripts\python.exe -m pip install -r app/training/requirements.txt
+.venv\Scripts\python.exe -m app.training.download_datasets
+.venv\Scripts\python.exe -m app.training.train_models
+```
 
-Stop the process using the port or change the development port in the `app.run` call at the end of `app_flask.py`.
+This trains all three models and then scores them (about a minute in total). Other commands:
 
-### Gunicorn on Windows
+| Module (after `.venv\Scripts\python.exe -m`) | What it does |
+|---|---|
+| `app.training.evaluate_models` | Only the scores, confusion matrices and charts 09 to 14 |
+| `app.training.evaluate_groq` | Scores the Groq models on the same messages (6 requests per model) |
+| `app.training.generate_chat_messages` | Asks Groq for new practice messages (about 14 requests); add `--english` for the English set |
 
-Gunicorn is not the Windows development server. Run `python app_flask.py` locally; perform Gunicorn deployment tests on a supported Linux/macOS environment.
+[Models and data](MODELS_AND_DATA.md#retrain-or-keep-them) explains when retraining is worth it.
 
+The download is about 176 MB and goes to `data/external/`, which git ignores.
+
+## Clinician portal
+
+Open `/clinician/login`. There are no default accounts. Create one on the server; the password is asked for at a hidden prompt:
+
+```powershell
+.venv\Scripts\python.exe -m app.tools.manage_clinicians create --username your-username --name "Clinician Name" --council PMDC --registration YOUR-REGISTRATION
+```
+
+After checking the registration with the council yourself, record it:
+
+```powershell
+.venv\Scripts\python.exe -m app.tools.manage_clinicians verify --username your-username --by "Administrator Name"
+```
+
+A new account can log in and read. Approving, authorizing and amending need a checked registration, so only verify a real, registered clinician. Other commands are `list`, `disable` and `enable`.
+
+After login a clinician can:
+
+- see the queue of prescription drafts, and open one with the patient's answers and its history;
+- authorize a draft (password again, and a statement of responsibility), reject it with a reason, or amend it by removing a medicine;
+- approve or revoke a treatment protocol.
+
+The queue stays empty for now: the dose fields in `data/clinical/treatment_protocols.json` are blank on purpose, and no draft is made until a clinician fills them in and approves that protocol. On Vercel the login page opens, but accounts are not kept there; use a computer or server with a disk.
+
+### Show the whole portal in a demo
+
+This uses a separate database and made-up test values such as `TEST-ONLY-DOSE`, never real doses. Type all commands in the same PowerShell window.
+
+1. Choose the demo files:
+
+```powershell
+$env:ANNA_DB_PATH = 'instance\portal-demo.db'; $env:ANNA_PROTOCOLS_PATH = 'app\tests\fixtures\prescription_test_protocols.json'; $env:GROQ_LLM_ENABLED = '0'
+```
+
+2. Create a demo account. Choose a password of at least 12 characters:
+
+```powershell
+.venv\Scripts\python.exe -m app.tools.manage_clinicians create --username demo.doctor --name "Demo Doctor (test)" --council TEST --registration TEST-1
+```
+
+3. Mark it as checked, for this demo database only:
+
+```powershell
+.venv\Scripts\python.exe -m app.tools.manage_clinicians verify --username demo.doctor --by "Demo admin"
+```
+
+4. Start the app:
+
+```powershell
+.venv\Scripts\python.exe -m app
+```
+
+5. Log in at `http://127.0.0.1:5000/clinician/login`, open **Protocols**, find **Headache without fever**, tick the box, type the password and click **Approve this version**.
+6. In a private browser window open the chat and type `I have a headache since yesterday, I am 30 years old male`. Answer `no` to the danger signs, then: no medicine and no allergies, no regular medicines, no conditions, and a made-up name.
+7. On the summary card click **Send to a clinician for review**.
+8. Back in the portal, open the **Review queue** and authorize or reject the draft.
+
+Close the PowerShell window afterwards. The next normal start uses the real files again.
+
+## Deploy
+
+**Vercel** finds the Flask app in `app/` by itself. Set `FLASK_SECRET_KEY` and `GROQ_API_KEY` in the project's environment variables first. Vercel does not keep local files, so the prescription database needs a server with a disk. `npx vercel deploy` makes a preview and `npx vercel deploy --prod` updates the live site. The preview has no Groq key unless you add one for the Preview environment.
+
+**Linux server** (this command was not run after the reorganisation):
+
+```bash
+gunicorn -c app/server/gunicorn_conf.py app.wsgi:application
+```
+
+## Problems
+
+| Problem | Fix |
+|---|---|
+| Port 5000 is in use | `$env:PORT = '5050'`, then start again and open port 5050 |
+| "Local template · Groq limit reached" | All Groq models are out of quota. The notice above the message box says when to try again |
+| "The AI model could not answer just now" | Groq was busy, or its answer failed the safety checks. Send the message again |
+| Chats reset between messages on a server | Set the same `FLASK_SECRET_KEY` for every process |
+| `No module named app` | Run the command from the project folder |

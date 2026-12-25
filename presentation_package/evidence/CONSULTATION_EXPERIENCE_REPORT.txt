@@ -1,0 +1,124 @@
+# Consultation experience, Groq reasoning and medicine cards: report
+
+## 1. Why Anna asked too many questions (root cause)
+
+Reproduced with "I've had fever and flu since last night." The former flow could ask nine questions, including optional course, temperature, hydration, and symptom screens. The current flow asks only relevant required checks; in this example, the warning-sign screen and combined medicine/allergy check make two questions.
+
+| Cause (where) | Fix |
+|---|---|
+| The former question engine treated many pathway prompts as *required*, including optional course and severity questions | Required questions now cover warning-sign checks and clarifications, symptom duration, medicine safety, and approved-protocol requirements |
+| Warning screens were grouped by identical urgency: bleeding ("urgent") was asked separately from breathing/chest pain ("emergency") | Screenable signs are grouped across urgency, emergency signs first, at most 4 per question |
+| Bleeding was asked for any fever with flu-like illness on day 1 | Asked once a fever with aches/headache/rash/fatigue has lasted 2 days or more (`min_onset_days: 2`, WHO dengue warning signs). Before that it is in the "get urgent care if" list. Needs clinician sign-off |
+| Medicines and allergies were two questions | One combined question. "No" answers both; "I don't know" leaves both unknown; "no medicine" answers only that part, and allergies are then asked on their own |
+| Optional follow-ups came from a static questionnaire | Groq may generate one short, contextual optional question after required checks; the app validates it and uses no static optional-question fallback |
+
+Facts already given are not asked again (for example, a medicine named in the first message). Unknown stays unknown: without a volunteered thermometer reading, temperature is not presented as measured.
+
+Bugs found and fixed along the way:
+- "Yes, my gums have been bleeding" to a combined screen was taken as an emergency *breathing* problem. Now the "yes" applies to the sign the patient named, and the other signs are asked again.
+- "fever" followed by "today" looped on "I'm not sure I understood". Telling Anna when it started now counts as a yes.
+- "Which medicine can I take?" repeated the whole summary. It now returns the medicine section only.
+- A medicine named in the first message ("…since last night. I took Panadol") was missed because the first "had/took" clause was used.
+
+### Before and after (rules only, reproducible)
+
+Before:
+```
+P: I've had fever and flu since last night.
+A: … Do you have either trouble breathing or chest pain?            P: No
+A: … Have you noticed any bleeding from your gums or nose, unusual bruising, or black stools?   P: No
+A: … Is your fever getting better, staying the same, or getting worse?   P: No
+A: Thanks. Coming back to my earlier question. Is your fever getting better …   P: Same
+A: … Have you measured your temperature …?                         P: No
+A: … Are you able to drink fluids and pass urine normally?          P: Yes
+A: Thanks. Have you noticed any other symptoms?                      P: No
+A: … Have you taken any medicine for these symptoms so far …?        P: No
+A: … Do you have any allergies to medicines or anything else?        P: No
+A: [summary card: medicines as a list of names, "No verified product image available" placeholders]
+```
+After:
+```
+P: I've had fever and flu since last night.
+A: … Do you have either trouble breathing or chest pain?            P: No
+A: … Have you taken any medicine for this yet, and do you have any allergies to medicines?   P: No
+A: [summary card: In short → medicine cards with product photos → care plan → urgent warning signs → possible explanations → "What you told me" (folded)]
+```
+
+## 2. How Groq now influences the consultation
+
+Before, `understand_patient_message` ran every turn but its result was only stored in a trace and never used. Every failure (no key, timeout, 401, 429, bad JSON, circuit open) returned the same `None`.
+
+Now (`services/ai_reasoning.py`, `services/groq_responder.py`):
+- **Explicit status** on every result: `provider`, `status` (validated / invalid / fallback) and `groq_outcome` (ok, disabled, timeout, connection_error, http_401_authentication, http_403_permission, http_404_model_or_endpoint, http_429_rate_limited, http_5xx_server, invalid_json, not_json_object, busy_or_circuit_open). HTTP 200 is not success: every response is checked against a schema.
+- **Understanding is applied.** Validated readings add missed symptoms (marked `src: "ai"`, and the patient is told "tell me if I got that wrong"), duration, course and severity. Groq cannot remove what the patient said; conflicts keep the rules' reading and are recorded. A warning sign only Groq noticed becomes *unclear*, which makes Anna ask; Groq never declares or rules out an emergency.
+- **Question choice.** After required checks, Groq may generate one optional question from the recent conversation. The app validates the result; when Groq is disabled or fails, no static optional questionnaire is substituted.
+- **Evidence review in the card.** For each retrieved explanation, Groq rates the fit and lists supporting and contradicting facts, which must be the patient's own recorded facts; other text is dropped. Its summary may not name medicines, rank causes ("most likely"), point at "above/below", or give doses. The next step shown always comes from the rules; Groq can only make it more cautious. The footer says whether the review was Groq-validated, invalid, or rules-only.
+- **Token budget.** One-word answers ("No", "Same", "38.5") are read by the rules without a Groq call.
+
+Groq availability and output quality can vary. Provider failures, malformed responses, and rate limits must not be treated as validated output; deterministic safety checks remain active and the consultation can continue without optional Groq questions.
+
+## 3. Medicine cards and images
+
+Why there were no images:
+1. Nothing set `verified_image`, so every card showed the placeholder.
+2. Catalogue product URLs are relative (`/p/...`), so links resolved to this app and returned 404.
+3. Found in the browser: the catalogue's regional image host (`dvago-assets.s3.ap-southeast-1.amazonaws.com`) reset the browser's connection (`ERR_CONNECTION_RESET`, `naturalWidth: 0`), while the server and curl fetched the same file (HTTP 200). Whether a direct `<img>` loads therefore depends on the visitor's network.
+4. The broken-image fallback never ran: the image had already failed before the error listener was attached, and the listener looked in the wrong element once the image sat inside a link.
+
+Fix:
+- `data/clinical/product_examples.json` pins one exact, single-ingredient adult catalogue product per ingredient: paracetamol → Calpol tablets, ibuprofen → Brufen tablets, cetirizine → Rigix tablets, ORS → Osmolar sachets. Loratadine has no verified product, so it gets no photo. Each mapping is re-checked at load time: the row exists, its ingredients are exactly the mapped one, and its image host is allowlisted. The image URLs and product pages returned HTTP 200 on 2026-12-13.
+- `/product-image/<ingredient>`: the server fetches only mapped, allowlisted URLs, accepts only `image/*` up to 2 MB, and caches in memory (failures for 5 minutes). Unknown names return 404.
+- Product links are absolute (`https://www.dvago.pk/p/...`). Clicking the photo or "View product page" opens the product page.
+- Fallback fixed: an already-failed image shows "Product image unavailable".
+- The mapping is presentation only. Medicines come from the matched care protocol and its safety checks, never from the catalogue's `usage`/`symptoms` fields. A medicine marked Avoid gets no product photo.
+
+Each card shows: photo, product name and generic name, status badge, "Used for", "Dose", "Check first", two key cautions (the rest under "More safety information"), and "Example product sold in Pakistan … not a brand recommendation".
+
+Patient-uploaded photos are separate from catalogue product photos. The upload UI and `/image-analysis` endpoint accept bounded JPEG, PNG, or WebP files, but image analysis is intentionally disabled and returns an unavailable response; files are not stored or sent to a model. A validated, clinically evaluated vision model and appropriate dataset are needed before this can provide skin-image assessment.
+
+**Dosage (Part 4 asked for "medicine with dosage").** This conflicts with Part 3 and the existing safety rules. The card shows a dose only when a **clinician-approved protocol** produced a prescription draft, labelled "approved protocol, waiting for a clinician to authorize it". No real protocol is approved yet, so in practice the card reads "follow the package leaflet or ask a pharmacist". The product's pack strength appears only in the photo and on the product page, never as a dose.
+
+## 4. Care plan layout
+
+Order: alert (if any) → **In short** → **Medicine information** (cards) → **Care plan** (self-care, when to see a clinician, follow-up, not recommended, prescription status) → **Get urgent medical care if you notice** (always visible) → **Possible explanations** (with the AI evidence review when validated) → **What you told me** (folded: about you, symptoms, findings, warning-sign check, still unknown) → sources and reasoning status. Symptoms and denials now appear once, in the folded section, instead of in three places.
+
+## 5. Pakistan / dengue review
+
+- Dengue is not assumed or diagnosed. The dengue explanation appears only with fever plus aches, headache, rash or fatigue, and says it needs a blood test.
+- Bleeding is no longer asked for every fever. It is asked from day 2 with dengue-compatible symptoms (WHO warning signs). Before that it is in the safety-net list.
+- No regional protocol or geography-based medicine rule was added.
+- Gaps found (left for a clinician, see §7): a fever with no other symptom matches no care protocol, so no medicine information is shown. Fever with "flu" but no aches does not trigger the dengue NSAID caution, so ibuprofen is offered on day 1. The existing dengue text mentions Pakistan without an approved local protocol.
+
+## 6. Limitations
+
+| Area | Status |
+|---|---|
+| Groq reasoning | Optional and subject to provider availability, rate limits, and invalid output. Every outcome is validated; it is not clinically validated |
+| AI assessment | Advisory only, limited to retrieved explanations and the patient's own facts. Not a diagnosis. Not clinically validated |
+| Clinical evidence | Rules and medicine data are compiled from public sources (NHS, WHO, CDC) and **not reviewed by a clinician** |
+| Clinical protocols | No clinician-approved protocol exists, so no doses are given. The warning-sign thresholds and question policy need clinical review |
+| Product photos | 4 ingredients mapped by hand. The catalogue has no ingredient field. The mapping needs a pharmacist check |
+| Patient image analysis | Upload validation and UI only; analysis is disabled until a suitable vision model and clinical evaluation are available |
+| Testing | 304 automated tests + live browser checks. This is software testing, **not clinical validation** |
+
+## 7. Clinical decisions requiring clinician review
+
+1. Required safety checks and the validation policy for an optional Groq-generated follow-up.
+2. Bleeding screen from day 2 of fever with aches/headache/rash/fatigue (`min_onset_days: 2`), and fluids asked only with vomiting/diarrhoea.
+3. Skipping "better or worse" for symptoms that began today or last night.
+4. Whether ibuprofen should be withheld for **any** acute fever in Pakistan until dengue is excluded (currently only when the dengue pattern matches).
+5. A care protocol for fever with no other symptoms (currently none, so no medicine information).
+6. The four example products in `product_examples.json` (pharmacist check).
+7. Any dose shown on cards must come from an approved protocol.
+
+## 8. Key implementation files
+
+- `app_flask.py`: consultation orchestration and the bounded `/image-analysis` upload endpoint.
+- `services/consultation_questions.py`: required safety and treatment checks; no static optional questionnaire.
+- `services/ai_reasoning.py` and `services/consultation.py`: validated Groq follow-ups and consultation context.
+- `templates/base.html` and `static/css/app.css`: responsive upload UI and clinician-portal link.
+- `data/clinical/sources.json`: the legacy pickle artifacts remain marked `do_not_load`; they are not enabled because their provenance and evaluation are unknown.
+
+## 9. Verification
+
+- `python -m unittest discover` → **345 tests OK**. This verifies software behavior, not clinical accuracy.

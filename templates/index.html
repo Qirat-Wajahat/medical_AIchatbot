@@ -2,11 +2,11 @@
 
 {% block title %}Anna Balla Chat_Bot{% endblock %}
 
-{% macro bot_row(html) -%}
+{% macro bot_row(html, source=none) -%}
 <div class="chat-row chat-row-bot">
     <div class="avatar logo-mark" aria-hidden="true"></div>
     <div class="chat-bubble chat-bubble-bot">
-        <div class="chat-name">Anna Balla</div>
+        <div class="chat-name">Anna Balla{% if source %} <span class="reply-source is-{{ source.kind }}" title="{{ source.detail }}">{{ source.label }}</span>{% endif %}</div>
         <div class="chat-text">{{ html|safe }}</div>
     </div>
 </div>
@@ -20,7 +20,13 @@
          role="log" aria-label="Conversation with Anna Balla" aria-relevant="additions">
 
         <section class="welcome" aria-labelledby="welcome-title">
-            <div class="welcome-mark logo-mark" aria-hidden="true"></div>
+            <div class="welcome-mark" aria-hidden="true">
+                <svg class="anna-bot" viewBox="0 0 60 56">
+                    <g class="bot-antenna" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M30 12V6"/><circle class="bot-light" cx="30" cy="4" r="2"/></g>
+                    <use href="#i-anna"/>
+                    <g class="bot-eyes" fill="currentColor"><circle cx="21" cy="23" r="3.6"/><circle cx="39" cy="23" r="3.6"/></g>
+                </svg>
+            </div>
             <h1 id="welcome-title">How can I help with your health today?</h1>
             <p class="welcome-lead">Ask about a condition, symptom or medicine, or tell me how you're feeling.
                 I'll explain things clearly and point out when to see a professional.</p>
@@ -54,7 +60,7 @@
                     <div class="chat-bubble chat-bubble-user">{{ m.text }}</div>
                 </div>
             {% elif m.role == 'bot' and not (loop.first and m.text == welcome_message) %}
-                {{ bot_row(m.text) }}
+                {{ bot_row(m.text, m.source) }}
             {% endif %}
         {% endfor %}
     </div>

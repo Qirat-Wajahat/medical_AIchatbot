@@ -1,0 +1,7 @@
+﻿messages,version,caught,missed,false alarms,correctly calm,recall,precision
+tuning,old phrase list,17,33,0,50,0.34,1.0
+tuning,new phrase rules,49,1,0,50,0.98,1.0
+tuning,rules + trained detector,49,1,0,50,0.98,1.0
+final,old phrase list,14,46,1,58,0.233,0.933
+final,new phrase rules,41,19,1,58,0.683,0.976
+final,rules + trained detector,52,8,1,58,0.867,0.981

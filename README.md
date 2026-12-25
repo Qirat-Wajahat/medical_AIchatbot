@@ -1,66 +1,133 @@
-# Anna Balla Medical AI Chatbot
+# Anna Balla: AI medical chatbot
 
-A Flask-based educational chatbot that combines deterministic symptom analysis, safety checks, a local medicine-product catalogue, and Groq-assisted structured reasoning with deterministic fallback.
+A chatbot that talks like a general physician. It listens, asks what matters next, explains what it is considering, and gives a care plan with medicine cards and photos. It understands everyday English and Roman Urdu, including typing mistakes.
 
-The application does not diagnose diseases. Catalogue matches are not prescriptions or individualized treatment recommendations. Consult a qualified healthcare professional for medical concerns and local emergency services in an emergency.
+> **Not a doctor.** This is a university project. No clinician has reviewed its content and it has not been tested on real patients. It does not diagnose or prescribe. In an emergency call your local emergency number (1122 in Pakistan).
 
-https://anna-balla-medical-chatbot.vercel.app
+**Live site:** https://anna-balla-medical-chatbot.vercel.app
 
-## Features
+## Run it on your PC (Windows)
 
-- Browser chat interface with multi-turn context.
-- Rule-based extraction of selected confirmed, negated, and uncertain symptoms.
-- Deterministic emergency and possible-overdose checks.
-- Symptom-to-product catalogue matching using `data/medicines.json`.
-- Verbatim display of a selected product's stored usage text.
-- Groq-assisted message understanding, adaptive questioning and condition assessment; it can be disabled with `GROQ_LLM_ENABLED=0`.
+You need [Python](https://www.python.org/downloads/) 3.11 or newer. Tick **Add Python to PATH** when you install it. The first installation also needs internet.
 
-When Groq is enabled, recent eligible user messages and symptom context may be sent to the external provider. The active symptom path has no separate health-topic keyword gate. Review [Models and AI](./docs/MODELS_AND_AI.md) before enabling the integration.
+### First time only
 
-## Quick start
+**1. Open PowerShell in the project folder.** In File Explorer open the `medical_AIchatbot` folder (the one that contains `requirements.txt`), click the address bar, type `powershell` and press Enter.
 
-Requires Python 3.10 or later.
+If you do not have the folder yet, download it first:
+
+```powershell
+git clone https://github.com/Qirat-Wajahat/medical_AIchatbot.git
+```
+
+```powershell
+cd medical_AIchatbot
+```
+
+**2. Create a private Python environment.**
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-$env:GROQ_LLM_ENABLED = '0'
-python test_chatbot.py
-python app_flask.py
 ```
 
-Open `http://127.0.0.1:5000`. For optional Groq configuration, copy `.env.example` to `.env` and add a key; never commit `.env`.
+**3. Install the packages** (under a minute on a normal connection).
 
-## Project structure
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+**4. Create the settings file.** This keeps an existing `.env`, so your key is never overwritten.
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+**5. Add your Groq key (optional, but it turns on the AI).** Create a free key at [console.groq.com/keys](https://console.groq.com/keys), open `.env` in Notepad and put it after `GROQ_API_KEY=`. Never share or upload this file. Without a key the chatbot still works on its own rules and trained models.
+
+### Every time
+
+**Start:**
+
+```powershell
+.venv\Scripts\python.exe -m app
+```
+
+When you see `Anna Balla is running at http://127.0.0.1:5000`, open **http://127.0.0.1:5000** in your browser. Keep the PowerShell window open while you use it.
+
+**Stop:** press `Ctrl + C` in that window.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `python` is not recognized | Install Python again with **Add Python to PATH** ticked, then open a new PowerShell window |
+| `No module named app` | You are in the wrong folder. Open PowerShell in the folder that contains `requirements.txt` |
+| `No module named flask` | Do step 3 again |
+| The port is already in use | Run `$env:PORT = '5050'`, start again and open http://127.0.0.1:5050 |
+| "Local template · Groq is off" beside a reply | There is no key in `.env`. Add it, then stop and start the app |
+| "Groq limit reached" | The free quota is used up. The app keeps working with local replies until Groq is available again |
+
+Mac, Linux, all settings, the clinician portal and deployment are in [Setup and usage](docs/SETUP_AND_USAGE.md).
+
+## What it does
+
+- **AI-led consultation.** A language model (Groq) leads the conversation without a fixed script.
+- **Safety checks it cannot skip.** Emergencies are answered at once without the AI. Warning signs, allergies and current medicines are checked before medicines are named.
+- **Direct answers to small problems.** Weakness, dry lips, acne and 13 other minor needs get advice and products at once, with no questions.
+- **Medicine cards.** Each has a photo where one is available, what it is for and who should ask first. Medicines that do not fit the problem are left out.
+- **Usual pack dose.** 12 common medicines show the adult dose from the NHS or an official label. It is never a personal dose.
+- **Photo assessment.** It describes a photo of a skin, eye or similar problem. Photos are not saved.
+- **Shows who answered.** Each reply names the Groq model that wrote it, or says that a local template did and why.
+- **Works without AI.** The rules and trained models take over when Groq is off or its limit is reached.
+- **Privacy.** The chat is in an encrypted cookie. Names, emails, phone numbers and ID numbers are removed before a message goes to Groq.
+- **Clinician portal.** A registered clinician can review prescription drafts and approve treatment protocols.
+
+## Models and results
+
+| Model | Job | Result on test messages |
+|---|---|---|
+| GPT-OSS 120B, then Qwen 3.8 27B, then GPT-OSS 20B (Groq) | Leads the conversation | Qwen 97.8%, GPT-OSS 20B 81.5%, 120B not measured (92 chat messages) |
+| Qwen 3.8 27B vision (Groq) | Describes photos | Not measured on medical images |
+| Complaint classifier (trained here) | Suggests 1 of 23 conditions | 88.0% on chat messages, 94.8% on tidy sentences |
+| Symptom model (trained here) | Ranks 49 conditions, picks questions | 80.8% first choice after 5 questions |
+| Emergency rules + detector (trained here) | Spots emergencies | 52 of 60 caught, 1 false alarm in 59 |
+
+These are results on synthetic messages, **not accuracy in real patients**. [Models and data](docs/MODELS_AND_DATA.md) explains them and shows the confusion matrices.
+
+## Tests
+
+```powershell
+.venv\Scripts\python.exe -m app.tools.run_tests
+```
+
+All 477 tests passed on 26 December 2026. They take about a minute or less and do not use the Groq quota.
+
+## Project layout
 
 ```text
-medical_AIchatbot/
-├── app_flask.py
-├── wsgi.py
-├── data/
-├── models/
-├── services/
-├── static/
-├── templates/
-├── utils/
-├── test_chatbot.py
-├── requirements.txt
-├── README.md
-└── docs/
-    ├── PROJECT_OVERVIEW.md
-    ├── SYSTEM_ARCHITECTURE.md
-    ├── MODELS_AND_AI.md
-    ├── DATASETS.md
-    ├── PROJECT_WORKFLOW.md
-    └── SETUP_AND_USAGE.md
+app/                    all Python code
+├── main.py             pages and conversation flow
+├── wsgi.py             entry point for hosting
+├── conversation/       understanding messages, symptom tracking
+├── clinical/           warning signs, assessment, medicine checks
+├── ai/                 Groq, trained models, photos
+├── prescriptions/      clinician portal
+├── server/             privacy, rate limits, server settings
+├── training/           dataset download and model training
+├── tools/              test runner and admin commands
+├── benchmarks/         load tests
+└── tests/              automated tests
+data/                   medicine catalogue, clinical rules, trained models
+docs/                   documentation
+templates/, static/     web page
+presentation_package/   charts, data and evidence for slides
 ```
 
 ## Documentation
 
-- [Project overview](./docs/PROJECT_OVERVIEW.md)
-- [System architecture](./docs/SYSTEM_ARCHITECTURE.md)
-- [Models and AI](./docs/MODELS_AND_AI.md)
-- [Datasets](./docs/DATASETS.md)
-- [Project workflow and PDC status](./docs/PROJECT_WORKFLOW.md)
-- [Setup and usage](./docs/SETUP_AND_USAGE.md)
+| Read this | When you want to |
+|---|---|
+| [Presentation guide](docs/PRESENTATION.md) | Prepare slides, the live demo and answers to questions, or write the project report |
+| [Architecture](docs/ARCHITECTURE.md) | Explain how it works, its database and its speed |
+| [Models and data](docs/MODELS_AND_DATA.md) | Explain the AI, datasets, accuracy, confusion matrices and limits |
+| [Setup and usage](docs/SETUP_AND_USAGE.md) | Change settings, train models, use the clinician portal or deploy |

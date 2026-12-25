@@ -1,0 +1,60 @@
+{
+  "clinical_validation": "None. These are held-out dataset results, not a clinical evaluation.",
+  "scenarios": {
+    "source": "data/scenarios.txt",
+    "dialogues": 50000,
+    "distinct_exchanges": 90,
+    "distinct_complaints": 10,
+    "distinct_questions": 15,
+    "answers_that_fit_their_question": 0.332,
+    "use": "Question choice and consultation manner. Not clinical evidence."
+  },
+  "complaint_classifier": {
+    "train_texts": 1547,
+    "of_which_from_scenarios": 30,
+    "of_which_synthetic_chat": 666,
+    "test_texts": 212,
+    "conditions": 23,
+    "top1": 0.948,
+    "top3": 1.0,
+    "before_chat_messages": {
+      "top1": 0.958,
+      "top3": 1.0
+    },
+    "confidence_threshold": 0.5,
+    "share_answered_at_threshold": 0.835,
+    "top1_when_answered": 0.989,
+    "unseen_scenario_wording_correct": "7/10"
+  },
+  "symptom_model": {
+    "train_patients": 132448,
+    "test_patients": 134529,
+    "conditions": 49,
+    "all_answers": {
+      "top1": 0.994,
+      "top3": 1.0,
+      "top5": 1.0
+    },
+    "short_consultation_0_questions": {
+      "top1": 0.404,
+      "top3": 0.701,
+      "top5": 0.775
+    },
+    "short_consultation_5_questions": {
+      "top1": 0.808,
+      "top3": 0.92,
+      "top5": 0.958
+    },
+    "short_consultation_sample": 3000,
+    "note": "DDXPlus patients are synthetic, so these figures measure agreement with that simulator, not diagnostic accuracy in real patients."
+  },
+  "emergency_model": {
+    "train_messages": 1757,
+    "of_which_emergencies": 202,
+    "threshold": 0.36,
+    "cross_validation": {
+      "emergencies_found": 0.698,
+      "false_alarms": 0.01
+    }
+  }
+}

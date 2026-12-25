@@ -1,8 +1,15 @@
+{% macro anna_bot() -%}
+<svg class="anna-bot" viewBox="0 0 60 56" aria-hidden="true">
+    <g class="bot-antenna" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M30 12V6"/><circle class="bot-light" cx="30" cy="4" r="2"/></g>
+    <use href="#i-anna"/>
+    <g class="bot-eyes" fill="currentColor"><circle cx="21" cy="23" r="3.6"/><circle cx="39" cy="23" r="3.6"/></g>
+</svg>
+{%- endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#0a0f14">
     <meta name="description" content="Anna Balla – a medical information assistant for general health questions.">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
@@ -24,6 +31,10 @@
     <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
     </symbol>
+    <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/>
+        <path d="m21 15-5-5L5 21"/>
+    </symbol>
     <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>
     </symbol>
@@ -35,6 +46,14 @@
     </symbol>
     <symbol id="i-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/>
+    </symbol>
+    <symbol id="i-doctor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 3v5a4 4 0 0 0 8 0V3"/><path d="M9 12v3a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/>
+    </symbol>
+    <!-- Anna, drawn like the logo, with eyes and antenna that can move -->
+    <symbol id="i-anna" viewBox="0 0 60 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 12h34a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H36l-6 8-6-8H13a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5z" fill="var(--bot-face)"/>
+        <path d="M8 33h44"/><path d="M3 20v9"/><path d="M57 20v9"/>
     </symbol>
 </svg>
 
@@ -51,6 +70,9 @@
             <span class="status-pill">
                 <span class="status-dot" aria-hidden="true"></span>Health information
             </span>
+            <a class="btn-ghost" href="/clinician/login" title="Open clinician portal">
+                <svg class="only-small" aria-hidden="true"><use href="#i-doctor"/></svg><span class="btn-label">Clinician portal</span><span class="sr-only">Open clinician portal</span>
+            </a>
             <a class="btn-ghost" href="/?reset=1" title="Start a new conversation">
                 <svg aria-hidden="true"><use href="#i-reset"/></svg><span class="btn-label">New chat</span>
                 <span class="sr-only">Start a new conversation</span>
@@ -64,7 +86,27 @@
 </main>
 
 <div class="composer-wrap">
+    <p class="ai-status{% if ai_status %} is-{{ ai_status.state }}{% endif %}" id="ai-status" role="status"
+       data-seconds="{{ ai_status.seconds if ai_status else 0 }}"{% if not ai_status %} hidden{% endif %}>{{ ai_status.text if ai_status else '' }}</p>
+    <div class="photo-preview" id="photo-preview" hidden>
+        <img id="photo-preview-image" alt="Selected health image preview">
+        <div class="photo-preview-copy">
+            <strong id="photo-preview-name"></strong>
+            <span>Sending shares this photo with the AI provider (Groq) for one assessment. It is not saved here. Leave out faces and names.</span>
+        </div>
+        <button class="photo-remove" id="photo-remove" type="button" aria-label="Remove selected image">&times;</button>
+    </div>
+    <div class="composer-dock">
+    <div class="anna-peek" id="anna-peek" aria-hidden="true">{{ anna_bot() }}</div>
     <form class="composer" method="GET" id="chat-form" action="/" novalidate>
+        <svg class="pulse-line" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="100" d="M0 20h34l5-5 5 5h8l4 4 6-20 8 32 6-15h10l6-6 6 6h22h34l5-5 5 5h8l4 4 6-20 8 32 6-15h10l6-6 6 6h22h34l5-5 5 5h8l4 4 6-20 8 32 6-15h10l6-6 6 6h22h34l5-5 5 5h8l4 4 6-20 8 32 6-15h10l6-6 6 6h22h34l5-5 5 5h8l4 4 6-20 8 32 6-15h10l6-6 6 6h22"/>
+        </svg>
+        <button class="attach-btn" id="photo-select" type="button" aria-label="Choose a health image"
+                title="Choose a health image">
+            <svg aria-hidden="true"><use href="#i-image"/></svg>
+        </button>
+        <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         <label class="sr-only" for="chat-input">Message Anna Balla</label>
         <textarea id="chat-input"
                   name="query"
@@ -74,12 +116,14 @@
                   autocomplete="off"
                   autofocus
                   enterkeyhint="send"
-                  placeholder="Ask a health question or describe how you feel…"></textarea>
+                  placeholder="Tell me how you feel…"></textarea>
         <button class="send-btn" id="send-btn" type="submit" aria-label="Send message">
             <svg class="icon-send" aria-hidden="true"><use href="#i-send"/></svg>
             <span class="spinner" aria-hidden="true"></span>
         </button>
     </form>
+    </div>
+    <p class="composer-note">General information, not a doctor. In an emergency call <a href="tel:1122">1122</a> or your local number.</p>
 </div>
 
 <script>
@@ -87,10 +131,18 @@
         const form = document.getElementById('chat-form');
         const input = document.getElementById('chat-input');
         const sendBtn = document.getElementById('send-btn');
+        const photoInput = document.getElementById('photo-input');
+        const photoSelect = document.getElementById('photo-select');
+        const photoPreview = document.getElementById('photo-preview');
+        const photoPreviewImage = document.getElementById('photo-preview-image');
+        const photoPreviewName = document.getElementById('photo-preview-name');
+        const photoRemove = document.getElementById('photo-remove');
         const board = document.getElementById('chat-board');
         const thread = document.getElementById('chat-thread');
         const live = document.getElementById('chat-live');
         let pending = 0;
+        let selectedPhoto = null;
+        let photoPreviewUrl = null;
 
         function nearBottom() {
             return !board || board.scrollHeight - board.scrollTop - board.clientHeight < 160;
@@ -143,6 +195,33 @@
             else thread.appendChild(row);
         }
 
+        // Which Groq model wrote the reply, or that a local template did.
+        function sourceBadge(source) {
+            const badge = document.createElement('span');
+            badge.className = 'reply-source is-' + source.kind;
+            badge.textContent = source.label;
+            badge.title = source.detail;
+            return badge;
+        }
+
+        // Notice above the message box while a Groq model is at its limit.
+        const statusLine = document.getElementById('ai-status');
+        let statusTimer = null;
+        function showStatus(status) {
+            if (!statusLine) return;
+            clearTimeout(statusTimer);
+            statusLine.hidden = !status;
+            if (!status) return;
+            statusLine.className = 'ai-status is-' + status.state;
+            if (statusLine.textContent !== status.text) statusLine.textContent = status.text;
+            // The wait is over: hide it. The next reply reports the state again.
+            statusTimer = setTimeout(() => { statusLine.hidden = true; }, Math.min(status.seconds, 86400) * 1000);
+        }
+        if (statusLine && !statusLine.hidden) {
+            showStatus({ state: statusLine.className.split('is-')[1], text: statusLine.textContent,
+                         seconds: Number(statusLine.dataset.seconds) });
+        }
+
         function botRow(extraClass) {
             const row = document.createElement('div');
             row.className = 'chat-row chat-row-bot is-new' + (extraClass ? ' ' + extraClass : '');
@@ -157,16 +236,25 @@
             bubble.appendChild(text);
             row.appendChild(avatar());
             row.appendChild(bubble);
-            return { row, text };
+            return { row, text, name };
         }
 
-        function appendBot(html, anchor) {
+        // Tells static/js/playful.js what is happening; nothing depends on it.
+        function announce(what, detail) {
+            document.dispatchEvent(new CustomEvent('anna:' + what, { detail }));
+        }
+
+        function appendBot(html, anchor, source) {
             if (!thread) return;
-            const { row, text } = botRow();
+            const { row, text, name } = botRow();
+            if (source) name.append(' ', sourceBadge(source));
             text.innerHTML = html;
             markBrokenImages(text);
+            const urgent = /needs urgent attention|medical emergency|emergency number now|could be an emergency/i.test(text.textContent);
+            row.classList.toggle('is-urgent', urgent);
             place(row, anchor);
             revealReply(row);
+            announce('replied', { urgent });
             if (live) live.textContent = 'Anna Balla replied: ' + (text.textContent || '').trim().slice(0, 300);
         }
 
@@ -187,6 +275,17 @@
             text.appendChild(retry);
             place(row, anchor);
             revealReply(row);
+            announce('failed');
+            if (live) live.textContent = message;
+        }
+
+        function appendNotice(message, anchor) {
+            if (!thread) return;
+            const { row, text } = botRow('is-error');
+            text.textContent = message;
+            place(row, anchor);
+            revealReply(row);
+            announce('failed');
             if (live) live.textContent = message;
         }
 
@@ -197,6 +296,7 @@
                 + '<span class="typing-label">Thinking…</span>';
             place(row, anchor);
             scrollToBottom(true);
+            announce('thinking');
             // Longer waits (e.g. a slow upstream model) get a reassuring label.
             const slow = setTimeout(() => {
                 const label = row.querySelector('.typing-label');
@@ -232,14 +332,16 @@
 
         function updateButton() {
             const empty = !(input.value || '').trim();
-            sendBtn.disabled = empty && pending === 0;
+            sendBtn.disabled = empty && !selectedPhoto && pending === 0;
             sendBtn.classList.toggle('is-loading', pending > 0);
             sendBtn.setAttribute('aria-label', pending > 0 ? 'Sending…' : 'Send message');
+            photoSelect.disabled = pending > 0;
         }
 
         function autoGrow() {
             input.style.height = 'auto';
-            input.style.height = Math.min(input.scrollHeight, 180) + 'px';
+            input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+            form.classList.toggle('is-tall', input.scrollHeight > 48);
         }
 
         // Session-consistency guard. The conversation state lives in a signed
@@ -270,7 +372,8 @@
                 const lastBot = (data.messages || []).slice().reverse().find(m => m.role === 'bot');
                 hideTyping();
                 if (lastBot && lastBot.text) {
-                    appendBot(lastBot.text, anchor);
+                    appendBot(lastBot.text, anchor, lastBot.source);
+                    showStatus(data.ai_status);
                 } else {
                     appendError('No reply received.', message, anchor);
                 }
@@ -289,6 +392,34 @@
             sendChain = sendChain.then(() => withChatLock(() => sendMessage(message, anchor)));
         }
 
+        async function sendPhoto(file, message, anchor) {
+            const hideTyping = showTyping(anchor);
+            const body = new FormData();
+            body.append('image', file);
+            body.append('message', message || '');
+            try {
+                const res = await fetch('/image-analysis', { method: 'POST', body });
+                const data = await res.json();
+                hideTyping();
+                const lastBot = (data.messages || []).slice().reverse().find(m => m.role === 'bot');
+                if (data.ok && lastBot) appendBot(lastBot.text, anchor, lastBot.source);
+                else appendNotice(data.message || 'The photo could not be assessed.', anchor);
+                if ('ai_status' in data) showStatus(data.ai_status);
+            } catch (err) {
+                hideTyping();
+                appendNotice('The photo could not be uploaded. Please try again.', anchor);
+            } finally {
+                pending -= 1;
+                updateButton();
+            }
+        }
+
+        function queuePhoto(file, message, anchor) {
+            pending += 1;
+            updateButton();
+            sendChain = sendChain.then(() => withChatLock(() => sendPhoto(file, message, anchor)));
+        }
+
         function submit(message) {
             message = (message || '').trim();
             if (!message) return;
@@ -297,17 +428,55 @@
             queueSend(message, userRow);
         }
 
+        function releasePhotoPreview() {
+            if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+            photoPreviewUrl = null;
+            selectedPhoto = null;
+            photoInput.value = '';
+            photoPreview.hidden = true;
+            photoPreviewImage.removeAttribute('src');
+            photoPreviewName.textContent = '';
+            updateButton();
+        }
+
+        photoSelect.addEventListener('click', () => photoInput.click());
+        photoInput.addEventListener('change', () => {
+            const file = photoInput.files && photoInput.files[0];
+            if (!file) return;
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                releasePhotoPreview();
+                appendNotice('Choose a JPEG, PNG, or WebP image smaller than 5 MB.');
+                return;
+            }
+            releasePhotoPreview();
+            selectedPhoto = file;
+            photoPreviewUrl = URL.createObjectURL(file);
+            photoPreviewImage.src = photoPreviewUrl;
+            photoPreviewName.textContent = file.name;
+            photoPreview.hidden = false;
+            updateButton();
+        });
+        photoRemove.addEventListener('click', releasePhotoPreview);
+
         if (form && input) {
             form.addEventListener('submit', (e) => {
                 // If JS is available, send as chat without full page reload.
                 e.preventDefault();
                 const message = (input.value || '').trim();
-                if (!message) { input.focus(); return; }
+                if (!message && !selectedPhoto) { input.focus(); return; }
                 input.value = '';
                 autoGrow();
-                updateButton();
                 input.focus();
-                submit(message);
+                announce('sent');
+                if (selectedPhoto) {
+                    const photo = selectedPhoto;
+                    const userRow = appendUser(message || 'Photo attached for assessment');
+                    releasePhotoPreview();
+                    queuePhoto(photo, message, userRow);
+                } else {
+                    updateButton();
+                    submit(message);
+                }
             });
 
             input.addEventListener('keydown', (e) => {
@@ -335,6 +504,7 @@
         requestAnimationFrame(() => scrollToBottom(true));
     })();
 </script>
+<script src="{{ url_for('static', filename='js/playful.js') }}" defer></script>
 
 </body>
 </html>

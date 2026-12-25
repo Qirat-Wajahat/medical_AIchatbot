@@ -1,0 +1,10 @@
+﻿dataset_or_collection,source,records,unit,data_kind,note
+Scenario dialogue headers,data/scenarios.txt,50000,scenario headers,dialogue corpus; provenance not independently verified,"Not a patient count, validated clinical dataset, or disease-model training set."
+Medicine product catalogue,data/medicines.json,3245,product records,catalogue data,Product metadata only; not prescribing authority.
+Consultation pathways,data/clinical/clinical_rules.json,12,pathways,compiled rules; not clinician-reviewed,Application consultation flow definitions.
+Warning-sign definitions,data/clinical/clinical_rules.json,15,definitions,compiled rules; not clinician-reviewed,"Rule entries, not patient outcomes."
+Possible-explanation patterns,data/clinical/clinical_rules.json,11,patterns,compiled rules; not diagnostic validation,Possible explanations only; not diagnoses.
+Medicine ingredients,data/clinical/medicine_knowledge.json,25,ingredient entries,compiled knowledge; not pharmacist-reviewed,Includes medicine identification and safety metadata.
+Medicine interaction rules,data/clinical/medicine_knowledge.json,5,rules,compiled knowledge; not pharmacist-reviewed,Rule count does not measure clinical sensitivity.
+Treatment protocols,data/clinical/treatment_protocols.json,6,protocol records,compiled protocol definitions,6 not authorized; 0 authorized.
+Mapped product examples,data/clinical/product_examples.json,4,ingredient-to-product mappings,presentation-only mapping,Not a recommendation or evidence of product suitability.

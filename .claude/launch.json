@@ -5,7 +5,8 @@
       "name": "anna-balla",
       "runtimeExecutable": ".venv/Scripts/python.exe",
       "runtimeArgs": [
-        "app_flask.py"
+        "-m",
+        "app"
       ],
       "env": {
         "PORT": "5057"
@@ -17,12 +18,13 @@
       "name": "anna-balla-rx-demo",
       "runtimeExecutable": ".venv/Scripts/python.exe",
       "runtimeArgs": [
-        "app_flask.py"
+        "-m",
+        "app"
       ],
       "env": {
         "PORT": "5058",
         "ANNA_DB_PATH": "instance/rx-demo/demo.db",
-        "ANNA_PROTOCOLS_PATH": "test_fixtures/prescription_test_protocols.json",
+        "ANNA_PROTOCOLS_PATH": "app/tests/fixtures/prescription_test_protocols.json",
         "GROQ_LLM_ENABLED": "0",
         "FLASK_SECRET_KEY": "local-rx-demo-only-not-a-production-key"
       },

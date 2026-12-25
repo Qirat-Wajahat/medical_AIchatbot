@@ -1,0 +1,50 @@
+﻿condition,precision,recall,f1,patients
+Acute COPD exacerbation / infection,1.0,0.447,0.618,47
+Acute dystonic reactions,0.198,0.471,0.278,68
+Acute laryngitis,0.225,0.6,0.327,70
+Acute otitis media,1.0,1.0,1.0,65
+Acute pulmonary edema,0.584,0.912,0.712,57
+Acute rhinosinusitis,1.0,0.263,0.417,38
+Allergic sinusitis,0.873,0.906,0.889,53
+Anaphylaxis,0.988,1.0,0.994,79
+Anemia,0.764,0.994,0.864,160
+Atrial fibrillation,0.957,0.83,0.889,53
+Boerhaave,1.0,0.757,0.862,37
+Bronchiectasis,0.947,0.621,0.75,58
+Bronchiolitis,0.0,0.0,0.0,1
+Bronchitis,1.0,1.0,1.0,72
+Bronchospasm / acute asthma exacerbation,1.0,0.803,0.891,61
+Chagas,0.762,1.0,0.865,16
+Chronic rhinosinusitis,0.692,0.714,0.703,63
+Cluster headache,0.952,0.513,0.667,78
+Croup,1.0,0.5,0.667,10
+Ebola,1.0,0.333,0.5,3
+Epiglottitis,1.0,0.418,0.59,55
+GERD,1.0,0.849,0.918,86
+Guillain-Barré syndrome,0.0,0.0,0.0,52
+HIV (initial infection),1.0,1.0,1.0,93
+Influenza,1.0,0.987,0.994,79
+Inguinal hernia,1.0,0.966,0.983,59
+Larygospasm,0.0,0.0,0.0,14
+Localized edema,0.944,1.0,0.971,67
+Myasthenia gravis,0.0,0.0,0.0,51
+Myocarditis,0.0,0.0,0.0,25
+PSVT,1.0,0.833,0.909,66
+Pancreatic neoplasm,0.925,0.98,0.951,50
+Panic attack,0.753,0.935,0.835,62
+Pericarditis,0.794,0.794,0.794,68
+Pneumonia,1.0,1.0,1.0,71
+Possible NSTEMI / STEMI,0.613,0.97,0.751,67
+Pulmonary embolism,1.0,0.883,0.938,94
+Pulmonary neoplasm,1.0,0.929,0.963,42
+SLE,1.0,1.0,1.0,34
+Sarcoidosis,1.0,0.946,0.972,74
+Scombroid food poisoning,1.0,1.0,1.0,58
+Spontaneous pneumothorax,1.0,0.812,0.897,32
+Spontaneous rib fracture,1.0,0.688,0.815,16
+Stable angina,0.714,0.849,0.776,53
+Tuberculosis,0.444,1.0,0.615,48
+URTI,0.977,0.995,0.986,216
+Unstable angina,1.0,0.508,0.673,65
+Viral pharyngitis,0.946,0.893,0.919,197
+Whooping cough,0.0,0.0,0.0,17

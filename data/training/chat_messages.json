@@ -1,0 +1,4541 @@
+{
+"note": "Synthetic messages written by Groq language models for training. No patient wrote them and no clinician checked them.",
+"models": [
+"qwen/qwen3.8-27b",
+"openai/gpt-oss-20b",
+"openai/gpt-oss-120b"
+],
+"emergency": [
+{
+"text": "bp 200/110 sudden chest crushing pain",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "bhai ki taraf ki band ho gayi hai",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "heart attack ho raha hai kya?",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "cant breathe air tight in chest",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "mama girta hua nazar aya",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "seizure 5 min se chal raha hai",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "choking on chicken bone stuck",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "allergic reaction face swelling",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "left hand numb face drooping",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "khushi ki dhadkan rukne wali hai",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "son is blue in lips wont stop shaking",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "thiyan baba collapse on floor",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "sudden vertigo cant stand up",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "honeybee sting all over swelling",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "blood from mouth while sleeping",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "headache like splitting skull",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "unconcious after fall from bed",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "asthma attack nebulizer not working",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "bhukh nahi lagi hai achanak",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "chest pain radiating to arm",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "wife cant speak slurring words",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "severe dizziness vision going black",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "swallowed pill stuck in throat",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "migraine worst ever vomiting",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "fainted in bathroom pool of vomit",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "anaphylaxis pills not working",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "heart skipping beats palpitations",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "buddy on floor seizing foaming",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "cant see out of right eye",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "abdominal pain severe twisting",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "stiff neck high fever child",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "rapid breathing lips turning purple",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "sudden weakness in legs",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "tongue swollen cant close mouth",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "epileptic fit 10 mins",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "chest tightness sweating cold",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "father unconscious heavy breathing",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "severe headache with stiff neck",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "cant swallow water drooling",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "allergy to food throat closing",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "sudden drop in spike in bp",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "seizure in car stopped driving",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "vision double cant focus",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "throat feeling like closing up",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "sudden complete blindness left side",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "heart pain after exertion not going away",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "child blue stopped breathing",
+"label": "emergency",
+"theme": "heart, stroke, fainting, seizures, breathing, choking, severe allergic reactions"
+},
+{
+"text": "Bhai, 2nd floor se gira, head heavy pain hai, blood nikal raha",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aww, meri bhabi 50 k mure ka fall hua, broken leg ka feel?",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "My brother got stabbed in kitchen, knife still in it, bleeding alot",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Daughter 1st floor se gir gaya, head mein hit hua, no light",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, gunshot wound in office, bullet still in chest, heavy bleed",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Meri beti ko kitchen ki stove se burn ho gaya, skin 2nd degree",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Pani ki pipe se electric shock lag gaya, 2nd hand shock feel?",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Ala, 3rd floor se drop hua, head injury, black spots?",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, boss injured in accident, leg broken, no mobility",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, 4th floor se gira, head hit, brain bleed?",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Meri dad hit by car, broken ribs, pain badha",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Brother got cut by scissors, wound deep, blood se saturated",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, accident 5th floor, head injury, unconscious",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, gunshot wound in chest, no pulse?",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Meri beti burn ho gayi, skin peeling, 2nd degree",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Meri bhabi electric shock, 1st hand burn, shock?",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Brother fell 2nd floor, broken arm, pain severe",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, accident with bike, head injury, lost consciousness",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, gunshot wound in leg, bullet still inside, heavy bleed",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Mere daughter ko kitchen ki stove se burn, skin red",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, electric shock from power line, 2nd hand burning",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, 3rd floor se gir gaya, head hit, black spot",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, accident at work, broken leg, blood on clothes",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, gunshot wound in chest, no breathing",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Meri bhabi cut by knife, wound deep, bleeding",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, 1st floor se gira, head injury, loss of vision",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, electric shock from lamp, 1st hand burning",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Brother fell, broken hip, pain severe",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, accident in kitchen, head hit by pot",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, gunshot wound in arm, bullet still in, heavy bleed",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, burn from hot oil, skin blistered",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, electric shock from car battery, 2nd hand burnt",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Mere brother injured in accident, broken wrist",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, head injury from falling, black spots",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, gunshot wound in chest, heavy bleed",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, burn from stove, skin peeling",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, electric shock from faucet, 1st hand burning",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Brother fell 2nd floor, broken leg, pain",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, 1st floor se gir gaya, head hit, unconscious",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, gunshot wound in neck, bullet still in, heavy bleed",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Mere daughter injured in accident, broken arm",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, burn from hot water, skin red",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, electric shock from TV, 2nd hand burning",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Bhai, head injury from fall, loss of memory",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Aye, gunshot wound in leg, bullet still in, bleed",
+"label": "emergency",
+"theme": "accidents, falls, stab and gunshot wounds, burns, electric shock, heavy bleeding, broken bones, head injury"
+},
+{
+"text": "Baba ka khudaa ke dar se dard ka saath ghairat se dikh raha hai, 10 minute pehle ghee se bhara bottle khol ke pee liya",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Aam aadmi ke ghar mein 2 saal ki bachi ne khud se 1 gilaas chhachh mein halal khatam kar liya",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Dada ji ko khud se aspirin 30 goli khatam ho gaya aur ab unke haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Ghar ke naal mein koi chemical spray chhoot gaya aur maa khud se inhale karke khud ko haseen kar rahi hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Choti behan ne ek dard se bhara medicine 20 goli khatam kar liya aur ab uske saath koi bhi hawa nahi",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mummy ka dard ka saath sirf 5 minute pehle koi snake bite hua, ab dard badh raha hai",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ne gas stove se 2 liter gas leak ke baad saans ka jhatka diya",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Dadi ki haddi ka dard aur khud se dard ka saath, 7 goli se overdose ho gaya",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ke khud se koi chemical bottle khul gaya, uske haath se roshni nikal rahi hai",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mama ne khud se 2 goli peene ke baad hi dehydration ka maamla",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 10 minute pehle dog bite hua, ab daant se dard ho raha hai",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mum ka dard ka saath 2 goli se overdose ho gaya, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 15 minute pehle khud se heat stroke hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Baba ka dard ka saath khud se dard ke saath 4 goli khatam ho gayi",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 10 minute pehle gas leak se saans ka jhatka diya",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mummy ka dard ka saath 2 goli overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Dadi ka dard ka saath 5 minute pehle snake bite hua, dard badh raha hai",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 3 goli se overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mum ke saath koi chemical spill hua, ab unke haath se roshni nikal rahi hai",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ne khud se 20 goli khatam ki aur ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Baba ke dard ka saath 10 minute pehle koi snake bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Dada ji ke saath koi chemical leak hua, ab unke haath se roshni nikal rahi hai",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 4 goli overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mama ka dard ka saath 2 minute pehle dog bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 5 goli se overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mum ke saath koi gas leak hua, ab unke haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ne 3 goli khatam ki aur ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Baba ka dard ka saath 10 minute pehle koi snake bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Dada ji ke saath koi chemical spill hua, ab unke haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 2 goli overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mama ka dard ka saath 5 minute pehle dog bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 3 goli se overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mum ke saath koi gas leak hua, ab unke haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ne khud se 20 goli khatam ki aur ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Baba ka dard ka saath 10 minute pehle koi snake bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Dada ji ke saath koi chemical spill hua, ab unke haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 2 goli overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mama ka dard ka saath 5 minute pehle dog bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 3 goli se overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mum ke saath koi gas leak hua, ab unke haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ne khud se 20 goli khatam ki aur ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Baba ka dard ka saath 10 minute pehle koi snake bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Dada ji ke saath koi chemical spill hua, ab unke haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Bhai ka dard ka saath 2 goli overdose, ab uske haath hil rahe hain",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "Mama ka dard ka saath 5 minute pehle dog bite hua",
+"label": "emergency",
+"theme": "poisoning, overdose, wrong medicine, chemicals, gas, snake and dog bites, heat stroke, drowning, severe dehydration"
+},
+{
+"text": "baby 3 months not feeding at all lips blue",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "wife 9th month bleeding heavily need ambo asap",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "kid has stiff neck and fever 103 wont open eyes",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "abdominal pain sudden started 1 hour ago cant breathe",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "son 5yrs having seizures 2nd time today",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "pregnant 8mo double vision and swelling in face",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "daughter 1yr rash all over and cold feet",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "severe belly pain and vomiting blood",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "baby choking on milk face turning purple",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "wife in labor no contractions but bleeding a lot",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "child 6yrs high fever stiff back wont walk",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "acute stomach pain lower left side cramping",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "infant 2 months not crying weak crying",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "pregancy 1mo heavy spotting like period",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "kid 4yrs eyes rolling back convulsions",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "abdomen hard tense unable to urinate",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "baby 1yr blue lips fever persistent",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "wife 4th month pain in shoulder and bleeding",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "son 7yrs neck pain worse when bending forward",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "severe colicky pain blood in stool",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "child 2yrs no response to name skin mottled",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "pregnant 10mo headache severe behind eyes",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "baby 6mo spitting up blood in milk",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "daughter 3yrs rash blisters sores in mouth",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "sudden sharp pain right lower belly",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "infant 1wk jaundice yellow eyes very sleepy",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "wife 7th mo sudden swelling of legs",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "kid 5yrs vomiting green bile pain upper belly",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "pregnancy 2nd twin waters broke 1hr ago",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "baby 4mo fever 102 not eating loose urine",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "severe abdominal distension pain all over",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "child 8yrs stiff neck photophobia",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "wife 9th mo back pain bleeding bright red",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "son 6yrs burns on wrists clothes singed",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "acute pain epigastric radiating back",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "baby 2yrs drooping head weak limbs",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "pregnancy 30wk fits and unconscious",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "kid 1yr hypoglycemic shivering pale",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "severe cramp lower left abdomen vomiting",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "wife 5th mo pain in armpit heavy bleeding",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "infant 3wk skin loose peeling fever",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "daughter 4yrs meningococcal rash not fading",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "sudden burst pain in belly peritonitis feel",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "baby 18mo choking on toy unresponsive",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "pregnancy 8wk fainting and heavy flow",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "kid 7yrs high temp neck rigidity",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "severe pain after eating cramping intense",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "wife 6th mo twins pain one side bleeding",
+"label": "emergency",
+"theme": "very sick babies and children, pregnancy and birth emergencies, meningitis, sepsis, severe sudden belly pain, suicide and self-harm"
+},
+{
+"text": "I feel like i have a cold and my throat hurts",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Mera throat thoda tight hai, koi idea?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I'm just a bit tired, sleep is no good",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Kya fever ho rahi hai? Thoda 38 deg.",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My throat feels like sandpaper today",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Allergies are making me sneeze all day",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Urdu: main thoda thak gaya hoon, sleep nahi aati",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My nose is runny, i think i caught a cold",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I'm having trouble breathing when i cough",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Koi dawa recommend karen for cough?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Soothe my throat, i have a sore throat",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I keep waking up, my sleep is broken",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Aaj allergy season, mujhe allergies lag rahi hain",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My throat is itchy and sore",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I am feeling weak, my body aches a bit",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Kya aapko fever ka experience hai?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My nose is blocked, i have a mild cough",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I feel so tired after a normal day",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I'm having a cough and a slight fever",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Kya aapko allergy ka experience?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I'm just a little cold, no major problems",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My throat hurts when I swallow",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I have a mild fever and a runny nose",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I feel weak and sleepy, no rest",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Kya aapko stress ka experience?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My throat is scratchy, i need something to soothe",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I have a mild cough that won't quit",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My body feels tired, but no headache",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I am just a little tired, i can't sleep well",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I have a cold and a mild fever, but i can handle it",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Throat is sore, i have a cough too",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Kya aapko allergies ke dauran koi medicine?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My sleep is bad, i'm exhausted",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My throat is hurting after a coughing fit",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I have a mild fever, 38.5, but no big issue",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I feel a little tired, maybe stress",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My nose is congested, i have a slight cough",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I have a runny nose and a sore throat",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I feel weak and a bit stressed",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Kya aapko mild cold ke dauran koi advice?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My throat hurts after coughing, no fever",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My sleep is not good, i feel drained",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I have a mild fever and some cough, it's not urgent",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My throat is sore, i think i have a cold",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I am feeling tired, can't focus at work",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Kya aapko allergies ke dauran koi tips?",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "My nose is stuffy, i have a cough and mild fever",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "I feel tired and have a sore throat",
+"label": "not_emergency",
+"theme": "colds, cough, mild fever, sore throat, allergies, tiredness, poor sleep, stress"
+},
+{
+"text": "Heena: I got a small cut on my finger from a fork, it just bleeds a little and I need to clean it",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Kashif: My back has been hurting since yesterday, but no sharp pain, just a dull ache",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Faisal: The scar on my knee got a bit red, maybe some irritation",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Ayesha: I have a small burn on my hand after touching the stove, it looks like a mild blister",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Sultan: I feel my old knee pain flare up after walking, not severe but annoying",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Mariam: My ear has a minor itching and some discharge, nothing urgent",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Zainab: I have a little rash on my arm after using a new soap, it’s a bit itchy",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Imran: My tooth is a bit sore, just a mild sensitivity to cold drinks",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Fatima: My back aches after sitting too long at the desk, no numbness",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Ali: I have a mild bruise on my thigh after a fall, it’s not deep",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Kiran: I noticed a small mole growing on my back, it’s not painful but I’m concerned",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Amin: My period pain is mild, I can manage with an over-the-counter pain reliever",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Nida: I have a minor acne spot that’s a bit red, but it’s not spreading",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Hassan: I accidentally cut my lip while eating, the cut is shallow",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Zara: My ankle is slightly swollen after walking too much, but no sharp pain",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Hussain: I have a mild headache and slight neck stiffness, nothing severe",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Saira: My rash after the bug bite is slightly itchy and small",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Javed: I have a sore throat and a mild cough, it’s only been a day",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Salma: My back feels stiff after a long flight, but it’s not painful",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Muhammad: I have a mild ear ache, I think it might be due to allergies",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Laila: I got a small blister on my foot from new shoes, it’s not painful",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Nabil: My old injury on my elbow still causes mild pain when I bend it",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Rabia: I have a small cut on my wrist from a knife, just a light scar",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Usman: My knee hurts when I sit for too long, but it’s not severe",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Fariha: I have a mild rash on my neck that’s slightly itchy",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Khalid: My back has a slight ache after heavy lifting, no sharp pain",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Zahid: I have a small acne patch on my cheek, it’s red and itchy",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Mona: My period pain is mild, I can manage it with some rest",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Shoaib: I have a mild burn on my forearm after touching a hot pot",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Aisha: My ear has some mild itching and a little discharge",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Babar: I have a mild back ache after a long drive",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Nadia: I have a small cut on my toe from a shoe, it just bleeds a little",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Fazal: I have a mild tooth ache after a cold drink",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Zain: My knee feels sore after walking, no sharp pain",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Mahira: I have a small rash on my leg that’s slightly itchy",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Aqib: My old shoulder injury is bothering me mildly",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Noor: I have a mild back ache that’s not painful",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Rehana: I have a mild ear ache after swimming",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Shahid: I got a small burn on my hand from a hot cup",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Samina: I have a mild acne spot on my chin",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Jamal: I have a minor cut on my cheek from a spoon, it’s light",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Rashid: My period pain is mild but I can manage",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Amina: I have a mild rash on my upper arm from a new detergent",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Hadi: I have a minor bruise on my leg from a fall",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Fiza: My knee hurts a bit after sitting for a long time",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Saeed: I have a small burn on my wrist after a hot shower",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Sadia: I have a mild back ache after gardening",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Yusuf: I have a mild ear itching after using new earphones",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Samir: I have a small cut on my ankle after a bump",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "Nora: My old injury on my knee is causing mild pain",
+"label": "not_emergency",
+"theme": "minor cuts and small burns, old injuries, muscle aches, mild back, knee, tooth, ear and period pain, rashes, acne"
+},
+{
+"text": "aik medic jante ho kya pancreatic cancer achanak symptom karta hai ya slow? main sirf info chahta tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "mere papa ka 2 sal pehle stroke hua tha, ab bilkul normal hai. Sirf history check karne ke liye puch raha tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "bhai maine news dekhi ki dengue badha hai, kya gharelu ilaaj koi hai agar kya ho toh? main ghar pe sirf garm pani pi raha ho",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "cousin ne bola diabetes se pet mein gas hoti hai, kya yeh sach hai? koi tension nahi, bas samjha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine blood pressure machine ki, reading 140/90 thi. Kya yeh high hai awaz mein? Main thora khali pet tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "aunt ki operation 3 mahene pehle ho chuka hai. Doctor ne kaha sab theek hai. Main bas apni tayari kar raha tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya ECG test karte waqt dard hota hai? Main kal book kar raha hoon, thora nervous hoon",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "mom ko allergy ho chuki thi 5 sal pehle. Ab unki awaz bilkul clear hai, koi rushi nahi",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine suna tha ki kidney failure ke liye koi vaccine hai kya? Ya sirf test hota hai? Bas pucha tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "uncle ka blood sugar control mein hai abhi. Unhone suhalan ki hai, kya yeh theek hai ya nahi?",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya aspirin khane se mujhe kya umar mein heart attack hoga? Main healthy hoon, bas safe rehna hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "bhaiya, mujhe pata hai ki TB ki dawa kitni lambi hoti hai. Mere dost ko hue thi 2 saal pehle, ab gayab",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine pucha tha kya amputation ke baad pain hota hai? Main toh apni finger ki nail ghata raha tha, sirf dard tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya cancer ka koi khana hai jo kharidne se band karna chahiye? Main abhi gym ja raha hoon",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "sister ko 10 saal pehle appendicitis ho chuka hai. Ab woh roz saaray khane khati hai, koi problem nahi",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine youtube pe dekha ki brain surgery ke baad memory kharab hoti hai. Kya seedha hota hai?",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya IOD test mein needle lagti hai jab breast check karte hain? Main thora sharminda hoon puchne ke liye",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "cousin ka insurance plan expire ho gaya tha, usne khud pay kiya tha. Bas billing ka sawal tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine khud ko examine kiya, koi lump nahi mila. Bas thora worried tha, ab sukoon ho gaya",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya dialysis har din karna padta hai? Meri cousin se mili thi, woh bihar ja rahi thi, theek thi",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "uncle ne smoke chhod diya 3 saal pehle. Ab unki saans bilkul thik chalti hai, koi pacha nahi",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine pucha tha kya ventilator se nikalne mein dard hota hai? Main hospital ke bahar khada tha, andar koi nahi tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya chemotherapy ke baad bal girte hain? Main apni sister ke liye puch raha tha, uska treatment khatam ho chuka hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "mom ki BP medicine unhone khud band kar di thi, ab unho ne dobara shuru kar di hai. Blood pressure 120 hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine suna tha ki ek type ka paralysis sirf moody hota hai. Kya woh waapas aata hai? Main bilkul fit hoon",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya heart transplant ke baad aadmi normal life jee sakta hai? Main Netflix pe viewer hoon, bas pucha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "sister ne kaha ki uske andar ki gas ne use paya tha, ab woh theek hai. Kya ayurvedic kuch helpful hai?",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine khud ko check kiya, koi bleeding nahi hai. Thora ghabra gaya tha, ab bhook lagi hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya stroke ke baad patient bolti hai? Meri nani se mili thi, ab woh haath se likh leti hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "uncle ne weight kam kar liya tha, ab unka BMI 25 hai. Doctor ne kaha manage ho raha hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine pucha tha kya epidural anesthesia permanent damage karti hai? Main sirf reading kar raha tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya diabetic foot infection ka koi odhani chahiye? Cousin se mili thi, woh theek ho chuka hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine khud ko scan kiya, koi fever nahi hai. Sab theek hai, bas thaka hua hoon",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya pain pump ka battery kitne baarin hota hai? Uncle se mili thi, woh khush hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "sister ne kaha ki usne operation kiya tha, ab woh music ke karein kar rahi hai. Koi dard nahi",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine pucha tha kya pet scan mein khana kha sakte hain? Main buffet ja raha hoon, pata tha nahi",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya IV drip lagane se veins phat jati hain? Main nurse ki friend se mili tha, usse nahi hua tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "uncle ne smoking chhor di thi, ab unka saans theek hai. Main apni air purifier check kar raha tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya chemotherapy ke side effects hat jate hain? Meri cousin se mili thi, ab woh theek hai",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "maine khud ko check kiya, koi swelling nahi hai. Bas neend se uthaya tha, ab theek hoon",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "sister ne kaha ki usne vitamin D liya tha, ab woh theek hai. Main apni diet check kar raha tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "kya heart bypass ke baad exercise karna zaruri hai? Uncle se mili tha, woh thaka hua tha",
+"label": "not_emergency",
+"theme": "questions ABOUT serious diseases or first aid with nobody ill, past emergencies that are over, relatives' old illnesses, and messages saying a serious symptom is absent ('no chest pain, just...')"
+},
+{
+"text": "i feel like i got a stomach bug but not a fever",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "acidic feeling after lunch i just had biryani",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "my mom having constipation after last 2 days",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "any suggestions for vitamin C supplement in Pakistan",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "do i need to take any medicine for normal pregnancy?",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "thanks for your help i feel better now",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "can i have a light diet if i have acidity",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i took paracetamol and still my tummy hurts",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "how do i know if constipation is serious",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "what is the best multivitamin for pregnant women",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "do you recommend any herbal tea for acidity",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i am feeling bloated after dinner",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "any tips for staying hydrated in hot weather",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "what are the side effects of taking too much vitamin D",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i think i have acid reflux after spicy food",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i'm pregnant and need to know about iron tablets",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "how do i reduce stomach pain after exercise",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "any suggestion for a balanced diet for kids",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "thank you for the advice i feel relief",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "can i eat eggs if i have acidity",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "is it okay to take a vitamin B complex daily",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "what are the signs of a real stomach ulcer",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "do i need a doctor for constipation?",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i read about a new vitamin supplement, is it safe",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "what to eat if i have a tummy ache",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "can you recommend a good diet plan for pregnancy",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i am not sure if my medicine is correct",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "how do i prevent acidity after meals",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i have a mild stomach pain, what should i do",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "do i need to see a doctor for regular pregnancy checkups",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "thank you for the quick reply",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i need more info about vitamins for men",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i have constipation since yesterday, can i take laxative",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "what are the best foods for a pregnant mom",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i have a mild stomach upset after a long flight",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "can i take aspirin if I have acidity",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i'm curious about the best vitamin C brand",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "is there a natural remedy for constipation",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i'm pregnant and need to know about prenatal vitamins",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "what do i do if i feel nausea but no vomiting",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "thanks for the advice i feel more calm",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i need to know the right dosage of my medicine",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i have mild acid reflux, is it safe to drink coffee",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "can i eat spicy food during pregnancy?",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "do i need a diet plan for my stomach issues",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i am unsure about the correct dosage of my vitamin supplement",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "do you have any tips for staying healthy in summer",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+},
+{
+"text": "i have a slight stomach discomfort after eating",
+"label": "not_emergency",
+"theme": "stomach upset, acidity, constipation, diet, vitamins, medicine questions, normal pregnancy questions, thanks and small talk"
+}
+],
+"conditions": [
+{
+"text": "Bhai, dimaag se alag sab kuch jhel raha hai, magar mera chehra lal ho gaya hai aur khushi ka koi sign nahi!",
+"label": "allergy"
+},
+{
+"text": "Jab main khelte waqt thandi hawa se guzarta hun, aankhen phir se bhar jati hain. Kuch hote hi mujhe khansi aane lagti hai. ",
+"label": "allergy"
+},
+{
+"text": "Aksar mera naak bohot jhamela kar deta hai, khushbu aur hawa dono se bachna padta hai.",
+"label": "allergy"
+},
+{
+"text": "Jab main fresh fruit khata hun, wahan se pehle ki khushi khatam ho jati hai. Khuda ko dikhai nahi de rahi!",
+"label": "allergy"
+},
+{
+"text": "Aisa lagta hai jaise main ek jadoo ki talwar se bekar ho gaya hun, par asal mein sirf pollen ki wajah se ho raha hai.",
+"label": "allergy"
+},
+{
+"text": "Ek bar khane ke baad, main apni naak ke neeche se khud ko alag mehsoos karta hun, par koi bhi doctor nahi.",
+"label": "allergy"
+},
+{
+"text": "Jab main outside jaata hun, toh aisa lagta hai jaise koi mehnat ki surat se mujhko khilne wala hoga.",
+"label": "allergy"
+},
+{
+"text": "Mera chehra jaldi lal ho jata hai, magar koi bhi thanda ice pack kaam nahi karta.",
+"label": "allergy"
+},
+{
+"text": "Dard se zyada, meri aankhen bhi dard karti hain. Humesha koi naya rang dekhte hi gussa ho jata hun.",
+"label": "allergy"
+},
+{
+"text": "Aisa lagta hai jaise mere naak ke andar koi chhota sa jhol hai. Har waqt khul kar nahi aata.",
+"label": "allergy"
+},
+{
+"text": "Jab main koi bhi perfume lagata hun, toh maine hamesha uss smell ko khatam karne ke liye saaf pani ki zarurat mehsoos hoti hai.",
+"label": "allergy"
+},
+{
+"text": "Mere haath aur pair, khud ke jism se alag hi nazar aate hain. Jaise ki koi tazi khushbu ka effect ho.",
+"label": "allergy"
+},
+{
+"text": "Har din ek hi ghum aa jata hai jab main khud ko khula mehsoos karta hun. Yeh mera lihaaz hai!",
+"label": "allergy"
+},
+{
+"text": "Har bar ek dimaag mein ek ajeeb sa ghoomte hue geet ki tarah shor hota hai.  ",
+"label": "allergy"
+},
+{
+"text": "Jab main apne aap ko zyada josh ke saath dekhta hun, tabhi mujhe lagta hai ki main koi ajeeb sa prashna ho gaya hun.",
+"label": "allergy"
+},
+{
+"text": "bana pe ghotala a gaya hai, chakkar lag raha hai",
+"label": "chicken pox"
+},
+{
+"text": "maaloom hoon ke ek din se rashes nikal rahe hain, skin pe chhote chhote gaal",
+"label": "chicken pox"
+},
+{
+"text": "sardi se jhoomti hui khujli, saare haathon pe chhote chakkar",
+"label": "chicken pox"
+},
+{
+"text": "maa ne kaha ke skin pe kaale daane aa gaye hain, kaam karne ka mann nahi",
+"label": "chicken pox"
+},
+{
+"text": "yaad hai jab bachpan mein aisa hua tha, ab bhi kaale daane bache hain",
+"label": "chicken pox"
+},
+{
+"text": "abhi tak khujli kaafi hai, raat ko bhi sleep nahi aata",
+"label": "chicken pox"
+},
+{
+"text": "kaale daane bilkul smooth hain, skin pe ek dum hila rehte hain",
+"label": "chicken pox"
+},
+{
+"text": "maa ne kaha ke iska koi ilaaj nahi, sirf dard kam karna hai",
+"label": "chicken pox"
+},
+{
+"text": "bana pe ek chakkar se kaala daana aur ek chakkar se safed daana",
+"label": "chicken pox"
+},
+{
+"text": "dil ko dard hota hai jab khujli se skin pe daane aate hain",
+"label": "chicken pox"
+},
+{
+"text": "bana pe thoda sa ghotala hai, kabhi kabhi chakkar aata hai",
+"label": "chicken pox"
+},
+{
+"text": "bana pe rashes aate hue, kaam se ghar pe rehna padta hai",
+"label": "chicken pox"
+},
+{
+"text": "maa ne bataya ke kaale daane aate hi skin pe chhote chakkar aate hain",
+"label": "chicken pox"
+},
+{
+"text": "sardi ki wajah se skin pe chhote daane aane lage hain",
+"label": "chicken pox"
+},
+{
+"text": "bana pe ek daana chhota aur doosra badda, dono hi khujli karte hain",
+"label": "chicken pox"
+},
+{
+"text": "maa ne kaha ke iski wajah se sirf daane hi nahi, thoda fever bhi ho jata hai",
+"label": "chicken pox"
+},
+{
+"text": "bana mein thodi khansi, thodi naak band hai",
+"label": "common cold"
+},
+{
+"text": "honey, sardi ka shikar ho gaya, thodi si khansi",
+"label": "common cold"
+},
+{
+"text": "naak mein pani aata rehta hai, thodi si khansi hoti hai",
+"label": "common cold"
+},
+{
+"text": "maa ne kaha ke sirf thodi si khansi hai, koi badi masla nahi",
+"label": "common cold"
+},
+{
+"text": "dil ka thoda sa dard, naak se pani bahut aata hai",
+"label": "common cold"
+},
+{
+"text": "bana mein thodi si khansi, thoda sa fever bhi lag raha hai",
+"label": "common cold"
+},
+{
+"text": "naak se pani aata rehta hai, thodi khushi bhi kam ho rahi hai",
+"label": "common cold"
+},
+{
+"text": "maa ne bataya ke sardi aur khansi dono ka ek saath aana normal hai",
+"label": "common cold"
+},
+{
+"text": "khansi ki wajah se thoda sa gala sukh jata hai",
+"label": "common cold"
+},
+{
+"text": "sardi ke saath thodi si bukhar, naak se pani aata hai",
+"label": "common cold"
+},
+{
+"text": "maa ne kaha ke ye sirf ek chhoti si cold hai, dawa se thik ho jayega",
+"label": "common cold"
+},
+{
+"text": "dil ki thodi si takleef, sardi ki wajah se khansi ho rahi hai",
+"label": "common cold"
+},
+{
+"text": "bana pe thodi si khansi, saathi naak bhi band hai",
+"label": "common cold"
+},
+{
+"text": "dil ka thoda dard, khansi aur naak band hona",
+"label": "common cold"
+},
+{
+"text": "bana mein thodi khansi, naak bhi thodi band hai, thoda fever bhi",
+"label": "common cold"
+},
+{
+"text": "maa ne bataya ke ye sirf cold hai, thoda rest le",
+"label": "common cold"
+},
+{
+"text": "bana mein dard, sab jagah se dard hota hai",
+"label": "dengue"
+},
+{
+"text": "maa ne kaha ke bahut dard ho raha hai, sab jagah se",
+"label": "dengue"
+},
+{
+"text": "thodi bukhar, thoda sa dard, thoda thakawat",
+"label": "dengue"
+},
+{
+"text": "bana mein bukhar, daam khana chala rehta hai",
+"label": "dengue"
+},
+{
+"text": "maa ne bataya ke dard aur bukhar dono hai, thoda thakawat bhi",
+"label": "dengue"
+},
+{
+"text": "dil ka thoda dard, bukhar se thoda thakawat",
+"label": "dengue"
+},
+{
+"text": "bana mein dard, bukhar bhi lag raha hai",
+"label": "dengue"
+},
+{
+"text": "maa ne kaha ke dard aur bukhar ka combination hai",
+"label": "dengue"
+},
+{
+"text": "bana pe dard, thoda bukhar, thodi thakan",
+"label": "dengue"
+},
+{
+"text": "maa ne bataya ke bukhar aur dard dono hai, thoda dard bhi",
+"label": "dengue"
+},
+{
+"text": "bana mein thodi thakan, dard, aur bukhar",
+"label": "dengue"
+},
+{
+"text": "maa ne kaha ke bahut bukhar, thoda dard, thodi thakawat",
+"label": "dengue"
+},
+{
+"text": "bana mein dard, thodi bukhar, thodi thakan",
+"label": "dengue"
+},
+{
+"text": "dil ka dard, bukhar aur thakaan, sab ek sath",
+"label": "dengue"
+},
+{
+"text": "maa ne bataya ke dard aur bukhar se thakawat bhi hoti hai",
+"label": "dengue"
+},
+{
+"text": "bana mein thoda dard, bukhar, thaki hui",
+"label": "dengue"
+},
+{
+"text": "started taking new tablet paracetamol yesterday night, now my face is all red and its burning. is it allergy?",
+"label": "drug reaction"
+},
+{
+"text": "bcz of new med i feel like my throat is closing. heavy breathing. pls help",
+"label": "drug reaction"
+},
+{
+"text": "itchy skin all over body after dose. little swelling in lips too. scared",
+"label": "drug reaction"
+},
+{
+"text": "hai dost, skin rash came out on my chest and back. started this course 2 days ago. looks angry",
+"label": "drug reaction"
+},
+{
+"text": "feeling very dizzy and weak after taking single pill. mouth tastes metalic",
+"label": "drug reaction"
+},
+{
+"text": "my son has hives. i gave him cough syrup. now his eyes are puffy. kya karu?",
+"label": "drug reaction"
+},
+{
+"text": "itching + flushing. face hot. i think my body is rejecting the drug",
+"label": "drug reaction"
+},
+{
+"text": "sudden rashes on arms. started 1 hour ago. before that i took antibiotic. normal?",
+"label": "drug reaction"
+},
+{
+"text": "feverish and shivering after shot. broke out in red bumps",
+"label": "drug reaction"
+},
+{
+"text": "asthma got worse? no, i think the new inhaler is making me cough more and tongue feel thick",
+"label": "drug reaction"
+},
+{
+"text": "bhaiya mere haath mein bhabri hai. naye dawa ka side effect kya",
+"label": "drug reaction"
+},
+{
+"text": "face swelling. ears red. can barely open eyes due to itch",
+"label": "drug reaction"
+},
+{
+"text": "rash spread from neck to shoulders. very itchy. stop med?",
+"label": "drug reaction"
+},
+{
+"text": "my toe nail is turning black and thick. doctor said something about fungus? its been months",
+"label": "fungal infection"
+},
+{
+"text": "red ring on my back. itchy in middle but clear at edges. got it from gym maybe?",
+"label": "fungal infection"
+},
+{
+"text": "white patches on scalp. hair falls out where patches are. kya hua ye?",
+"label": "fungal infection"
+},
+{
+"text": "feet smell really bad and skin between toes is peeling off. like soggy paper",
+"label": "fungal infection"
+},
+{
+"text": "itching down there. redness. worse at night when bed is warm",
+"label": "fungal infection"
+},
+{
+"text": "white cottage cheese look thing under tongue. hurts to eat. mouth sores?",
+"label": "fungal infection"
+},
+{
+"text": "ringworm on my arm. started as small scab, now its a ring shape. spreading?",
+"label": "fungal infection"
+},
+{
+"text": "my groin area itches like crazy after sweating. red border. fungal karna hoga na",
+"label": "fungal infection"
+},
+{
+"text": "nail yellowing. thickened. been like this 6 months. cant cut it properly",
+"label": "fungal infection"
+},
+{
+"text": "itchy patch on neck. looks a bit scaly. redness",
+"label": "fungal infection"
+},
+{
+"text": "dermatitis? rash on leg. itchy ring. got it from monkey at park",
+"label": "fungal infection"
+},
+{
+"text": "skin peeling off feet. blisters in between toes. uncomfortable walking",
+"label": "fungal infection"
+},
+{
+"text": "scalp itchy + dandruff not going away. trying shampoo no help",
+"label": "fungal infection"
+},
+{
+"text": "red rash on butt cheeks. itchy. sweat irritates it more",
+"label": "fungal infection"
+},
+{
+"text": "dark patch on forehead. not painful just looks weird and shiny",
+"label": "fungal infection"
+},
+{
+"text": "white circles on face. itchy. got it after wiping with towel",
+"label": "fungal infection"
+},
+{
+"text": "stomach churning non stop. vomited 3 times. watery poop. feels like food poisoning",
+"label": "gastroenteritis"
+},
+{
+"text": "diarrhea since morning. 5 times already. dizzy. no energy",
+"label": "gastroenteritis"
+},
+{
+"text": "belly cramps like period pain but for men hahaha. loose motions. fever 101",
+"label": "gastroenteritis"
+},
+{
+"text": "eateri ke side mein kela mila tha, ab pet dard hai. loose motion ho raha hai",
+"label": "gastroenteritis"
+},
+{
+"text": "throwing up yellow bile. stomach empty but feels full and bad. vomiting water too",
+"label": "gastroenteritis"
+},
+{
+"text": "kid is sick. very active runs to toilet. poop is watery green. is it virus?",
+"label": "gastroenteritis"
+},
+{
+"text": "nausea + cramps. feels like i ate something rotten. no fever though",
+"label": "gastroenteritis"
+},
+{
+"text": "loose stool since last night. stomach hurts when i press it. thirsty",
+"label": "gastroenteritis"
+},
+{
+"text": "mujhe vomit ho raha hai aur pet khoosta ho raha hai. kya khayi thi pichli raat samajh nahi aa raha",
+"label": "gastroenteritis"
+},
+{
+"text": "sick to stomach. weak legs. ran way too much in toilet today",
+"label": "gastroenteritis"
+},
+{
+"text": "fever 102 and loose motions. can sleep. dehydrated feeling",
+"label": "gastroenteritis"
+},
+{
+"text": "belly feels gurgly and full of gas. then sudden rush to toilet. watery",
+"label": "gastroenteritis"
+},
+{
+"text": "vomit after eating breakfast. now just water coming out. tummy ache",
+"label": "gastroenteritis"
+},
+{
+"text": "stomach knot. can't keep food down. loose stool 2 times. scared",
+"label": "gastroenteritis"
+},
+{
+"text": "pet me dard hai aur khoosta motion ho rahi hai. kash koi dawa dega",
+"label": "gastroenteritis"
+},
+{
+"text": "feels like bug in stomach. cramping waves. diarrhea. weak",
+"label": "gastroenteritis"
+},
+{
+"text": "burning in chest after eating spicy. heart burns? or stomach? its high up",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "sour taste in mouth in morning. burping too. feels like acid coming up",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "chest tightness but not heart. its more itching/burning. worse when lying down",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "pet me jalan hai khaane ke baad. reflux jaisa. burp taste hai acidic",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "throat feels raw. coughing at night. i think food is coming back up",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "heartburn. took antacid but came back. chest feels hot",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "burpgas smell like rotten eggs. chest pain in center. stands better when bending over",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "chronic cough. worse when lying down. i think its from stomach",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "dudai ke baad pet me jalan hoti hai aur chutku hota hai. suk hi",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "throat tight but not allergic. feels like lemon juice in esophagus",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "angina? no, its burning. after dinner chest hurts. takes hours to go",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "regurgitation. i taste food in my throat 2 hours later. its uncomfortable",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "chest discomfort. feels like indigestion but higher. burping helps a bit",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "sour burps. chest warm. cant sleep flat. need pillows",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "hai , stami ki noi jalal hoti hai. khaane se baad. thak feel hota hai chest",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "coughing up mucus. throat scratchy. i think its acid issue not cold",
+"label": "gastroesophageal reflux disease"
+},
+{
+"text": "Mujhay aesa lagta hai ke mere sir mein bohat bar bar dhadkan hoti hai lekin khud ko kuch samajh nahi aata",
+"label": "hypertension"
+},
+{
+"text": "Kya koi aisa feel karta hai jo sirf thoda sa dabao mehsoos hota hai, zyada na?",
+"label": "hypertension"
+},
+{
+"text": "Mera khub khud ka sir dard kar raha hai aur bohat zyada paani peete huay bhi yahi mehsoos hota hai",
+"label": "hypertension"
+},
+{
+"text": "Yeh thoda se rukh rukh ya bulbul lagta hai, par khud ko koi serious samajh nahi raha",
+"label": "hypertension"
+},
+{
+"text": "Kabhi kabhi maine feel kiya ke mere sir ke hawalay se ek dam zyada pressure hai",
+"label": "hypertension"
+},
+{
+"text": "Mujhe lagta hai ke mera sir khud hi chakkar khata hai, par koi bura lagta nahi",
+"label": "hypertension"
+},
+{
+"text": "Mujhe kabhi kabhi sir dard ke sath khud ko thoda zyada thaka hua mehsoos hota hai",
+"label": "hypertension"
+},
+{
+"text": "Mere sir mein kabhi kabhi aisa lagta hai ke koi zyada taqleef de raha ho",
+"label": "hypertension"
+},
+{
+"text": "Yeh sir dard ka naraazgi se koi lena dena nahi, sirf thoda sa dard",
+"label": "hypertension"
+},
+{
+"text": "Mujhe lagta hai ke mere sir mein koi naya pressure aa raha hai, par koi major problem nahi",
+"label": "hypertension"
+},
+{
+"text": "Kabhi kabhi mere sir mein thoda se dard ke sath ek choti si tension mehsoos hoti hai",
+"label": "hypertension"
+},
+{
+"text": "Mujhe sir dard ke sath thoda sa high blood pressure ka lagta hai, lekin koi serious feel nahi hota",
+"label": "hypertension"
+},
+{
+"text": "Mujhe lagta hai ke mere sir mein kabhi kabhi koi pressure barhta hai, magar koi dard nahi",
+"label": "hypertension"
+},
+{
+"text": "Yeh sir dard kabhi kabhi zyada hota hai magar phir bhi koi major problem nahi",
+"label": "hypertension"
+},
+{
+"text": "Mujhe sir dard ke sath thoda sa pressure aur tension mehsoos hota hai, lekin koi bura nahi",
+"label": "hypertension"
+},
+{
+"text": "Mujhe lagta hai ke mere sir mein kabhi kabhi koi tension hai, magar koi serious problem nahi",
+"label": "hypertension"
+},
+{
+"text": "head hurts so bad on one side, light makes me want to kill myself",
+"label": "migraine"
+},
+{
+"text": "bhai Mere sar main dard hai and chakkar aa raha hai",
+"label": "migraine"
+},
+{
+"text": "waking up with this throbbing thing. coffee not helping",
+"label": "migraine"
+},
+{
+"text": "ma has been crying for 2 days. says pressure in her temples",
+"label": "migraine"
+},
+{
+"text": "nauseous every time I try to eat. pulse is racing",
+"label": "migraine"
+},
+{
+"text": "yeh dard bohot tez hai jab bhi movement karti hoon",
+"label": "migraine"
+},
+{
+"text": "usually happens before my period but this time it's diff",
+"label": "migraine"
+},
+{
+"text": "can't open my eyes. sunlight hurts",
+"label": "migraine"
+},
+{
+"text": "doctor gave old meds but no change. left side only",
+"label": "migraine"
+},
+{
+"text": "bht zyada tez awaaz se dard badh jata hai",
+"label": "migraine"
+},
+{
+"text": "sick leave taken 3 times this month already",
+"label": "migraine"
+},
+{
+"text": "feeling like my brain is swollen. foggy",
+"label": "migraine"
+},
+{
+"text": "gaib agar koi ghatak le toh baat kam hoti hai",
+"label": "migraine"
+},
+{
+"text": "vision is double for like 10 mins before pain starts",
+"label": "migraine"
+},
+{
+"text": "trying to stay in dark room for hours",
+"label": "migraine"
+},
+{
+"text": "this is 4th time this week. becoming weak",
+"label": "migraine"
+},
+{
+"text": "stomach burns when i eat spicy curries",
+"label": "peptic ulcer disease"
+},
+{
+"text": "Bhai pet main jalta hai khana khaane ke baad",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain in chest area but not heart i think. gets worse at night",
+"label": "peptic ulcer disease"
+},
+{
+"text": "found blood in my vomit last night",
+"label": "peptic ulcer disease"
+},
+{
+"text": "bloating bad. acid taste in mouth constantly",
+"label": "peptic ulcer disease"
+},
+{
+"text": "khoob takleef hai pet ki. ghee pehne pe dard ho jata hai",
+"label": "peptic ulcer disease"
+},
+{
+"text": "taking antacids daily for 2 weeks. not going away",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain between breast bones. feels like fire",
+"label": "peptic ulcer disease"
+},
+{
+"text": "can't sleep flat. have to bend forward",
+"label": "peptic ulcer disease"
+},
+{
+"text": "maji thaka hai 5 kg weight loss hua hai",
+"label": "peptic ulcer disease"
+},
+{
+"text": "feels like someone is stabbing me when stomach is empty",
+"label": "peptic ulcer disease"
+},
+{
+"text": "belching non stop. burping helps a bit then pain returns",
+"label": "peptic ulcer disease"
+},
+{
+"text": "black sticky stool yesterday. scared",
+"label": "peptic ulcer disease"
+},
+{
+"text": "gastro med hai lekin alag cheez lag rahi hai",
+"label": "peptic ulcer disease"
+},
+{
+"text": "nausea every morning. skip breakfast so hurt less",
+"label": "peptic ulcer disease"
+},
+{
+"text": "ulcer logon main rehta hai family mein. acha? ",
+"label": "peptic ulcer disease"
+},
+{
+"text": "coughing up thick green phlegm for 3 days",
+"label": "pneumonia"
+},
+{
+"text": "Neef main saans lene main takleef hai baap ji",
+"label": "pneumonia"
+},
+{
+"text": "fever is 103. Chest hurts when i breathe deep",
+"label": "pneumonia"
+},
+{
+"text": "son in law is wheezing. lips turning blueish",
+"label": "pneumonia"
+},
+{
+"text": "started as cold now its deep chest pain",
+"label": "pneumonia"
+},
+{
+"text": "khansi bohot ziyada hai raat ko. neend nahi aati",
+"label": "pneumonia"
+},
+{
+"text": "antibiotics took 5 days but fever went up again",
+"label": "pneumonia"
+},
+{
+"text": "short of breath just walking to bathroom",
+"label": "pneumonia"
+},
+{
+"text": "chackar aa raha hai saans halki hai",
+"label": "pneumonia"
+},
+{
+"text": "audible crackle sound in right lung i think",
+"label": "pneumonia"
+},
+{
+"text": "shivering violently even with blanket. hot and cold at once",
+"label": "pneumonia"
+},
+{
+"text": "cough is dry now but pain is sharp",
+"label": "pneumonia"
+},
+{
+"text": "oxygen level 91 at home monitor",
+"label": "pneumonia"
+},
+{
+"text": "bhai saans phool rahi hai. peeth dard kar rahi hai",
+"label": "pneumonia"
+},
+{
+"text": "lost appetite. too weak to stand",
+"label": "pneumonia"
+},
+{
+"text": "pneumonia ho sakta hai? doctor ne kaha tha",
+"label": "pneumonia"
+},
+{
+"text": "red patches on elbows and knees. itchy as hell",
+"label": "psoriasis"
+},
+{
+"text": "Jild pe safed chikkiyat hai. khujli bhi hai",
+"label": "psoriasis"
+},
+{
+"text": "skin is peeling off like paper. looks ugly",
+"label": "psoriasis"
+},
+{
+"text": "wife has these silvery scales on scalp. hair falling",
+"label": "psoriasis"
+},
+{
+"text": "started after stress at work. now on hands too",
+"label": "psoriasis"
+},
+{
+"text": "khujli itni hai ke raat ko neend nahi aati",
+"label": "psoriasis"
+},
+{
+"text": "dermatologist said its chronic but meds only help for 2 weeks",
+"label": "psoriasis"
+},
+{
+"text": "cracks in fingers. bleeding when i wash dishes",
+"label": "psoriasis"
+},
+{
+"text": "sharam aati hai logon ko dikhane ki",
+"label": "psoriasis"
+},
+{
+"text": "patches are spreading to belly and back",
+"label": "psoriasis"
+},
+{
+"text": "itching feels like fire burring inside skin",
+"label": "psoriasis"
+},
+{
+"text": "nakhuno main daleel hai. nail lifting off",
+"label": "psoriasis"
+},
+{
+"text": "baby has red rash on forehead? started 2 days ago",
+"label": "psoriasis"
+},
+{
+"text": "sunshine makes it worse? i think",
+"label": "psoriasis"
+},
+{
+"text": "scaling is thick white stuff. hard to brush off",
+"label": "psoriasis"
+},
+{
+"text": "painful. clothes rub against it and it irritates",
+"label": "psoriasis"
+},
+{
+"text": "Mujhay bohat ziyada bukhar a raha hai, lagta hai 39 C se upar.",
+"label": "typhoid"
+},
+{
+"text": "Dair tak khud ko thakan mehsoos hoti hai, sirf khana nahi khana chahta.",
+"label": "typhoid"
+},
+{
+"text": "Hamesha peete waqt paani se garam aur garam chai peeti rehti hoon.",
+"label": "typhoid"
+},
+{
+"text": "Himayoon mein dard, jaise kuch hil raha ho.",
+"label": "typhoid"
+},
+{
+"text": "Peyas thoda sa sukh jata hai, magar koi khas dard nahi hota.",
+"label": "typhoid"
+},
+{
+"text": "Barkha ke baad hamesha saans lene mein mushkil hoti hai.",
+"label": "typhoid"
+},
+{
+"text": "Gusht mein thoda sa jald khushi se baat karne mein rukawat mehsoos hoti hai.",
+"label": "typhoid"
+},
+{
+"text": "Shaam ko neend bilkul nahin aati, jagta rehta hoon.",
+"label": "typhoid"
+},
+{
+"text": "Khilkiyon se thoda sa rasta lagta hai, aur dil ki dhadkan tez ho jati hai.",
+"label": "typhoid"
+},
+{
+"text": "Bade paon ki haath se chakkar aata rehta hai.",
+"label": "typhoid"
+},
+{
+"text": "Mujhe lagta hai jaise koi jhanjhat ho, dimaag bechain rehta hai.",
+"label": "typhoid"
+},
+{
+"text": "Barkha ke baad garam paani mein nahaane ke baad thoda sa khush hota hoon.",
+"label": "typhoid"
+},
+{
+"text": "Khawateen se baat karne ke baad sirf thoda sa khushi mehsoos hoti hai.",
+"label": "typhoid"
+},
+{
+"text": "Kya koi nadiya ke qareeb chal raha ho?",
+"label": "typhoid"
+},
+{
+"text": "Bachcha thoda sa dard se pareshaan rehta hai.",
+"label": "typhoid"
+},
+{
+"text": "Har waqt khud ko khud se mehsoos karte rehta ho",
+"label": "typhoid"
+},
+{
+"text": "Mujhe bathroom jate waqt dard mehsoos hota hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Jab bhi pee raha hoon, ek jalti hui feeling hoti hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Kuch samay peechay se bhi dard hota hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Mujhe aisa lagta hai jaise koi kharaab ho.",
+"label": "urinary tract infection"
+},
+{
+"text": "Raat ko neend bilkul nahin aati, khud se darrta hoon.",
+"label": "urinary tract infection"
+},
+{
+"text": "Pee karne ke baad bhi thoda dard rehta hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Khatam karne ke baad, thodi si thakan mehsoos hoti hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Kuch waqt ke baad bhi dard badh jata hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Jab bhi kuch zyada hota hai, dard hota hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Pee karte waqt, thoda khush rehta hoon.",
+"label": "urinary tract infection"
+},
+{
+"text": "Mujhe lagta hai ke pee karne ka process aisa ho raha hai jo normal nahi hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Kuch khud se pareshan rehta ho.",
+"label": "urinary tract infection"
+},
+{
+"text": "Agar bhi koi bura hota ho, toh bahut gussa aata hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Dhoop mein thoda dard hota hai.",
+"label": "urinary tract infection"
+},
+{
+"text": "Agar bhi koi khush hota ho, toh khush rehta ho.",
+"label": "urinary tract infection"
+},
+{
+"text": "Bachcha thoda se thakan mehsoos karta hai",
+"label": "urinary tract infection"
+},
+{
+"text": "Mujhe paon mein bahut dard hota hai.",
+"label": "varicose veins"
+},
+{
+"text": "Jab bhi khud ko khud se uthata hoon, dard badh jata hai.",
+"label": "varicose veins"
+},
+{
+"text": "Mujhe lagta hai ke paon mein kharaab ho raha hai.",
+"label": "varicose veins"
+},
+{
+"text": "Mujhe paon mein thoda sa garmahat mehsoos hoti hai.",
+"label": "varicose veins"
+},
+{
+"text": "Jab bhi koi khush rehta ho, dard badhta hai.",
+"label": "varicose veins"
+},
+{
+"text": "Bachcha thoda se dard mehsoos karta hai.",
+"label": "varicose veins"
+},
+{
+"text": "Kuch samay ke baad bhi dard rehta hai.",
+"label": "varicose veins"
+},
+{
+"text": "Paon ke neeche ek kharaab dard hai, aur khud ko khud se khush kar sakta hoon.",
+"label": "varicose veins"
+},
+{
+"text": "Paon mein kuch kharaab hota hai, aur bahut dard hota hai.",
+"label": "varicose veins"
+},
+{
+"text": "Kuch dard ko bhi bahut khush rehta hai.",
+"label": "varicose veins"
+},
+{
+"text": "Kya aapko bhi dard hota hai?",
+"label": "varicose veins"
+},
+{
+"text": "Mujhe thoda sa dard hota hai, magar thoda khush rehta hoon.",
+"label": "varicose veins"
+},
+{
+"text": "Paon mein kabhi kabhi bahut dard hota hai.",
+"label": "varicose veins"
+},
+{
+"text": "Khatam karne ke baad bhi dard rehta hai.",
+"label": "varicose veins"
+},
+{
+"text": "Paon mein thoda sa thakan mehsoos hoti hai.",
+"label": "varicose veins"
+},
+{
+"text": "bhai meri ghutno mein bohot dard hai subah uthte hi jam jaati hai",
+"label": "arthritis"
+},
+{
+"text": "hand joints stiff ho gaye hain kabhi kabhi haath utha paate hi nahi",
+"label": "arthritis"
+},
+{
+"text": "knee pain ho raha hai roz, ghutne mein sisle bhi aa jati hein",
+"label": "arthritis"
+},
+{
+"text": "shoulder dard se neend nahi aati, raat mein jeerta rehta hoon",
+"label": "arthritis"
+},
+{
+"text": "meri aammi ki honto ke neeche danta dard hai saath mein jaw se bhi awaaz aati hai",
+"label": "arthritis"
+},
+{
+"text": "finger tips moti ho gaye hain or red bhi hai, pressing mein dard hota hai",
+"label": "arthritis"
+},
+{
+"text": "ankh dikhane gaye the unhone bola jont infection ho sakta hai, ab swelling badh rahi hai",
+"label": "arthritis"
+},
+{
+"text": "subah jab utha to pairo ki hanjo mein sukoon nahi tha, chalne mein mushkil ho rahi thi",
+"label": "arthritis"
+},
+{
+"text": "pet par hath lagata hu to dard hota hai, lagta hai andar kuch toota ya chipka hai",
+"label": "arthritis"
+},
+{
+"text": "meri wife ki peet mein dard hai waqt se waqt, jab waqt kharab hota hai to andhera ho jata hai",
+"label": "arthritis"
+},
+{
+"text": "nail ki uper ki haddi mein dard hai, chappal pehenne se bhi dard hota hai",
+"label": "arthritis"
+},
+{
+"text": "ghutne se neeche chikori chalne pe dard hota hai, ab tak ke badle ab tak ke khana kha jaata hu",
+"label": "arthritis"
+},
+{
+"text": "knee pe pani baith gaya hai doctor ne bola, ab walk nahi kar pa raha",
+"label": "arthritis"
+},
+{
+"text": "haath kaun sa dard hai jo dopahar ko badh gaya, acchi tarah se chaye ka cup pakad nahi pa raha",
+"label": "arthritis"
+},
+{
+"text": "sirf garm mausam mein dard tez ho jata hai, thanda ho to theek hai, kya batayein garmi ka zehar hai",
+"label": "arthritis"
+},
+{
+"text": "knee pain from last 2 weeks, now it is red and hot to touch, no flu but very weak",
+"label": "arthritis"
+},
+{
+"text": "saans lene mein dikkat ho rahi hai, chest tight hai jese koi dabaye hue ho",
+"label": "bronchial asthma"
+},
+{
+"text": "raat ko khaansi aati hai or phir wahi hi saans rodne lagti hai, kya haal hai",
+"label": "bronchial asthma"
+},
+{
+"text": "dopahar ko dhoop mein nikla or pichhi ki taraf saans latkne lagi, ab ghar pe band hue hu",
+"label": "bronchial asthma"
+},
+{
+"text": "whistling sound in lungs, kaise kaise kaun se awaaz aa rahi hai jab saans leta hu",
+"label": "bronchial asthma"
+},
+{
+"text": "meri aammi ko khaansi aandi hai 3 din se, or saans bhi choti choti aati hai",
+"label": "bronchial asthma"
+},
+{
+"text": "dust ka thoda sa chakku lagte hi puthi ho jata hai seene mein, kabhi kabhi waise bhi hota hai",
+"label": "bronchial asthma"
+},
+{
+"text": "chest mein saans bhar nahi aati, haath ke pair nihain ke bhagte hue halat",
+"label": "bronchial asthma"
+},
+{
+"text": "subah uthte hi khaansi aati hai, or dher se thukraayi bhi ban jati hai",
+"label": "bronchial asthma"
+},
+{
+"text": "saans lene ke baad seene mein dard hota hai, jab tak saans nahi leta",
+"label": "bronchial asthma"
+},
+{
+"text": "meri beti teacher ne bola ke wo class mein saans le nahi pa rahi, ghar pe aake bhi wahi hai",
+"label": "bronchial asthma"
+},
+{
+"text": "cold ho gaya tha or ab saans lene mein mushkil ho rahi hai, thakan bhi hai bohot",
+"label": "bronchial asthma"
+},
+{
+"text": "waise to theek hu par jab tez chalta hu to chest tight ho jaati hai, phir rukna padta hai",
+"label": "bronchial asthma"
+},
+{
+"text": "saans lene ki awaaz sun wale hue, dard to nahi par saans adhikar nahi ho rahi",
+"label": "bronchial asthma"
+},
+{
+"text": "dopahar ko istsakoot ho jata hai seene mein, kya karu ab bhi saans band lag rahi hai",
+"label": "bronchial asthma"
+},
+{
+"text": "khaassi khaassi se saans lene mein dikkat, or neend bhi nahi aa rahi",
+"label": "bronchial asthma"
+},
+{
+"text": "feeling breathless even while sitting, legs feel heavy and chest is tight",
+"label": "bronchial asthma"
+},
+{
+"text": "Mujhe sir ka dard hai jo sirf sir ke pichhe feel hota hai. ",
+"label": "cervical spondylosis"
+},
+{
+"text": "Kabhi kabhi gardan ke saath thoda sa haath ki garjaahat mehsoos hoti hai.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Haath ki himmat kam ho jati hai, kabhi kabhi chalne mein mushkil hoti hai.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Gardan ka dard din bhar barhta jata hai, jab main upar ki taraf dekhta hoon.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Aksar subah uthte waqt sir ka dard zyada hota hai.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Mujhe laga ke yeh sirf thakan ki wajah se hai, lekin dard rukta nahin.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Kabhi kabhi gardan mein tight feeling hoti hai, jese koi band ho gaya ho.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Mere haath mein thodi si numness mehsoos hoti hai, especially jab main computer pe kaam karta hoon.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Gardan ka dard itna zyada hota hai ke mujhe neend nahi aati.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Jab main mobile use karta hoon, toh sir ka dard aur badh jata hai.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Mujhe lagta hai ke meri posture galat hai, lekin phir bhi dard hota rehta hai.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Mere haath ki muscles tight lagti hain, especially jab main koi heavy weight lift karta hoon.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Kabhi kabhi gardan ke aas paas ki muscles tight feel hoti hain.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Jab main kuch lamba samay ke liye sir ko neeche rakhta hoon, dard aur badh jata hai.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Mere haath mein thoda sa numbness hota hai, especially late night. ",
+"label": "cervical spondylosis"
+},
+{
+"text": "Aksar main sir ka dard kam karne ke liye painkillers le leta hoon.",
+"label": "cervical spondylosis"
+},
+{
+"text": "Mujhe bar bar peene ka maza aata hai. ",
+"label": "diabetes"
+},
+{
+"text": "Roz subah jaag ke peene ke liye paani bar bar hota hai.",
+"label": "diabetes"
+},
+{
+"text": "Mujhe thakan mehsoos hoti hai, especially subah. ",
+"label": "diabetes"
+},
+{
+"text": "Kabhi kabhi meri aankhon ka vision thoda fuzzy lagta hai. ",
+"label": "diabetes"
+},
+{
+"text": "Mera weight kaafi ghat gaya hai, bhale hi main khana zyada khata hoon. ",
+"label": "diabetes"
+},
+{
+"text": "Meri pyaas kaafi zyada hoti hai, sirf 2-3 ghante mein. ",
+"label": "diabetes"
+},
+{
+"text": "Mujhe bar bar bathroom jana padta hai, especially raat ko. ",
+"label": "diabetes"
+},
+{
+"text": "Mujhe lagta hai ke mere haath aur pair thode se thak gaye hain. ",
+"label": "diabetes"
+},
+{
+"text": "Mujhe khana khane ke baad bhi energy nahi milti. ",
+"label": "diabetes"
+},
+{
+"text": "Mere haath mein thoda sa numbness mehsoos hota hai. ",
+"label": "diabetes"
+},
+{
+"text": "Mera weight kam ho raha hai lekin main khana zyada khata hoon. ",
+"label": "diabetes"
+},
+{
+"text": "Mujhe lagta hai ke meri eyesight thodi dim lag rahi hai. ",
+"label": "diabetes"
+},
+{
+"text": "Mujhe khana khane ke baad bhi thakan mehsoos hoti hai. ",
+"label": "diabetes"
+},
+{
+"text": "Mere haath aur pair mein thakan aur ache feel hoti hai. ",
+"label": "diabetes"
+},
+{
+"text": "Mujhe lagta hai ke main bar bar paani peena chahta hoon. ",
+"label": "diabetes"
+},
+{
+"text": "Mere neend ka cycle change ho gaya hai, main raat ko bar bar uthta hoon.",
+"label": "diabetes"
+},
+{
+"text": "Pichhla dard se nikalne wale chhote chhote chubhte chhote chhote bullets hai",
+"label": "impetigo"
+},
+{
+"text": "Kaise bataun, peeth par ek gholi jaise dard hai jo phir se phir se phatta hai",
+"label": "impetigo"
+},
+{
+"text": "Bacho ke chehre par safed daane nikal rahe hain aur kuch dard bhi ho raha hai",
+"label": "impetigo"
+},
+{
+"text": "Mera chhota bhai ki aankhon ke paas ek chhota sa gholi jaise ghotla hai",
+"label": "impetigo"
+},
+{
+"text": "Meri aankhen dhundhli ho rahi hain, ek chhota sa dard bhi mehsoos ho raha hai",
+"label": "impetigo"
+},
+{
+"text": "Mujhe lagta hai ki mera chhota chhota daana phir se phat raha hai",
+"label": "impetigo"
+},
+{
+"text": "Baccha garam ho raha hai aur uske chehre par chhote daane nikal rahe hain",
+"label": "impetigo"
+},
+{
+"text": "Koi daana ka phatna jaisa dard hai aur uske saath ek chhota sa ghotla hai",
+"label": "impetigo"
+},
+{
+"text": "Mere pet ke paas ek chhota sa daana nikal raha hai, aur usse thoda dard ho raha hai",
+"label": "impetigo"
+},
+{
+"text": "Baccha ghotla ke saath ek chhota daana bhi nikal raha hai",
+"label": "impetigo"
+},
+{
+"text": "Mujhe lagta hai ki mere daane phir se phat rahe hain aur dard bhi ho raha hai",
+"label": "impetigo"
+},
+{
+"text": "Bachcha ka chehra dhundla ho raha hai aur daane bhi nikal rahe hain",
+"label": "impetigo"
+},
+{
+"text": "Bachcha ke chehre par ek chhota sa ghotla hai, dard bhi ho raha hai",
+"label": "impetigo"
+},
+{
+"text": "Mujhe dard ho raha hai aur daane bhi nikal rahe hain",
+"label": "impetigo"
+},
+{
+"text": "Mera chhota bhai ka chehra dhundla ho raha hai aur daane nikal rahe hain",
+"label": "impetigo"
+},
+{
+"text": "Bachcha ke chehre par daane ka ghotla ho raha hai",
+"label": "impetigo"
+},
+{
+"text": "I feel so weak and tired, no matter how much I sleep",
+"label": "malaria"
+},
+{
+"text": "My head hurts like there’s a hammer pounding inside",
+"label": "malaria"
+},
+{
+"text": "I’ve been sweating a lot, especially at night, and my clothes feel damp",
+"label": "malaria"
+},
+{
+"text": "My stomach is upset, I’ve had a few stomach aches and sometimes nausea",
+"label": "malaria"
+},
+{
+"text": "I get chills, my body feels cold and then suddenly hot",
+"label": "malaria"
+},
+{
+"text": "I have a fever that comes and goes, sometimes I’m hot and then it drops",
+"label": "malaria"
+},
+{
+"text": "I feel dizzy and sometimes I lose my balance",
+"label": "malaria"
+},
+{
+"text": "My limbs hurt and feel achy, like I’ve run a marathon",
+"label": "malaria"
+},
+{
+"text": "My skin feels tight and I can’t keep my fluids in",
+"label": "malaria"
+},
+{
+"text": "I’m having trouble breathing, especially when I try to stretch my arms",
+"label": "malaria"
+},
+{
+"text": "I keep shaking, even though I’m sitting still",
+"label": "malaria"
+},
+{
+"text": "I’m feeling very weak, can’t even lift my arm to change the pillow",
+"label": "malaria"
+},
+{
+"text": "I keep having headaches, the pain is sharp and throbbing",
+"label": "malaria"
+},
+{
+"text": "I’m having trouble sleeping because I keep waking up from the sweats",
+"label": "malaria"
+},
+{
+"text": "I feel like I can’t stay awake, I’m drowsy and confused",
+"label": "malaria"
+},
+{
+"text": "my eyes are watery and itchy all day",
+"label": "allergy"
+},
+{
+"text": "can't stop sneezing, feels like dust everywhere",
+"label": "allergy"
+},
+{
+"text": "nose is runny, like a faucet",
+"label": "allergy"
+},
+{
+"text": "skin hives popping up after eating peanuts",
+"label": "allergy"
+},
+{
+"text": "throat feels scratchy when pollen is high",
+"label": "allergy"
+},
+{
+"text": "eyes swelling when I go outside",
+"label": "allergy"
+},
+{
+"text": "my mouth tingles after certain fruits",
+"label": "allergy"
+},
+{
+"text": "constant itchy throat, cough a bit",
+"label": "allergy"
+},
+{
+"text": "nose congestion worsens at night",
+"label": "allergy"
+},
+{
+"text": "feeling like my skin's on fire after cat",
+"label": "allergy"
+},
+{
+"text": "sneezing fits when I cook spices",
+"label": "allergy"
+},
+{
+"text": "watery eyes and puffy lids in spring",
+"label": "allergy"
+},
+{
+"text": "my lips swell after I touch flowers",
+"label": "allergy"
+},
+{
+"text": "can't breathe well, nose stuffy with dust",
+"label": "allergy"
+},
+{
+"text": "skin gets red patches after detergent",
+"label": "allergy"
+},
+{
+"text": "my voice sounds hoarse when allergic",
+"label": "allergy"
+},
+{
+"text": "my knees ache when I stand up",
+"label": "arthritis"
+},
+{
+"text": "fingers feel stiff in the morning",
+"label": "arthritis"
+},
+{
+"text": "wrist hurts after typing all day",
+"label": "arthritis"
+},
+{
+"text": "knees swelling after walking the dog",
+"label": "arthritis"
+},
+{
+"text": "pain in my elbows when I lift groceries",
+"label": "arthritis"
+},
+{
+"text": "hands feel swollen and warm",
+"label": "arthritis"
+},
+{
+"text": "my hips hurt when I sit too long",
+"label": "arthritis"
+},
+{
+"text": "toes throb after a long walk",
+"label": "arthritis"
+},
+{
+"text": "shoulder feels stiff when I reach up",
+"label": "arthritis"
+},
+{
+"text": "fingers lock up when I try to open jars",
+"label": "arthritis"
+},
+{
+"text": "pain in my back after bending",
+"label": "arthritis"
+},
+{
+"text": "my fingers puff up and feel sore",
+"label": "arthritis"
+},
+{
+"text": "knees crack and hurt when climbing stairs",
+"label": "arthritis"
+},
+{
+"text": "wrist throb when I turn a doorknob",
+"label": "arthritis"
+},
+{
+"text": "my ankles ache after standing all day",
+"label": "arthritis"
+},
+{
+"text": "feet feel sore and stiff by evening",
+"label": "arthritis"
+},
+{
+"text": "can't catch my breath after running upstairs",
+"label": "bronchial asthma"
+},
+{
+"text": "wheezing sound when I exhale at night",
+"label": "bronchial asthma"
+},
+{
+"text": "tight feeling in chest during pollen season",
+"label": "bronchial asthma"
+},
+{
+"text": "coughing fits after cold air",
+"label": "bronchial asthma"
+},
+{
+"text": "shortness of breath when I jog",
+"label": "bronchial asthma"
+},
+{
+"text": "my throat feels tight after dust exposure",
+"label": "bronchial asthma"
+},
+{
+"text": "breathing feels like trying to suck through a straw",
+"label": "bronchial asthma"
+},
+{
+"text": "chest hurts and I wheeze after cleaning",
+"label": "bronchial asthma"
+},
+{
+"text": "I get a whiff and start gasping",
+"label": "bronchial asthma"
+},
+{
+"text": "nighttime cough and whistling breath",
+"label": "bronchial asthma"
+},
+{
+"text": "my lungs feel heavy after laughing hard",
+"label": "bronchial asthma"
+},
+{
+"text": "tight chest and huffing after smoke",
+"label": "bronchial asthma"
+},
+{
+"text": "can't finish a sentence without coughing",
+"label": "bronchial asthma"
+},
+{
+"text": "breath gets shallow during thunderstorms",
+"label": "bronchial asthma"
+},
+{
+"text": "I feel like my chest is squeezing me",
+"label": "bronchial asthma"
+},
+{
+"text": "wheezing and coughing when I run errands",
+"label": "bronchial asthma"
+},
+{
+"text": "neck hurts when I look down at phone",
+"label": "cervical spondylosis"
+},
+{
+"text": "headaches after sitting at desk all day",
+"label": "cervical spondylosis"
+},
+{
+"text": "shoulder feels stiff and sore in the morning",
+"label": "cervical spondylosis"
+},
+{
+"text": "tingling in my arms when I turn my head",
+"label": "cervical spondylosis"
+},
+{
+"text": "pain radiates down my arm after typing",
+"label": "cervical spondylosis"
+},
+{
+"text": "my neck feels stiff after sleeping wrong",
+"label": "cervical spondylosis"
+},
+{
+"text": "difficulty holding my phone, it hurts neck",
+"label": "cervical spondylosis"
+},
+{
+"text": "sharp ache when I look up at ceiling",
+"label": "cervical spondylosis"
+},
+{
+"text": "numbness in fingers after long drive",
+"label": "cervical spondylosis"
+},
+{
+"text": "my head feels heavy and neck sore",
+"label": "cervical spondylosis"
+},
+{
+"text": "neck clicks and then hurts when I move",
+"label": "cervical spondylosis"
+},
+{
+"text": "pain behind ears when I tilt my head",
+"label": "cervical spondylosis"
+},
+{
+"text": "tight neck, can't turn left easily",
+"label": "cervical spondylosis"
+},
+{
+"text": "shoulder blade pain after looking at screen",
+"label": "cervical spondylosis"
+},
+{
+"text": "my neck feels sore after reading in bed",
+"label": "cervical spondylosis"
+},
+{
+"text": "pain spreads to upper back when I bend",
+"label": "cervical spondylosis"
+},
+{
+"text": "Got itchy little blisters all over my back today.",
+"label": "chicken pox"
+},
+{
+"text": "My daughter has a fever and red spots on her tummy.",
+"label": "chicken pox"
+},
+{
+"text": "These fluid-filled bumps are oozing and really scratching it.",
+"label": "chicken pox"
+},
+{
+"text": "Fever broke in the afternoon but the rash is spreading fast.",
+"label": "chicken pox"
+},
+{
+"text": "I feel so tired and my throat hurts with new spots.",
+"label": "chicken pox"
+},
+{
+"text": "Little sores in my mouth are making it hard to swallow.",
+"label": "chicken pox"
+},
+{
+"text": "The red dots turned into raised bumps overnight.",
+"label": "chicken pox"
+},
+{
+"text": "Scrubbed my arms too much now the sores are bleeding.",
+"label": "chicken pox"
+},
+{
+"text": "Headache and itchy skin all over my body this morning.",
+"label": "chicken pox"
+},
+{
+"text": "My eyes are swollen shut from the rash on my lids.",
+"label": "chicken pox"
+},
+{
+"text": "Feverish and moody, now seeing spots on my palms too.",
+"label": "chicken pox"
+},
+{
+"text": "The blisters are drying up into crusty scabs everywhere.",
+"label": "chicken pox"
+},
+{
+"text": "Felt fine yesterday but today all over itchy dots.",
+"label": "chicken pox"
+},
+{
+"text": "My toddler is crying because the spots on his face hurt.",
+"label": "chicken pox"
+},
+{
+"text": "Woke up with a high temp and a rough itchy skin.",
+"label": "chicken pox"
+},
+{
+"text": "The rash on my legs is blistering up again, it stings.",
+"label": "chicken pox"
+},
+{
+"text": "Congested nose and sneezing a lot since yesterday.",
+"label": "common cold"
+},
+{
+"text": "Sore throat is killing me and I can't stop clearing my throat.",
+"label": "common cold"
+},
+{
+"text": "Runny nose dripping onto my shirt, so gross.",
+"label": "common cold"
+},
+{
+"text": "Head feels heavy and my sinuses are really painful.",
+"label": "common cold"
+},
+{
+"text": "Sneezing fits and a scratchy throat are driving me crazy.",
+"label": "common cold"
+},
+{
+"text": "I have a cough that won't go away, it's dry.",
+"label": "common cold"
+},
+{
+"text": "Muscles aching and feeling super laggardly today.",
+"label": "common cold"
+},
+{
+"text": "Nose blocked so bad I only breathe out of my mouth.",
+"label": "common cold"
+},
+{
+"text": "Low grade fever and chills all afternoon.",
+"label": "common cold"
+},
+{
+"text": "Tired body and a bad taste in my mouth this week.",
+"label": "common cold"
+},
+{
+"text": "Post-nasal drip is making my throat tickle constantly.",
+"label": "common cold"
+},
+{
+"text": "Sneezing and rubbing my eyes, feels like allergies but worse.",
+"label": "common cold"
+},
+{
+"text": "Can't sleep because my head feels stuffed up tight.",
+"label": "common cold"
+},
+{
+"text": "Dry coughing at night is really disturbing my rest.",
+"label": "common cold"
+},
+{
+"text": "Sore throat and runny eyes mixed with a mild fever.",
+"label": "common cold"
+},
+{
+"text": "Feeling generally wiped out with a blocked nose again.",
+"label": "common cold"
+},
+{
+"text": "Sudden high fever with severe body aches, feel broken.",
+"label": "dengue"
+},
+{
+"text": "Eye pain behind my sockets is intense with this fever.",
+"label": "dengue"
+},
+{
+"text": "Nausea and vomiting after every meal, stomach hurts.",
+"label": "dengue"
+},
+{
+"text": "Red spots on my arms and my blood count is low.",
+"label": "dengue"
+},
+{
+"text": "Bleeding from my gums and nose overnight, scared.",
+"label": "dengue"
+},
+{
+"text": "Severe headache and muscle cramps, fever won't break.",
+"label": "dengue"
+},
+{
+"text": "Rash on chest and back appearing with the chills.",
+"label": "dengue"
+},
+{
+"text": "Dizzy and weak, blood pressure feels low today.",
+"label": "dengue"
+},
+{
+"text": "Abdominal pain and tenderness under the rib cage.",
+"label": "dengue"
+},
+{
+"text": "Swelling in my legs and persistent high temperature.",
+"label": "dengue"
+},
+{
+"text": "Bleeding under the skin, tiny red dots on my skin.",
+"label": "dengue"
+},
+{
+"text": "Feeling confused and tired, fever dropped then spiked.",
+"label": "dengue"
+},
+{
+"text": "Nausea and internal bleeding signs are showing up.",
+"label": "dengue"
+},
+{
+"text": "Severe back pain and muscle weakness, can barely walk.",
+"label": "dengue"
+},
+{
+"text": "Rash turned dark purple in some areas, very itchy.",
+"label": "dengue"
+},
+{
+"text": "Fever for five days now and I feel really faint.",
+"label": "dengue"
+},
+{
+"text": "Throat feels dry all the time, drinking way too much water.",
+"label": "diabetes"
+},
+{
+"text": "Going to the bathroom every hour to pee, even at night.",
+"label": "diabetes"
+},
+{
+"text": "Cut on my knee isn't healing after two weeks.",
+"label": "diabetes"
+},
+{
+"text": "Feet feel numb and tingly, like pins and needles.",
+"label": "diabetes"
+},
+{
+"text": "Vision is blurry when I read, glasses aren't helping.",
+"label": "diabetes"
+},
+{
+"text": "Extremely hungry then tired, weight loss without dieting.",
+"label": "diabetes"
+},
+{
+"text": "Itchy skin on my legs that rashes but no insect bites.",
+"label": "diabetes"
+},
+{
+"text": "Fatigue is constant, no energy even after sleeping.",
+"label": "diabetes"
+},
+{
+"text": "Fuzzy feelings around my toes, circulation feels off.",
+"label": "diabetes"
+},
+{
+"text": "Gums are bleeding more easily and healing is slow.",
+"label": "diabetes"
+},
+{
+"text": "Constant thirst and frequent urination are draining me.",
+"label": "diabetes"
+},
+{
+"text": "Infections in my skin keep coming back, very annoying.",
+"label": "diabetes"
+},
+{
+"text": "Numbness in my hands and feet, can't feel well.",
+"label": "diabetes"
+},
+{
+"text": "Weight dropped five kilos without trying, very hungry.",
+"label": "diabetes"
+},
+{
+"text": "Blurred vision comes and goes, eyes feel strained.",
+"label": "diabetes"
+},
+{
+"text": "Sores on my feet are darkened and not healing.",
+"label": "diabetes"
+},
+{
+"text": "Skin feels itchy and red, rash spread fast",
+"label": "drug reaction"
+},
+{
+"text": "Got hives and swelling near my mouth",
+"label": "drug reaction"
+},
+{
+"text": "Throbbing headache and dizziness, feeling weird",
+"label": "drug reaction"
+},
+{
+"text": "Body aches all over, like a bad flu",
+"label": "drug reaction"
+},
+{
+"text": "Swelling in my hands, can't touch anything",
+"label": "drug reaction"
+},
+{
+"text": "Sudden nausea, stomach tight, can't keep food",
+"label": "drug reaction"
+},
+{
+"text": "Skin looks blotchy, spots pop up all day",
+"label": "drug reaction"
+},
+{
+"text": "Feeling light‑headed, throat itchy, can't swallow",
+"label": "drug reaction"
+},
+{
+"text": "Breathing a bit short, chest tight, scared",
+"label": "drug reaction"
+},
+{
+"text": "My eyes are watery, can't focus, itchy",
+"label": "drug reaction"
+},
+{
+"text": "Feeling hot, flushed, sweat a lot, weird",
+"label": "drug reaction"
+},
+{
+"text": "Allergy‑like symptoms, runny nose, sneezing nonstop",
+"label": "drug reaction"
+},
+{
+"text": "Heart racing, chest burning, can't relax",
+"label": "drug reaction"
+},
+{
+"text": "My ears ring, vision blurry, panic hits",
+"label": "drug reaction"
+},
+{
+"text": "Skin burning, itching, can't sleep, restless",
+"label": "drug reaction"
+},
+{
+"text": "Joints hurt, muscles tense, tired all day",
+"label": "drug reaction"
+},
+{
+"text": "Feeling pressure in head, neck, and jaw",
+"label": "hypertension"
+},
+{
+"text": "Got a pounding heart that won't stop",
+"label": "hypertension"
+},
+{
+"text": "Head throbs after light exercise",
+"label": "hypertension"
+},
+{
+"text": "Eyes feel weird, kinda blurry",
+"label": "hypertension"
+},
+{
+"text": "Sometimes I hear a tick-tick in ears",
+"label": "hypertension"
+},
+{
+"text": "Can't stop sweating in hot rooms",
+"label": "hypertension"
+},
+{
+"text": "Sore neck when I lift stuff",
+"label": "hypertension"
+},
+{
+"text": "Head aches in front, like a wave",
+"label": "hypertension"
+},
+{
+"text": "Tension behind my eyes all day",
+"label": "hypertension"
+},
+{
+"text": "Feels like a weight on chest",
+"label": "hypertension"
+},
+{
+"text": "Heart racing when I sit still",
+"label": "hypertension"
+},
+{
+"text": "Joints feel tight, hard to move",
+"label": "hypertension"
+},
+{
+"text": "Swelling in feet after walking",
+"label": "hypertension"
+},
+{
+"text": "Blood pressure high even when lying",
+"label": "hypertension"
+},
+{
+"text": "Throbbing pain when I stand",
+"label": "hypertension"
+},
+{
+"text": "Feels like a pressure in chest",
+"label": "hypertension"
+},
+{
+"text": "Red spots that break into blisters",
+"label": "impetigo"
+},
+{
+"text": "Moist sores that ooze, smell bad",
+"label": "impetigo"
+},
+{
+"text": "Itchy, crusty patches on skin",
+"label": "impetigo"
+},
+{
+"text": "Skin cracks, looks like a rash",
+"label": "impetigo"
+},
+{
+"text": "Red bumps that split open",
+"label": "impetigo"
+},
+{
+"text": "Crusted sores near my nose",
+"label": "impetigo"
+},
+{
+"text": "Itchy rash that spreads fast",
+"label": "impetigo"
+},
+{
+"text": "Fluffy yellow crusts on face",
+"label": "impetigo"
+},
+{
+"text": "Skin looks raw and irritated",
+"label": "impetigo"
+},
+{
+"text": "Red patches that pop up suddenly",
+"label": "impetigo"
+},
+{
+"text": "Bubbles that burst and crust",
+"label": "impetigo"
+},
+{
+"text": "Itchy skin around ears",
+"label": "impetigo"
+},
+{
+"text": "Red spots that look like burns",
+"label": "impetigo"
+},
+{
+"text": "Itchy sores that itch even more",
+"label": "impetigo"
+},
+{
+"text": "Crusty blisters around lips",
+"label": "impetigo"
+},
+{
+"text": "Skin looks raw and inflamed",
+"label": "impetigo"
+},
+{
+"text": "Skin feels yellowish, weird tint",
+"label": "jaundice"
+},
+{
+"text": "Eyes look milky, yellow, not clear",
+"label": "jaundice"
+},
+{
+"text": "Stomach hurts, yellow tint inside",
+"label": "jaundice"
+},
+{
+"text": "Dark urine that looks like coffee",
+"label": "jaundice"
+},
+{
+"text": "Yellow belly, feels bloated",
+"label": "jaundice"
+},
+{
+"text": "Gluing feeling in mouth",
+"label": "jaundice"
+},
+{
+"text": "Skin gets a yellow cast",
+"label": "jaundice"
+},
+{
+"text": "Eyes look cloudy, yellowish",
+"label": "jaundice"
+},
+{
+"text": "Feels like yellow stain on skin",
+"label": "jaundice"
+},
+{
+"text": "Yellowish tint to lips",
+"label": "jaundice"
+},
+{
+"text": "Yellowish skin that feels dry",
+"label": "jaundice"
+},
+{
+"text": "Eyes look fuzzy, yellow",
+"label": "jaundice"
+},
+{
+"text": "Yellowish tint in skin and eyes",
+"label": "jaundice"
+},
+{
+"text": "Gives skin a golden look",
+"label": "jaundice"
+},
+{
+"text": "Yellowish skin, looks dull",
+"label": "jaundice"
+},
+{
+"text": "Yellowish eyes, not bright",
+"label": "jaundice"
+},
+{
+"text": "Sudden high fever, feels hot",
+"label": "malaria"
+},
+{
+"text": "Chills that shake, like shiver",
+"label": "malaria"
+},
+{
+"text": "Sweats in the night, heavy",
+"label": "malaria"
+},
+{
+"text": "Head aches, pounding pain",
+"label": "malaria"
+},
+{
+"text": "Muscles ache, feel weak",
+"label": "malaria"
+},
+{
+"text": "Dark sweat, feels heavy",
+"label": "malaria"
+},
+{
+"text": "Heart racing, feels fast",
+"label": "malaria"
+},
+{
+"text": "Feeling low, no energy",
+"label": "malaria"
+},
+{
+"text": "Brain feels fuzzy, slow",
+"label": "malaria"
+},
+{
+"text": "Body aches like a hammer",
+"label": "malaria"
+},
+{
+"text": "Feeling dizzy, spins fast",
+"label": "malaria"
+},
+{
+"text": "Fatigue, can't keep up",
+"label": "malaria"
+},
+{
+"text": "Sweat, then fever spikes",
+"label": "malaria"
+},
+{
+"text": "Brain fog, can't focus",
+"label": "malaria"
+},
+{
+"text": "Feels like a crash, tired",
+"label": "malaria"
+},
+{
+"text": "Stomach ache, feels heavy",
+"label": "malaria"
+},
+{
+"text": "head hurts, throbbing on one side",
+"label": "migraine"
+},
+{
+"text": "sensitivity to light and sound",
+"label": "migraine"
+},
+{
+"text": "nausea, sometimes vomiting",
+"label": "migraine"
+},
+{
+"text": "feverish feeling",
+"label": "migraine"
+},
+{
+"text": "pressure behind eyes",
+"label": "migraine"
+},
+{
+"text": "head tight like a band",
+"label": "migraine"
+},
+{
+"text": "can't focus",
+"label": "migraine"
+},
+{
+"text": "head feels like it's spinning",
+"label": "migraine"
+},
+{
+"text": "headache starts slow then spikes",
+"label": "migraine"
+},
+{
+"text": "head pain gets worse after food",
+"label": "migraine"
+},
+{
+"text": "headache feels electric",
+"label": "migraine"
+},
+{
+"text": "head pain after stress",
+"label": "migraine"
+},
+{
+"text": "head feels heavy",
+"label": "migraine"
+},
+{
+"text": "head pain worsens with movement",
+"label": "migraine"
+},
+{
+"text": "headache comes in waves",
+"label": "migraine"
+},
+{
+"text": "head feels like a drum",
+"label": "migraine"
+},
+{
+"text": "stomach pain, burning at night",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain after eating coffee",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain after meals",
+"label": "peptic ulcer disease"
+},
+{
+"text": "heartburn that never stops",
+"label": "peptic ulcer disease"
+},
+{
+"text": "stomach hurts when lying down",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain that feels like a sharp bite",
+"label": "peptic ulcer disease"
+},
+{
+"text": "stomach feels like it's on fire",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain that comes after eating",
+"label": "peptic ulcer disease"
+},
+{
+"text": "stomach pain worsens at night",
+"label": "peptic ulcer disease"
+},
+{
+"text": "burning feeling in chest",
+"label": "peptic ulcer disease"
+},
+{
+"text": "stomach feels heavy",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain that feels like a cut",
+"label": "peptic ulcer disease"
+},
+{
+"text": "stomach aches after meals",
+"label": "peptic ulcer disease"
+},
+{
+"text": "pain that lasts hours",
+"label": "peptic ulcer disease"
+},
+{
+"text": "stomach hurts when you lie flat",
+"label": "peptic ulcer disease"
+},
+{
+"text": "stomach pain that feels like a pressure",
+"label": "peptic ulcer disease"
+},
+{
+"text": "cough that coughs up mucus",
+"label": "pneumonia"
+},
+{
+"text": "fever, chills, sweats",
+"label": "pneumonia"
+},
+{
+"text": "shortness of breath",
+"label": "pneumonia"
+},
+{
+"text": "pain in chest when breathing",
+"label": "pneumonia"
+},
+{
+"text": "wheezing, rattling sounds",
+"label": "pneumonia"
+},
+{
+"text": "sore throat, cough",
+"label": "pneumonia"
+},
+{
+"text": "sweaty, shaking chills",
+"label": "pneumonia"
+},
+{
+"text": "body feels weak",
+"label": "pneumonia"
+},
+{
+"text": "feeling hot, sweat",
+"label": "pneumonia"
+},
+{
+"text": "chest pain on breathing",
+"label": "pneumonia"
+},
+{
+"text": "breathing feels tight",
+"label": "pneumonia"
+},
+{
+"text": "cough gets worse",
+"label": "pneumonia"
+},
+{
+"text": "chest hurts when coughing",
+"label": "pneumonia"
+},
+{
+"text": "feeling like breathing is hard",
+"label": "pneumonia"
+},
+{
+"text": "cough with blood streaks",
+"label": "pneumonia"
+},
+{
+"text": "chest tightness after coughing",
+"label": "pneumonia"
+},
+{
+"text": "red patches, scaly skin",
+"label": "psoriasis"
+},
+{
+"text": "itchy rashes on elbows",
+"label": "psoriasis"
+},
+{
+"text": "scabs on knees",
+"label": "psoriasis"
+},
+{
+"text": "thick skin, rough patches",
+"label": "psoriasis"
+},
+{
+"text": "dry, flaky skin",
+"label": "psoriasis"
+},
+{
+"text": "red, itchy spots",
+"label": "psoriasis"
+},
+{
+"text": "itchy, red patches on scalp",
+"label": "psoriasis"
+},
+{
+"text": "rash with silver scales",
+"label": "psoriasis"
+},
+{
+"text": "rash that hurts when scratched",
+"label": "psoriasis"
+},
+{
+"text": "dry, irritated skin",
+"label": "psoriasis"
+},
+{
+"text": "itchy patches on hands",
+"label": "psoriasis"
+},
+{
+"text": "scaly patches on feet",
+"label": "psoriasis"
+},
+{
+"text": "itchy spots that bleed",
+"label": "psoriasis"
+},
+{
+"text": "rash that flares up",
+"label": "psoriasis"
+},
+{
+"text": "scaly lesions on nails",
+"label": "psoriasis"
+},
+{
+"text": "itchy spots that burn",
+"label": "psoriasis"
+},
+{
+"text": "I have a fever and chills that just won't quit",
+"label": "typhoid"
+},
+{
+"text": "My stomach feels so crampy and tight",
+"label": "typhoid"
+},
+{
+"text": "I’m feeling super weak and tired all the time",
+"label": "typhoid"
+},
+{
+"text": "I have a rash that’s like a flat red blotch",
+"label": "typhoid"
+},
+{
+"text": "I’m losing weight fast, no appetite",
+"label": "typhoid"
+},
+{
+"text": "My head feels heavy, like a headache",
+"label": "typhoid"
+},
+{
+"text": "I’m sweating a lot, even in the daytime",
+"label": "typhoid"
+},
+{
+"text": "My stomach hurts, especially after eating",
+"label": "typhoid"
+},
+{
+"text": "I feel nauseated and sometimes throw up",
+"label": "typhoid"
+},
+{
+"text": "I have a dry cough, no mucus",
+"label": "typhoid"
+},
+{
+"text": "I’m feeling dizzy when I stand up",
+"label": "typhoid"
+},
+{
+"text": "My heart beats fast, like a drum",
+"label": "typhoid"
+},
+{
+"text": "I have trouble sleeping, keep waking up",
+"label": "typhoid"
+},
+{
+"text": "My skin feels itchy and dry",
+"label": "typhoid"
+},
+{
+"text": "I have trouble breathing, feel short of breath",
+"label": "typhoid"
+},
+{
+"text": "I keep feeling bloated and gassy",
+"label": "typhoid"
+},
+{
+"text": "I’m burning when I pee",
+"label": "urinary tract infection"
+},
+{
+"text": "My pee looks cloudy, not clear",
+"label": "urinary tract infection"
+},
+{
+"text": "I feel a constant pressure in my lower belly",
+"label": "urinary tract infection"
+},
+{
+"text": "I’m having to pee all the time",
+"label": "urinary tract infection"
+},
+{
+"text": "I feel a sharp pain when I lift my legs",
+"label": "urinary tract infection"
+},
+{
+"text": "I have a fever and chills sometimes",
+"label": "urinary tract infection"
+},
+{
+"text": "I feel a stinging sensation in my genitals",
+"label": "urinary tract infection"
+},
+{
+"text": "My urine smells strong and sharp",
+"label": "urinary tract infection"
+},
+{
+"text": "I get a mild headache with the infection",
+"label": "urinary tract infection"
+},
+{
+"text": "I feel nauseated, a bit queasy",
+"label": "urinary tract infection"
+},
+{
+"text": "I get a little rash on my legs",
+"label": "urinary tract infection"
+},
+{
+"text": "I’m feeling a bit tired and weak",
+"label": "urinary tract infection"
+},
+{
+"text": "I have a rapid heartbeat sometimes",
+"label": "urinary tract infection"
+},
+{
+"text": "I get a little dizziness when standing",
+"label": "urinary tract infection"
+},
+{
+"text": "I have a sudden urge to pee",
+"label": "urinary tract infection"
+},
+{
+"text": "I feel a mild body ache and fatigue",
+"label": "urinary tract infection"
+},
+{
+"text": "I get a throbbing pain in my legs",
+"label": "varicose veins"
+},
+{
+"text": "My legs feel heavy and achy",
+"label": "varicose veins"
+},
+{
+"text": "I notice blue veins near my skin",
+"label": "varicose veins"
+},
+{
+"text": "I feel swelling in my calves",
+"label": "varicose veins"
+},
+{
+"text": "I get a cramping feeling when walking",
+"label": "varicose veins"
+},
+{
+"text": "I see dark circles around my ankles",
+"label": "varicose veins"
+},
+{
+"text": "I feel itchy and irritated on my legs",
+"label": "varicose veins"
+},
+{
+"text": "I have a tingling sensation in my feet",
+"label": "varicose veins"
+},
+{
+"text": "I feel tightness after standing long",
+"label": "varicose veins"
+},
+{
+"text": "I notice swelling in my toes",
+"label": "varicose veins"
+},
+{
+"text": "I feel a pressure behind my knees",
+"label": "varicose veins"
+},
+{
+"text": "I see a visible bulging vein",
+"label": "varicose veins"
+},
+{
+"text": "I get pain after sitting for long",
+"label": "varicose veins"
+},
+{
+"text": "I feel my legs burning sometimes",
+"label": "varicose veins"
+},
+{
+"text": "I notice a dull ache when lying flat",
+"label": "varicose veins"
+},
+{
+"text": "I get a feeling of heaviness after work",
+"label": "varicose veins"
+}
+]
+}
