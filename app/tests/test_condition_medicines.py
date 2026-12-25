@@ -119,6 +119,34 @@ class MisreadDenialTests(unittest.TestCase):
             self.assertEqual("limb or joint pain" in record["symptoms"], kept, message)
 
 
+class WaitingForMedicineTests(unittest.TestCase):
+    """Somebody who asked for a medicine gets it, whatever the AI model calls the message and when it stops answering."""
+
+    def chat(self, messages, kind="symptom", limit_after=99):
+        self.asked = 0
+
+        def answer(prompt, payload, max_tokens=0, **_):
+            if prompt != ai_reasoning.OPEN_REPLY_PROMPT:
+                return None
+            self.asked += 1
+            return None if self.asked > limit_after else {
+                "kind": kind, "urgency": "routine", "reply": "I understand you are dealing with piles. Do you have any bleeding?"}
+        client = main.app.test_client()
+        with patch("app.ai.ai_reasoning._reasoning_available", return_value=True), \
+                patch("app.ai.ai_reasoning.generate_structured_response", side_effect=answer):
+            return [client.post("/chat", json={"message": m}).get_json()["messages"][-1]["text"] for m in messages]
+
+    def test_the_medicine_comes_with_the_first_answer(self):
+        for kind in ("symptom", "health_question"):
+            self.assertIn("Ispaghol", self.chat(["i have piles, give me medicine"], kind)[0], kind)
+
+    def test_the_medicine_still_comes_when_the_ai_stops_answering(self):
+        replies = self.chat(["i have piles since a week", "no bleeding"], limit_after=1)
+        self.assertNotIn("Ispaghol", replies[0])
+        self.assertIn("Ispaghol", replies[1])
+        self.assertNotIn("Please send that again", replies[1])
+
+
 class ChatTests(unittest.TestCase):
     def setUp(self):
         off = patch.dict("os.environ", {"GROQ_LLM_ENABLED": "0"})

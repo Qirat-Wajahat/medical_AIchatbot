@@ -1595,17 +1595,24 @@ def _process_user_turn(message: str):
         # which has the context; the rules could only answer them out of context.
         session["last_intent"] = "open_reply"
         if not _groq_open_reply(message, result):
-            cards = _open_consult_medicines(message) if _asks_for_medicine(message) else ""
+            reason = ("the Groq models have reached their limit" if reply_source.limit_reached()
+                      else "the AI model could not answer just now (it may be busy)")
+            state = session["open_consult"]
+            waiting = not state.get("medicines_shown") and (state.get("wants_medicine") or condition_medicines.find(
+                " ".join(h["text"] for h in _recent_exchange() if h["from"] == "patient")))
+            cards = _open_consult_medicines(message) if waiting or _asks_for_medicine(message) else ""
             if cards:
                 session["open_consult"] = {**session["open_consult"], "medicines_shown": True}
+                if not _asks_for_medicine(message):
+                    session.pop("open_consult", None)
+                    cards = (f"<p>Sorry, {reason}. Meanwhile, this is what is usually considered for what you described. "
+                             f"If it gets worse or you feel very unwell, please see a doctor.</p>{cards}")
                 _bot_html(cards)
                 return
             if _everyday_follow_up(message):
                 return
             # Groq failed mid-conversation: say so, rather than let the rules answer out of context.
             session.pop("open_consult", None)
-            reason = ("the Groq models have reached their limit" if reply_source.limit_reached()
-                      else "the AI model could not answer just now (it may be busy)")
             _bot_html(f"<p>Sorry, {reason}. Please send that "
                       "again in a minute. For a problem like this, a pharmacist or doctor can also advise you, "
                       "and if it gets worse or you feel very unwell, please seek medical care.</p>")
@@ -2253,8 +2260,8 @@ def _groq_open_reply(message, result) -> bool:
     if answer["urgency"] == "urgent":
         html_out += f"<p><strong>{_html_escape(_URGENT_NOTE)}</strong></p>"
     elif answer["kind"] != "not_health" \
-            and (not answer["asked_question"] or _asks_for_medicine(message) or _wants_medicine(message)) \
-            and (session.get("open_consult") or answer["kind"] == "symptom") \
+            and (not answer["asked_question"] or _asks_for_medicine(message) or wants_medicine) \
+            and (session.get("open_consult") or answer["kind"] == "symptom" or (wants_medicine and usual)) \
             and ((session.get("open_consult") or {}).get("medicines_shown") in (None, False)
                  # After a direct answer (everyday_care) only a new request brings the AI's own suggestions.
                  or ((session.get("open_consult") or {}).get("medicines_shown") == "everyday"

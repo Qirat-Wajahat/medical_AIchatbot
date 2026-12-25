@@ -22,7 +22,7 @@ Use sections 1 to 6 to prepare your talk and sections 7 and 8 to write the proje
 | Conversation, medicine cards, photos | Ready | Works with and without the AI |
 | Trained models | Ready, no more training needed now | 88.0% on chat messages (was 67.4%) |
 | Emergency detection | Ready to demo, with a known limit | 52 of 60 caught (was 14), 1 false alarm in 59 |
-| Software quality | Ready | 492 automated tests, all passing |
+| Software quality | Ready | 494 automated tests, all passing |
 | Phone, tablet, desktop | Ready | Checked from 320 to 1920 px wide |
 | Clinical safety | **Not done** | No clinician review, no real patients |
 | Groq free tier | Risk on the day | 100 requests a day per model, then local replies take over |
@@ -41,7 +41,7 @@ Say the last two yourself before you are asked. A known limit sounds better than
 | **2.5 times** | More requests per second with 4 server processes instead of 1, on Linux |
 | **3 + 3 + 1** | Three Groq chat models, three models trained by us, one photo model |
 | **3,245** | Medicine products in the catalogue |
-| **492** | Automated tests, all passing |
+| **494** | Automated tests, all passing |
 
 Always add: "on synthetic test messages, not real patients."
 
@@ -63,7 +63,7 @@ About 12 minutes, including the demo.
 | 10 | Why this algorithm | [Chart 13](../presentation_package/charts/13_algorithm_comparison.png) | "Others were only 1 or 2 points better, which could be chance. Ours runs without a machine-learning library." |
 | 11 | **Live demo** | The app | See section 4 |
 | 12 | Medicine safety | A medicine card | "The AI once suggested a cough syrup for a toothache. Now every medicine must fit the problem, then pass the allergy and safety checks." |
-| 13 | Tests and speed | [Chart 05](../presentation_package/charts/05_automated_test_results.png) and the speed-up table in [Architecture](ARCHITECTURE.md#parallel-and-distributed-computing) | "492 tests pass. Four processes served 2.5 times as many requests as one." |
+| 13 | Tests and speed | [Chart 05](../presentation_package/charts/05_automated_test_results.png) and the speed-up table in [Architecture](ARCHITECTURE.md#parallel-and-distributed-computing) | "494 tests pass. Four processes served 2.5 times as many requests as one." |
 | 14 | Limits | Three points: no clinician review, synthetic tests, free AI quota | Say it before they ask |
 | 15 | Next steps | Clinician review, real messages with consent, a supervised study | "Better data is the next step, not a bigger model." |
 
@@ -220,7 +220,7 @@ People describe symptoms in short, informal and mixed-language messages with spe
 
 ### Testing
 
-`python -m app.tools.run_tests` runs 492 tests without calling Groq. They cover symptom understanding, emergencies, allergies, medicines, the prescription workflow, privacy, photos and simultaneous users. GitHub runs them again after every push. Passing tests show that the software behaves as designed. They do not show that the medical content is right.
+`python -m app.tools.run_tests` runs 494 tests without calling Groq. They cover symptom understanding, emergencies, allergies, medicines, the prescription workflow, privacy, photos and simultaneous users. GitHub runs them again after every push. Passing tests show that the software behaves as designed. They do not show that the medical content is right.
 
 ### Limits
 
@@ -261,7 +261,7 @@ Each chart has a CSV file with its exact values in `presentation_package/data/`.
 | [02](../presentation_package/charts/02_catalog_field_coverage.png) Catalogue fields | How complete the medicine catalogue is | All fields 100%, description 99.57% | Filled in does not mean correct |
 | [03](../presentation_package/charts/03_test_conversation_complaints.png) Test conversations | Complaints in 11 scripted conversations | Sore throat 4, stomach pain 3, headache 2 | Not how common they are in people |
 | [04](../presentation_package/charts/04_catalog_product_types.png) Product forms | Catalogue by form | Tablets 1,712 of 3,245 (52.76%) | Some labels overlap, such as Tablet and Tablets |
-| [05](../presentation_package/charts/05_automated_test_results.png) Test result | Automated tests | 492 passed, 0 failed | Software quality, not medical quality |
+| [05](../presentation_package/charts/05_automated_test_results.png) Test result | Automated tests | 494 passed, 0 failed | Software quality, not medical quality |
 | [06](../presentation_package/charts/06_local_chat_p95_latency.png) Response time | Windows, Groq off, 1 to 50 users | At 50 users: 519 ms with 1 thread, 403 ms with 8 | One run each, measured on 10 December 2026 |
 | [07](../presentation_package/charts/07_safety_test_coverage.png) Safety tests | Tests whose name mentions a safety topic | Emergency 32, allergy 15, age 9, pregnancy 6, interactions 1 | A count of tests, not a safety score |
 | [08](../presentation_package/charts/08_groq_observed_review_outcomes.png) Groq evidence check | 5 live consultations on 13 December 2026 | 3 passed the check, 2 fell back to the rules | Very small sample from an older version |
