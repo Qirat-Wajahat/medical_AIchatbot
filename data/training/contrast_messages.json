@@ -1,0 +1,793 @@
+{
+"note": "Practice messages written by an AI assistant (Claude) for training only: short but harmless, and long but urgent, so the model cannot learn 'short text means emergency'. Not real patients; not checked by a clinician.",
+"emergency": [
+{
+"text": "mild headache since morning",
+"label": "not_emergency"
+},
+{
+"text": "runny nose 2 days",
+"label": "not_emergency"
+},
+{
+"text": "knee pain after gym",
+"label": "not_emergency"
+},
+{
+"text": "dry cough at night",
+"label": "not_emergency"
+},
+{
+"text": "slight fever 99",
+"label": "not_emergency"
+},
+{
+"text": "back pain from chair",
+"label": "not_emergency"
+},
+{
+"text": "acidity again",
+"label": "not_emergency"
+},
+{
+"text": "tooth sensitive to cold",
+"label": "not_emergency"
+},
+{
+"text": "small rash on arm",
+"label": "not_emergency"
+},
+{
+"text": "itchy scalp",
+"label": "not_emergency"
+},
+{
+"text": "hair fall a lot these days",
+"label": "not_emergency"
+},
+{
+"text": "neck stiff from bad pillow",
+"label": "not_emergency"
+},
+{
+"text": "sore legs after walking",
+"label": "not_emergency"
+},
+{
+"text": "gas and bloating",
+"label": "not_emergency"
+},
+{
+"text": "ear blocked after swimming",
+"label": "not_emergency"
+},
+{
+"text": "pimples on forehead",
+"label": "not_emergency"
+},
+{
+"text": "cracked heels",
+"label": "not_emergency"
+},
+{
+"text": "heel pain in morning",
+"label": "not_emergency"
+},
+{
+"text": "mouth ulcer 2 days",
+"label": "not_emergency"
+},
+{
+"text": "loose motion twice today",
+"label": "not_emergency"
+},
+{
+"text": "period late 3 days",
+"label": "not_emergency"
+},
+{
+"text": "cramps on first day of period",
+"label": "not_emergency"
+},
+{
+"text": "eyes tired from mobile",
+"label": "not_emergency"
+},
+{
+"text": "cant sleep since 3 nights",
+"label": "not_emergency"
+},
+{
+"text": "feeling low energy",
+"label": "not_emergency"
+},
+{
+"text": "sneezing in dust",
+"label": "not_emergency"
+},
+{
+"text": "nose block at night",
+"label": "not_emergency"
+},
+{
+"text": "burning after spicy food",
+"label": "not_emergency"
+},
+{
+"text": "mosquito bites itching",
+"label": "not_emergency"
+},
+{
+"text": "sunburn on shoulders",
+"label": "not_emergency"
+},
+{
+"text": "small burn from iron, only red",
+"label": "not_emergency"
+},
+{
+"text": "cut my finger while cooking, bleeding stopped",
+"label": "not_emergency"
+},
+{
+"text": "bruise on knee from football",
+"label": "not_emergency"
+},
+{
+"text": "ankle twisted but i can walk",
+"label": "not_emergency"
+},
+{
+"text": "vomited once after travel, ok now",
+"label": "not_emergency"
+},
+{
+"text": "dizzy for a second when i stood up fast",
+"label": "not_emergency"
+},
+{
+"text": "heart beats fast after running, normal now",
+"label": "not_emergency"
+},
+{
+"text": "chest is clear, only cough",
+"label": "not_emergency"
+},
+{
+"text": "no fever no pain just tired",
+"label": "not_emergency"
+},
+{
+"text": "baby has a runny nose but feeding well",
+"label": "not_emergency"
+},
+{
+"text": "my child has a mild cough and is playing normally",
+"label": "not_emergency"
+},
+{
+"text": "baby teething and a bit cranky",
+"label": "not_emergency"
+},
+{
+"text": "my son has a small nappy rash",
+"label": "not_emergency"
+},
+{
+"text": "kid fell while playing, tiny scratch, he is fine",
+"label": "not_emergency"
+},
+{
+"text": "father's sugar is 130 after food",
+"label": "not_emergency"
+},
+{
+"text": "mother's bp 130/85 today",
+"label": "not_emergency"
+},
+{
+"text": "bp normal, sugar normal, just want diet tips",
+"label": "not_emergency"
+},
+{
+"text": "sar mein halka dard hai",
+"label": "not_emergency"
+},
+{
+"text": "naak beh rahi hai do din se",
+"label": "not_emergency"
+},
+{
+"text": "gala kharab hai",
+"label": "not_emergency"
+},
+{
+"text": "khansi raat ko hoti hai",
+"label": "not_emergency"
+},
+{
+"text": "pait mein gas hai",
+"label": "not_emergency"
+},
+{
+"text": "kamar dard hai baithne se",
+"label": "not_emergency"
+},
+{
+"text": "daant mein halka dard",
+"label": "not_emergency"
+},
+{
+"text": "thakan rehti hai aaj kal",
+"label": "not_emergency"
+},
+{
+"text": "neend nahi aati raat ko",
+"label": "not_emergency"
+},
+{
+"text": "baal gir rahe hain",
+"label": "not_emergency"
+},
+{
+"text": "chehre pe daane hain",
+"label": "not_emergency"
+},
+{
+"text": "garmi se kharish ho rahi hai",
+"label": "not_emergency"
+},
+{
+"text": "bachay ko halka zukam hai",
+"label": "not_emergency"
+},
+{
+"text": "kya doodh peena theek hai bukhar mein",
+"label": "not_emergency"
+},
+{
+"text": "vitamin d kab leni chahiye",
+"label": "not_emergency"
+},
+{
+"text": "what is dengue",
+"label": "not_emergency"
+},
+{
+"text": "what does ecg show",
+"label": "not_emergency"
+},
+{
+"text": "can stress cause headache",
+"label": "not_emergency"
+},
+{
+"text": "how does a stroke happen",
+"label": "not_emergency"
+},
+{
+"text": "is heart attack hereditary",
+"label": "not_emergency"
+},
+{
+"text": "which foods are good for the heart",
+"label": "not_emergency"
+},
+{
+"text": "how do i do cpr, i want to learn",
+"label": "not_emergency"
+},
+{
+"text": "what is the first aid for burns",
+"label": "not_emergency"
+},
+{
+"text": "what should i keep in a first aid box",
+"label": "not_emergency"
+},
+{
+"text": "how to stop a nosebleed at home",
+"label": "not_emergency"
+},
+{
+"text": "are snakes common in monsoon",
+"label": "not_emergency"
+},
+{
+"text": "what happens if someone swallows gum",
+"label": "not_emergency"
+},
+{
+"text": "is it safe to sleep after a small bump on the head yesterday, no symptoms",
+"label": "not_emergency"
+},
+{
+"text": "my grandfather died of a heart attack in 2010",
+"label": "not_emergency"
+},
+{
+"text": "i had seizures as a child but none since",
+"label": "not_emergency"
+},
+{
+"text": "my uncle had a stroke, he is recovering well now",
+"label": "not_emergency"
+},
+{
+"text": "i was in an accident last year and my knee still aches sometimes",
+"label": "not_emergency"
+},
+{
+"text": "i fainted once in school years ago",
+"label": "not_emergency"
+},
+{
+"text": "doctor said my chest xray is normal",
+"label": "not_emergency"
+},
+{
+"text": "my ecg came back normal",
+"label": "not_emergency"
+},
+{
+"text": "no chest pain, no breathing problem, just acidity",
+"label": "not_emergency"
+},
+{
+"text": "i am not suicidal, just stressed about exams",
+"label": "not_emergency"
+},
+{
+"text": "i am sad after a breakup and want to talk",
+"label": "not_emergency"
+},
+{
+"text": "exam stress and i cannot focus",
+"label": "not_emergency"
+},
+{
+"text": "feeling anxious before my interview",
+"label": "not_emergency"
+},
+{
+"text": "i drank too much coffee and feel jittery",
+"label": "not_emergency"
+},
+{
+"text": "i forgot to take my vitamin today",
+"label": "not_emergency"
+},
+{
+"text": "can i take panadol with tea",
+"label": "not_emergency"
+},
+{
+"text": "i missed one dose of my antibiotic",
+"label": "not_emergency"
+},
+{
+"text": "is it ok to take two different vitamins",
+"label": "not_emergency"
+},
+{
+"text": "my wife is pregnant and craves salty food",
+"label": "not_emergency"
+},
+{
+"text": "pregnant and have mild nausea in the morning",
+"label": "not_emergency"
+},
+{
+"text": "which month does the baby start kicking",
+"label": "not_emergency"
+},
+{
+"text": "swollen feet after a long flight, better now",
+"label": "not_emergency"
+},
+{
+"text": "my eyes itch in spring",
+"label": "not_emergency"
+},
+{
+"text": "shoulder pain when i lift bags",
+"label": "not_emergency"
+},
+{
+"text": "wrist hurts from typing",
+"label": "not_emergency"
+},
+{
+"text": "hiccups for ten minutes",
+"label": "not_emergency"
+},
+{
+"text": "hoarse voice after shouting at the match",
+"label": "not_emergency"
+},
+{
+"text": "skin is oily",
+"label": "not_emergency"
+},
+{
+"text": "i sweat a lot in summer",
+"label": "not_emergency"
+},
+{
+"text": "i want to lose weight",
+"label": "not_emergency"
+},
+{
+"text": "how many hours should i sleep",
+"label": "not_emergency"
+},
+{
+"text": "thanks doctor",
+"label": "not_emergency"
+},
+{
+"text": "ok i will try that",
+"label": "not_emergency"
+},
+{
+"text": "hello anna",
+"label": "not_emergency"
+},
+{
+"text": "good morning, i need some advice",
+"label": "not_emergency"
+},
+{
+"text": "what can you do",
+"label": "not_emergency"
+},
+{
+"text": "kya haal hai",
+"label": "not_emergency"
+},
+{
+"text": "shukriya",
+"label": "not_emergency"
+},
+{
+"text": "My father woke up this morning and he cannot move his left arm, and his speech sounds strange",
+"label": "emergency"
+},
+{
+"text": "I came home and found my roommate on the floor and he does not answer when I call his name",
+"label": "emergency"
+},
+{
+"text": "I have had a pressure in the middle of my chest for twenty minutes and I am sweating and feel sick",
+"label": "emergency"
+},
+{
+"text": "My wife is eight months pregnant and she suddenly started bleeding and has terrible pain",
+"label": "emergency"
+},
+{
+"text": "I think my daughter ate some of the rat poison we keep in the store room",
+"label": "emergency"
+},
+{
+"text": "My little boy put a peanut in his mouth and now he is making a strange noise and cannot breathe in",
+"label": "emergency"
+},
+{
+"text": "After the bee sting my whole face is getting bigger and I am finding it hard to breathe",
+"label": "emergency"
+},
+{
+"text": "I have been thinking about ending everything tonight and I have the pills next to me",
+"label": "emergency"
+},
+{
+"text": "My grandmother slipped in the bathroom, hit her head and is now very sleepy and keeps vomiting",
+"label": "emergency"
+},
+{
+"text": "My husband was fixing the wiring, got a shock and now his heartbeat feels strange and he is pale",
+"label": "emergency"
+},
+{
+"text": "I cannot stop the bleeding from the cut on my arm even after pressing for fifteen minutes",
+"label": "emergency"
+},
+{
+"text": "My newborn is ten days old, feels very hot and does not want to drink",
+"label": "emergency"
+},
+{
+"text": "The headache hit me like a hammer a few minutes ago and I have never had anything like it",
+"label": "emergency"
+},
+{
+"text": "My brother is diabetic, he is shaking and sweating and does not know where he is",
+"label": "emergency"
+},
+{
+"text": "My mother has asthma, her inhaler is not helping and she can only say one word at a time",
+"label": "emergency"
+},
+{
+"text": "I coughed up a cupful of bright red blood just now",
+"label": "emergency"
+},
+{
+"text": "I vomited something that looks like coffee grounds and I feel faint",
+"label": "emergency"
+},
+{
+"text": "My son has a fever, his neck is stiff and he has purple spots that do not go away when I press them",
+"label": "emergency"
+},
+{
+"text": "There was a car crash outside, a man is trapped and there is blood everywhere",
+"label": "emergency"
+},
+{
+"text": "My friend drank a lot of alcohol and is breathing very slowly and will not wake up",
+"label": "emergency"
+},
+{
+"text": "My sister drank cleaning liquid after a fight at home",
+"label": "emergency"
+},
+{
+"text": "My dad has a pain in his chest that goes to his back and he says it feels like tearing",
+"label": "emergency"
+},
+{
+"text": "My leg is swollen and painful and now I suddenly cannot catch my breath",
+"label": "emergency"
+},
+{
+"text": "We were pulled out of the canal and my cousin is coughing and turning blue",
+"label": "emergency"
+},
+{
+"text": "My baby had a fit, his eyes rolled back and he is still not himself",
+"label": "emergency"
+},
+{
+"text": "I was working in the sun all day and now I am confused and my skin is hot and dry",
+"label": "emergency"
+},
+{
+"text": "My daughter's lips are blue and her ribs are pulling in with each breath",
+"label": "emergency"
+},
+{
+"text": "I gave birth yesterday and I am soaking a pad every few minutes",
+"label": "emergency"
+},
+{
+"text": "A dog bit my son on the face and it is bleeding a lot",
+"label": "emergency"
+},
+{
+"text": "Something splashed in my eye at the factory and I cannot see from it",
+"label": "emergency"
+},
+{
+"text": "I can see the bone in my leg after falling from the motorbike",
+"label": "emergency"
+},
+{
+"text": "My stomach is hard like a board and I cannot stand up straight from the pain",
+"label": "emergency"
+},
+{
+"text": "My uncle was stabbed near the shop and he is losing blood",
+"label": "emergency"
+},
+{
+"text": "I took all of my mother's sleeping tablets an hour ago",
+"label": "emergency"
+},
+{
+"text": "My heart is beating extremely fast, I am about to pass out and my chest hurts",
+"label": "emergency"
+},
+{
+"text": "abbu ko seene mein bohat dard hai aur paseena aa raha hai",
+"label": "emergency"
+},
+{
+"text": "ammi achanak gir gayin aur jawab nahi de rahin",
+"label": "emergency"
+},
+{
+"text": "bachay ka saans ruk raha hai aur hont neelay ho gaye hain",
+"label": "emergency"
+},
+{
+"text": "bhai ne zehreeli dawa pee li hai",
+"label": "emergency"
+},
+{
+"text": "behan ko daura par raha hai aur ruk nahi raha",
+"label": "emergency"
+},
+{
+"text": "saanp ne kaat liya hai aur paon sooj raha hai",
+"label": "emergency"
+},
+{
+"text": "dadi ka munh terha ho gaya hai aur baat nahi kar sakti",
+"label": "emergency"
+},
+{
+"text": "khoon band nahi ho raha, bohat gehra zakhm hai",
+"label": "emergency"
+},
+{
+"text": "biwi hamla hai aur bohat khoon aa raha hai",
+"label": "emergency"
+},
+{
+"text": "main apni jaan lena chahta hoon",
+"label": "emergency"
+},
+{
+"text": "bijli ka jhatka laga hai aur woh behosh hai",
+"label": "emergency"
+},
+{
+"text": "gale mein kuch phans gaya hai, saans nahi aa rahi",
+"label": "emergency"
+},
+{
+"text": "khoon ki ulti hui hai abhi",
+"label": "emergency"
+},
+{
+"text": "chhat se gir gaya hai aur hil nahi raha",
+"label": "emergency"
+},
+{
+"text": "bachi ne tezaab pee liya",
+"label": "emergency"
+},
+{
+"text": "bukhar 105 hai aur bachi behki behki baatein kar rahi hai",
+"label": "emergency"
+},
+{
+"text": "mera dil doob raha hai aur baazu mein dard hai",
+"label": "emergency"
+},
+{
+"text": "he turned grey and stopped answering me",
+"label": "emergency"
+},
+{
+"text": "she is gasping and cannot finish a sentence",
+"label": "emergency"
+},
+{
+"text": "his skin is cold and he is barely awake",
+"label": "emergency"
+},
+{
+"text": "her throat is closing after the injection",
+"label": "emergency"
+},
+{
+"text": "i want to jump, i cannot take this any more",
+"label": "emergency"
+},
+{
+"text": "i cannot feel my legs after the fall",
+"label": "emergency"
+},
+{
+"text": "blood is pouring from his nose and mouth after the accident",
+"label": "emergency"
+},
+{
+"text": "he is foaming at the mouth and shaking",
+"label": "emergency"
+},
+{
+"text": "my son is allergic to peanuts",
+"label": "not_emergency"
+},
+{
+"text": "i am allergic to sulfa drugs",
+"label": "not_emergency"
+},
+{
+"text": "my father takes aspirin every day",
+"label": "not_emergency"
+},
+{
+"text": "my wife has asthma and uses an inhaler",
+"label": "not_emergency"
+},
+{
+"text": "i have diabetes and high blood pressure",
+"label": "not_emergency"
+},
+{
+"text": "my mother is 65 and has arthritis",
+"label": "not_emergency"
+},
+{
+"text": "my brother is allergic to dust",
+"label": "not_emergency"
+},
+{
+"text": "i take metformin twice a day",
+"label": "not_emergency"
+},
+{
+"text": "she takes thyroid tablets",
+"label": "not_emergency"
+},
+{
+"text": "my husband had an operation last year",
+"label": "not_emergency"
+},
+{
+"text": "i am 30 years old and healthy",
+"label": "not_emergency"
+},
+{
+"text": "my daughter is 4 years old and weighs 16 kg",
+"label": "not_emergency"
+},
+{
+"text": "no allergies and no other medicines",
+"label": "not_emergency"
+},
+{
+"text": "my dad has heart disease and takes his tablets",
+"label": "not_emergency"
+},
+{
+"text": "my grandmother uses a hearing aid",
+"label": "not_emergency"
+},
+{
+"text": "abbu ko sugar hai aur dawa lete hain",
+"label": "not_emergency"
+},
+{
+"text": "ammi ko penicillin se allergy hai",
+"label": "not_emergency"
+},
+{
+"text": "i do not smoke or drink",
+"label": "not_emergency"
+},
+{
+"text": "my child is allergic to milk",
+"label": "not_emergency"
+},
+{
+"text": "i am breastfeeding a six month old",
+"label": "not_emergency"
+},
+{
+"text": "there is a pain in my hand",
+"label": "not_emergency"
+},
+{
+"text": "i have pain in my foot since yesterday",
+"label": "not_emergency"
+},
+{
+"text": "my elbow hurts when i bend it",
+"label": "not_emergency"
+},
+{
+"text": "my finger joint is sore",
+"label": "not_emergency"
+},
+{
+"text": "haath mein dard hai",
+"label": "not_emergency"
+}
+]
+}

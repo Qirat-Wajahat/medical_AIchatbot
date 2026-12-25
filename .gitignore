@@ -54,3 +54,6 @@ test_output/
 
 .vercel
 .env*
+
+# Downloaded training datasets (python -m app.training.download_datasets)
+data/external/

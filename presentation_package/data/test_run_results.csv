@@ -1,0 +1,3 @@
+﻿result,tests,share_percent,total_tests,run_date,command
+Passed,460,100.0,460,2026-12-25,.venv\Scripts\python.exe -m app.tools.run_tests
+Failed,0,0.0,460,2026-12-25,.venv\Scripts\python.exe -m app.tools.run_tests

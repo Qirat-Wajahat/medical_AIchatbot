@@ -109,6 +109,27 @@
       "authorization": {"status": "not_authorized", "authorized_by": null, "registration": null, "date": null}
     },
     {
+      "id": "adult_muscle_strain",
+      "title": "Muscle or joint strain",
+      "applies_to_patterns": ["muscle_strain"],
+      "eligibility": {"min_age_years": 18, "max_age_years": null, "exclude_pregnancy": true},
+      "requirements": {"patient_information": ["name", "age"], "clinical_findings": ["onset"], "medicine_safety": ["allergies", "illness_medicines", "regular_medicines", "conditions"], "pregnancy": "required", "breastfeeding": "required", "weight": "not_required", "clinician_review": "required"},
+      "supportive_care": [
+        "Rest the painful part and avoid the movement that brings the pain on for 2 to 3 days.",
+        "Hold an ice pack wrapped in a towel on it for up to 20 minutes every 2 to 3 hours.",
+        "Keep it raised when you can. Avoid heat and massage for the first couple of days.",
+        "Start moving it gently again once movement no longer stops you with pain."
+      ],
+      "medicine_options": [
+        {"ingredient": "paracetamol", "purpose": "First choice to ease the pain", "formulation": null, "strength": null, "route": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null, "max_dose": null, "monitoring": null},
+        {"ingredient": "ibuprofen", "purpose": "For pain with swelling, if NSAIDs suit you; also sold as a gel for the skin", "formulation": null, "strength": null, "route": null, "dose": null, "frequency": null, "timing": null, "interval": null, "duration": null, "max_dose": null, "monitoring": null}
+      ],
+      "not_recommended": ["Strenuous exercise or heavy lifting with the painful part until it has settled."],
+      "follow_up": ["See a doctor if it gets worse, or is not better after treating it yourself. Most strains feel better within 2 weeks."],
+      "sources": ["NHS: Sprains and strains"],
+      "authorization": {"status": "not_authorized", "authorized_by": null, "registration": null, "date": null}
+    },
+    {
       "id": "adult_allergic_rhinitis",
       "title": "Sneezing, runny or blocked nose without fever",
       "applies_to_patterns": ["allergic_rhinitis"],

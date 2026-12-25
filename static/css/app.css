@@ -157,6 +157,7 @@ a { color: var(--accent); }
 }
 .btn-ghost:hover { background: var(--surface-3); border-color: var(--accent-ring); color: var(--text); }
 .btn-ghost svg { width: 16px; height: 16px; }
+.btn-ghost .only-small { display: none; }
 
 /* ---------- Conversation ---------- */
 
@@ -196,6 +197,10 @@ a { color: var(--accent); }
 .chat-row-bot { justify-content: flex-start; align-items: flex-start; }
 
 .chat-row.is-new { animation: rise .28s var(--ease) both; }
+.chat-row-user.is-new { animation: pop .42s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 100% 100%; }
+@keyframes pop { from { opacity: 0; transform: translateY(26px) scale(.82); } to { opacity: 1; transform: none; } }
+.chat-row-bot.is-typing .avatar { animation: sway 1.3s ease-in-out infinite; }
+.chat-row-bot.is-urgent .chat-text { padding: 12px 14px; border: 1px solid var(--danger-border); border-radius: var(--radius-md); background: var(--danger-soft); }
 
 @keyframes rise {
     from { opacity: 0; transform: translateY(6px); }
@@ -240,12 +245,32 @@ a { color: var(--accent); }
     margin-bottom: 4px;
 }
 
+/* Which model wrote the reply, or that a local template did */
+.reply-source {
+    display: inline-block;
+    margin-left: 6px; padding: 1px 8px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: 0.72rem; font-weight: 500; letter-spacing: 0;
+}
+.reply-source.is-groq { background: var(--accent-soft); color: var(--text-soft); }
+.reply-source.is-limit, .ai-status.is-limit { background: rgba(229, 172, 72, 0.14); border-color: rgba(229, 172, 72, 0.45); color: #f0cf8e; }
+.ai-status {
+    max-width: 760px; margin: 0 auto 8px; padding: 6px 12px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-3); color: var(--text-soft);
+    font-size: 0.8rem; text-align: center;
+}
+.ai-status[hidden] { display: none; }
+
 /* Rich bot content */
 .chat-text { max-width: var(--reading); }
 .chat-text > :first-child, .chat-text .answer > :first-child { margin-top: 0; }
 .chat-text > :last-child, .chat-text .answer > :last-child { margin-bottom: 0; }
 .chat-text p { margin: 0 0 0.7em; }
 .chat-text div + div { margin-top: 0.35rem; }
+.chat-text h6 { margin: 14px 0 4px; font-size: 0.95rem; }
 .chat-text h5 {
     margin: 1.05em 0 0.4em;
     font-size: 0.8rem;
@@ -293,7 +318,7 @@ a { color: var(--accent); }
     font-size: 0.82rem;
 }
 
-/* Medicine catalogue cards (markup from services/response_formatter.py) */
+/* Medicine catalogue cards (markup from app/conversation/response_formatter.py) */
 .medicine-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -368,10 +393,11 @@ a { color: var(--accent); }
     text-align: center;
 }
 .welcome-mark {
-    width: 56px; height: 56px; margin: 0 auto 18px;
-    border-radius: 16px;
-    display: grid; place-items: center;
+    width: 84px; margin: 0 auto 14px;
+    animation: float 4.5s ease-in-out infinite;
 }
+@keyframes float { 0%, 100% { transform: none; } 50% { transform: translateY(-7px); } }
+.welcome-mark:hover .anna-bot { animation: hop .55s cubic-bezier(.3, 1.4, .5, 1) 2; }
 .welcome h1 {
     margin: 0 0 8px;
     font-size: clamp(1.45rem, 3.2vw, 1.9rem);
@@ -403,11 +429,17 @@ a { color: var(--accent); }
     cursor: pointer;
     transition: border-color .2s var(--ease), background-color .2s var(--ease), transform .2s var(--ease);
 }
-.prompt-card:hover {
+.prompt-card { animation: rise .5s var(--ease) both; }
+.prompt-card:nth-child(2) { animation-delay: .07s; }
+.prompt-card:nth-child(3) { animation-delay: .14s; }
+.prompt-card:nth-child(4) { animation-delay: .21s; }
+.prompt-card:hover, .prompt-card:focus-visible {
     border-color: var(--accent-ring);
     background: var(--surface-2);
-    transform: translateY(-1px);
+    transform: translateY(-3px);
 }
+.prompt-card:hover .prompt-icon svg { animation: wiggle .5s ease-in-out; }
+@keyframes wiggle { 0%, 100% { transform: none; } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
 .prompt-icon {
     flex: 0 0 auto;
     width: 34px; height: 34px;
@@ -431,37 +463,140 @@ a { color: var(--accent); }
 
 /* ---------- Composer ---------- */
 
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
 .composer-wrap {
     flex: 0 0 auto;
-    padding: 10px clamp(12px, 3vw, 24px) max(10px, env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(to top, var(--bg) 70%, transparent);
+    padding: 4px clamp(12px, 3vw, 24px) calc(clamp(12px, 2.6vh, 26px) + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, var(--bg) 75%, transparent);
 }
 
+.composer-dock { position: relative; max-width: 720px; margin: 0 auto; }
+
+/* A slim pill that floats above the bottom edge. The border is a gradient that turns while Anna thinks. */
 .composer {
-    max-width: var(--content);
-    margin: 0 auto;
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 5px;
+    border: 1.5px solid transparent;
+    border-radius: 27px;
+    background:
+        linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+        conic-gradient(from var(--turn), rgba(160, 190, 210, .28), rgba(160, 190, 210, .14), rgba(160, 190, 210, .28)) border-box;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    transition: box-shadow .25s var(--ease), transform .25s var(--ease);
+}
+.composer.is-tall { align-items: flex-end; border-radius: 20px; }
+.composer:focus-within, .is-thinking .composer {
+    background:
+        linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+        conic-gradient(from var(--turn), #3cc8b4, #4f9df0 25%, #a98bf5 50%, #f2a6c4 72%, #3cc8b4) border-box;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38), 0 0 26px rgba(60, 200, 180, 0.16);
+}
+.composer:focus-within { animation: turn 9s linear infinite; }
+.is-thinking .composer { animation: turn 1.8s linear infinite; }
+@keyframes turn { to { --turn: 360deg; } }
+
+/* Heartbeat behind the text: one beat while typing, steady while thinking */
+.pulse-line {
+    position: absolute; inset: 4px 52px 4px 50px; z-index: 0;
+    width: calc(100% - 102px); height: calc(100% - 8px); max-height: 40px;
+    pointer-events: none; opacity: 0; transition: opacity .4s;
+}
+.pulse-line path {
+    fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke;
+    stroke-dasharray: 38 62; stroke-dashoffset: 38;
+}
+.composer.is-beating .pulse-line { opacity: .26; }
+.is-thinking .pulse-line { opacity: .5; }
+.composer.is-beating .pulse-line path { animation: pulse-run 1.1s linear infinite; }
+.is-thinking .pulse-line path { animation: pulse-run 1.6s linear infinite; }
+@keyframes pulse-run { to { stroke-dashoffset: -62; } }
+
+.composer-note { margin: 7px auto 0; text-align: center; font-size: 0.72rem; line-height: 1.35; color: var(--text-muted); }
+.composer-note a { color: var(--text-soft); }
+
+/* ---------- Anna, the moving robot ---------- */
+
+.anna-bot { --bot-face: var(--surface-3); display: block; width: 100%; color: #a9bac8; overflow: visible; }
+.bot-eyes { color: var(--accent); transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform .12s ease-out; }
+.bot-eyes circle { transform-box: fill-box; transform-origin: center; animation: eye-blink 5.2s infinite; }
+@keyframes eye-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.bot-light { fill: var(--accent); stroke: none; }
+
+/* She peeks over the message box once the conversation has started. */
+.anna-peek {
+    position: absolute; left: 26px; top: 0; width: 42px;
+    transform: translateY(8px); opacity: 0; pointer-events: none;
+    transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), opacity .2s;
+}
+body:has(.has-conversation) .anna-peek { transform: translateY(-20px); opacity: 1; }
+body:has(.has-conversation) .composer-wrap { padding-top: 26px; }
+body:has(.has-conversation) .composer-dock:focus-within .anna-peek { transform: translateY(-26px); }
+.anna-peek[data-mood="thinking"] .anna-bot { animation: sway 1.3s ease-in-out infinite; transform-origin: 50% 100%; }
+.anna-peek[data-mood="thinking"] .bot-light { animation: light .65s infinite alternate; }
+.anna-peek[data-mood="happy"] .anna-bot { animation: hop .55s cubic-bezier(.3, 1.4, .5, 1) 2; }
+@keyframes sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes hop { 0%, 100% { transform: none; } 45% { transform: translateY(-11px) rotate(4deg); } }
+@keyframes light { from { opacity: .25; } to { opacity: 1; filter: drop-shadow(0 0 4px var(--accent)); } }
+
+.spark {
+    position: absolute; left: 50%; top: 40%; pointer-events: none;
+    font: 700 13px/1 var(--font); color: var(--accent);
+    animation: spark .75s var(--ease) both;
+}
+.spark:nth-of-type(2n) { color: #f2a6c4; }
+@keyframes spark {
+    from { opacity: 1; transform: translate(-50%, 0) scale(.5); }
+    to { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--y)) scale(1.15) rotate(25deg); }
+}
+
+.photo-preview {
+    max-width: 720px;
+    margin: 0 auto 8px;
+    padding: 8px 12px;
     display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    padding: 8px 8px 8px 18px;
-    border-radius: var(--radius-xl);
-    background: var(--surface-2);
+    align-items: center;
+    gap: 12px;
     border: 1px solid var(--border-strong);
-    box-shadow: var(--shadow);
-    transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    color: var(--text-soft);
+    font-size: 0.82rem;
 }
-.composer:hover { border-color: rgba(160, 190, 210, 0.3); }
-.composer:focus-within {
-    border-color: var(--accent-ring);
-    box-shadow: var(--shadow), 0 0 0 4px var(--accent-soft);
+.photo-preview[hidden] { display: none; }
+.photo-preview img {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
 }
+.photo-preview-copy { min-width: 0; display: grid; }
+.photo-preview-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo-preview-copy span { color: var(--text-muted); }
+.photo-remove {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    margin-left: auto;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-soft);
+    font: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+.photo-remove:hover { color: var(--text); border-color: var(--accent-ring); }
 
 .composer textarea {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 40px;
-    max-height: 180px;
-    padding: 9px 0;
+    position: relative; z-index: 1;
+    min-height: 36px;
+    max-height: 160px;
+    padding: 6px 4px;
     resize: none;
     border: 0;
     outline: none;
@@ -470,22 +605,43 @@ a { color: var(--accent); }
     font: inherit;
     line-height: 1.5;
 }
-.composer textarea::placeholder { color: var(--text-muted); }
+.composer textarea::placeholder { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.attach-btn {
+    position: relative; z-index: 1;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-soft);
+    cursor: pointer;
+    transition: background-color .18s var(--ease), color .18s var(--ease), transform .25s cubic-bezier(.3, 1.8, .5, 1);
+}
+.attach-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); transform: rotate(-8deg) scale(1.06); }
+.attach-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.attach-btn svg { width: 18px; height: 18px; }
 
 .send-btn {
+    position: relative; z-index: 1;
     flex: 0 0 auto;
-    width: 40px; height: 40px;
-    border-radius: 13px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
     border: 0;
     display: grid; place-items: center;
     background: var(--accent);
     color: #04201c;
     cursor: pointer;
-    transition: background-color .18s var(--ease), transform .12s var(--ease), opacity .18s var(--ease);
+    transition: background-color .18s var(--ease), transform .25s cubic-bezier(.3, 1.8, .5, 1);
 }
 .send-btn svg { width: 18px; height: 18px; }
-.send-btn:hover:not(:disabled) { background: #52d6c3; }
-.send-btn:active:not(:disabled) { transform: scale(0.95); }
+.send-btn:hover:not(:disabled) { background: #52d6c3; transform: scale(1.08); }
+.send-btn:hover:not(:disabled) .icon-send { animation: lift .5s var(--ease); }
+@keyframes lift { 0% { transform: none; opacity: 1; } 45% { transform: translateY(-14px); opacity: 0; } 46% { transform: translateY(14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.send-btn:active:not(:disabled) { transform: scale(0.9); }
 .send-btn:disabled { background: var(--surface-3); color: var(--text-muted); cursor: not-allowed; }
 .send-btn .spinner { display: none; }
 .send-btn.is-loading .icon-send { display: none; }
@@ -499,7 +655,15 @@ a { color: var(--accent); }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------- Consultation card (markup from services/consultation_report.py) ---------- */
+@media (max-width: 520px) {
+    .photo-preview { margin-inline: 2px; }
+    .photo-preview-copy span { max-width: 28ch; }
+    .composer { gap: 2px; }
+    .anna-peek { left: 20px; width: 36px; }
+    .composer-note { font-size: 0.68rem; }
+}
+
+/* ---------- Consultation card (markup from app/clinical/consultation_report.py) ---------- */
 
 .chat-text .consult-note {
     padding: 9px 12px;
@@ -602,7 +766,7 @@ a { color: var(--accent); }
 .consult-med-image-fallback[hidden] { display: none !important; }
 .consult-medicine-body { padding: 11px 12px 12px; }
 .consult-medicine-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.consult-medicine-heading h6 { margin: 0; }
+.consult-medicine-heading h6 { margin: 0; font-size: 0.98rem; }
 .consult-medicine-purpose { margin: 6px 0; color: var(--text-soft); font-size: 0.86rem; }
 .consult-medicine-label { display: block; margin: 8px 0 3px; color: var(--text-muted); font-size: 0.76rem;
                          font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -637,6 +801,7 @@ a { color: var(--accent); }
 
 @media (max-width: 720px) {
     body { font-size: 15px; }
+    .composer textarea { font-size: 16px; line-height: 1.45; }      /* smaller text makes iPhones zoom in */
     .status-pill { display: none; }
     .prompt-grid { grid-template-columns: 1fr; }
     .chat-thread { padding-top: 18px; gap: 18px; }
@@ -647,9 +812,19 @@ a { color: var(--accent); }
     .consult-facts dd { margin-bottom: 4px; }
 }
 
+/* Phones held sideways and short windows: keep the room for the conversation */
+@media (max-height: 480px) {
+    .app-header-inner { padding-block: 6px; }
+    .composer-note, .anna-peek, .welcome-mark { display: none; }
+    body:has(.has-conversation) .composer-wrap { padding-top: 4px; }
+    .composer-wrap { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .composer textarea { max-height: 84px; }
+}
+
 @media (max-width: 420px) {
     .brand-tagline { display: none; }
     .btn-ghost .btn-label { display: none; }
+    .btn-ghost .only-small { display: block; }
     .btn-ghost { width: 36px; padding: 0; justify-content: center; }
     .welcome-lead { margin-bottom: 18px; }
     .prompt-card { padding: 12px 14px; }

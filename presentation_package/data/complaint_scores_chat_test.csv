@@ -1,0 +1,24 @@
+﻿condition,precision,recall,f1,messages
+allergy,0.667,1.0,0.8,4
+arthritis,1.0,1.0,1.0,4
+bronchial asthma,1.0,1.0,1.0,4
+cervical spondylosis,1.0,1.0,1.0,4
+chicken pox,1.0,0.75,0.857,4
+common cold,1.0,0.75,0.857,4
+dengue,0.8,1.0,0.889,4
+diabetes,1.0,1.0,1.0,4
+drug reaction,1.0,1.0,1.0,4
+fungal infection,1.0,0.75,0.857,4
+gastroenteritis,1.0,0.5,0.667,4
+gastroesophageal reflux disease,1.0,0.5,0.667,4
+hypertension,1.0,0.25,0.4,4
+impetigo,0.8,1.0,0.889,4
+jaundice,1.0,1.0,1.0,4
+malaria,0.667,1.0,0.8,4
+migraine,0.75,0.75,0.75,4
+peptic ulcer disease,0.667,1.0,0.8,4
+pneumonia,1.0,1.0,1.0,4
+psoriasis,0.8,1.0,0.889,4
+typhoid,0.8,1.0,0.889,4
+urinary tract infection,1.0,1.0,1.0,4
+varicose veins,1.0,1.0,1.0,4

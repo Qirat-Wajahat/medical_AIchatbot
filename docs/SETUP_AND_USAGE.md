@@ -1,75 +1,99 @@
-# Setup and Usage
+# Setup and usage
 
-## Requirements
+You need Python 3.10 or later. Run every command from the project folder.
 
-- Python 3.10 or later.
-- pip.
-- Internet access for optional NLTK downloads and, if enabled, Groq API calls.
-
-The repository declares Flask, NLTK, Gunicorn, and python-dotenv in `requirements.txt`. Gunicorn is intended for Linux/macOS deployments. Use Flask's development server on Windows.
-
-## Install
-
-From the repository root in PowerShell:
+## Install and start
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m app
 ```
 
-The application attempts best-effort NLTK resource downloads during initialization. If downloads are unavailable, set `DISABLE_NLTK_DOWNLOADS=1`; the preprocessor falls back to a small tokenizer, though active symptom analysis does not call that preprocessor.
+Open `http://127.0.0.1:5000`. Add your Groq key to `.env` for the AI physician and photos; without it the app still works on its rules and trained models. Never commit `.env`.
 
-## Run and test
+## Settings (`.env`)
+
+| Name | Default | Meaning |
+|---|---|---|
+| `FLASK_SECRET_KEY` | A key saved in `instance/` | Encrypts the chat cookie. **Required on Vercel or with several servers**, or chats reset |
+| `GROQ_API_KEY` | none | Turns on the AI physician |
+| `GROQ_LLM_ENABLED` | `1` | `0` keeps everything on the server |
+| `GROQ_MODEL`, `GROQ_FALLBACK_MODELS` | `openai/gpt-oss-120b`, then `qwen/qwen3.8-27b` and `openai/gpt-oss-20b` | Text models, in order |
+| `GROQ_VISION_MODEL` | `qwen/qwen3.8-27b` | Photo model |
+| `GROQ_REASONING_EFFORT` | `low` | `low`, `medium` or `high` for the `gpt-oss` models |
+| `ANNA_AI_PHYSICIAN` | `1` | `0`: the rules choose the questions |
+| `ANNA_LEARNED_QUESTIONS` | `1` | `0`: no questions learned from `scenarios.txt` |
+| `ANNA_RATE_LIMIT` | `1` | `0`: no limits, for load tests only |
+| `ANNA_BEHIND_PROXY` | `0` | `1` behind an HTTPS proxy: secure cookies and real visitor addresses |
+| `HOST`, `PORT`, `ANNA_THREADS` | `127.0.0.1`, `5000`, `8` | Local server |
+
+## Test
 
 ```powershell
-$env:GROQ_LLM_ENABLED = '0'
-python test_chatbot.py
-python app_flask.py
+python -m app.tools.run_tests
 ```
 
-Open `http://127.0.0.1:5000`. The test command runs the built-in `unittest` suite.
-
-## Optional Groq configuration
-
-Copy `.env.example` to `.env`, add your API key, and set the intended model and timeout. Do not commit `.env` or expose its key in templates or JavaScript.
-
-Groq is enabled when an API key is configured and `GROQ_LLM_ENABLED` is not set to `0`. The normal symptom path can send recent user messages and structured symptom context to an external provider; there is no separate health-topic gate. Disable Groq if this data sharing is not intended.
-
-## Chat usage
-
-Describe the symptoms and when they began. Continue with follow-up details in later turns. The app retains recent conversation context in a signed client-side Flask session cookie.
-
-Catalogue cards are informational matches, not diagnoses or prescriptions. If asked about a specific identifiable catalogue item, the app can display the exact stored `usage` text. It does not personalize or calculate a dose. Consult a qualified healthcare professional for advice; contact local emergency services in an emergency.
-
-## Data and interface customization
-
-- Update product metadata in `data/medicines.json`, reviewing its accuracy and safety before use.
-- Current follow-up questions are selected by deterministic rules. `data/scenarios.txt` is parsed by a legacy helper but not used by the active chat route.
-- UI markup and JavaScript are in `templates/base.html` and `templates/index.html`.
-- `wsgi.py` exposes the app as `application` for WSGI hosts. The repository does not include production worker settings.
-
-## Troubleshooting
-
-### Flask import error
-
-Ensure the same Python environment is used to install and run dependencies:
+This runs every test in parallel without calling Groq. To check the Groq key and connection (uses a few requests):
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app_flask.py
+python -m app.tools.groq_diagnostic
 ```
 
-### NLTK resource download unavailable
+## Train the models again
 
-Set `DISABLE_NLTK_DOWNLOADS=1` before startup to prevent download attempts. The active symptom analyzer does not rely on the NLTK preprocessor.
+The trained models are already in `data/models/`. To rebuild them:
 
-### Port 5000 already in use
+```powershell
+python -m pip install -r app/training/requirements.txt
+python -m app.training.download_datasets
+python -m app.training.train_models
+```
 
-Stop the process using the port or change the development port in the `app.run` call at the end of `app_flask.py`.
+This trains all three models and then scores them (about a minute in total). Other commands:
 
-### Gunicorn on Windows
+| Command | What it does |
+|---|---|
+| `python -m app.training.evaluate_models` | Only the scores, confusion matrices and charts 09 to 14 |
+| `python -m app.training.evaluate_groq` | Scores the Groq models on the same messages (6 requests per model) |
+| `python -m app.training.generate_chat_messages` | Asks Groq for new practice messages (about 14 requests); add `--english` for the English set |
 
-Gunicorn is not the Windows development server. Run `python app_flask.py` locally; perform Gunicorn deployment tests on a supported Linux/macOS environment.
+[Models and data](MODELS_AND_DATA.md#retrain-or-keep-them) explains when retraining is worth it.
 
+The download is about 176 MB and goes to `data/external/`, which git ignores.
+
+## Clinician portal
+
+Open `/clinician/login`. There are no default accounts. Create one on the server; the password is asked for at a hidden prompt:
+
+```powershell
+python -m app.tools.manage_clinicians create --username your-username --name "Clinician Name" --council PMDC --registration YOUR-REGISTRATION
+```
+
+After checking the registration with the council yourself, record it:
+
+```powershell
+python -m app.tools.manage_clinicians verify --username your-username --by "Administrator Name"
+```
+
+## Deploy
+
+**Vercel** finds the Flask app in `app/` by itself. Set `FLASK_SECRET_KEY` and `GROQ_API_KEY` in the project's environment variables first. Vercel does not keep local files, so the prescription database needs a server with a disk. `npx vercel deploy` makes a preview and `npx vercel deploy --prod` updates the live site (last done on 2026-12-25). The preview has no Groq key unless you add one for the Preview environment.
+
+**Linux server** (this command was not run after the reorganisation):
+
+```bash
+gunicorn -c app/server/gunicorn_conf.py app.wsgi:application
+```
+
+## Problems
+
+| Problem | Fix |
+|---|---|
+| Port 5000 is in use | `$env:PORT = '5050'`, then start again |
+| "Local template · Groq limit reached" | All Groq models are out of quota. The notice above the message box says when to try again |
+| "The AI model could not answer just now" | Groq was busy, or its answer failed the safety checks. Send the message again |
+| Chats reset between messages on a server | Set the same `FLASK_SECRET_KEY` for every process |
+| `ModuleNotFoundError: app` | Run the command from the project folder |

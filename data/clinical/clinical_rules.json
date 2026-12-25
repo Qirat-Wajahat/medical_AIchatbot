@@ -136,6 +136,7 @@
         "slurred speech",
         "trouble (?:speaking|talking)",
         "face droop\\w*",
+        "one-sided weakness",
         "can'?t (?:speak|talk) properly"
       ],
       "soft": [],
@@ -145,6 +146,9 @@
     "thunderclap_headache": {
       "label": "a sudden, very severe headache that came on within a minute or so",
       "short": "a sudden, very severe headache",
+      "requires_any_symptom": [
+        "headache"
+      ],
       "urgency": "emergency",
       "screenable": false,
       "question": "Did this headache come on suddenly and reach its worst within a minute or so, like a thunderclap?",
@@ -667,7 +671,8 @@
             "body aches",
             "headache",
             "rash",
-            "fatigue"
+            "fatigue",
+            "limb or joint pain"
           ],
           "min_onset_days": 2,
           "why": "WHO dengue warning signs (bleeding, bruising) usually appear after several days of fever; for a fever of a day or less with ordinary flu-like symptoms the sign is listed in the safety-net advice instead of asked. Needs clinician review for local (Pakistan) use."
@@ -1076,10 +1081,11 @@
           "body aches",
           "headache",
           "rash",
-          "fatigue"
+          "fatigue",
+          "limb or joint pain"
         ]
       ],
-      "explanation": "Where dengue is common, fever with headache or body aches can be dengue. It cannot be confirmed or excluded from symptoms; a blood test is needed.",
+      "explanation": "Where dengue is common, fever with headache, body aches or joint pain can be dengue. It cannot be confirmed or excluded from symptoms; a blood test is needed.",
       "evaluation": "A doctor may advise blood tests, such as a complete blood count and a dengue NS1 antigen test, especially if the fever continues for more than two days.",
       "warning_signs": [
         "Severe abdominal pain or repeated vomiting",
@@ -1092,7 +1098,25 @@
           "text": "Until dengue has been ruled out, NSAID painkillers such as ibuprofen and aspirin should be avoided because they can increase bleeding risk."
         }
       ],
-      "source": "WHO: Dengue and severe dengue; CDC: Dengue clinical guidance"
+      "source": "WHO: Dengue and severe dengue; CDC: Dengue clinical guidance",
+      "test_after_days": 2
+    },
+    {
+      "id": "malaria",
+      "label": "Malaria, which needs to be ruled out where malaria is common, such as in parts of Pakistan",
+      "requires_all": [
+        "fever",
+        "chills"
+      ],
+      "explanation": "Where malaria is common, fever with chills can be malaria. It cannot be confirmed or excluded from symptoms; a blood test is needed.",
+      "evaluation": "A doctor may advise a malaria blood test (a blood film or rapid test) soon, because malaria needs early treatment.",
+      "warning_signs": [
+        "Confusion, unusual drowsiness or a fit",
+        "Difficulty breathing",
+        "Dark urine or yellow eyes or skin"
+      ],
+      "test_after_days": 2,
+      "source": "WHO: Malaria fact sheet"
     },
     {
       "id": "viral_sore_throat",
@@ -1355,6 +1379,31 @@
         "A rash that does not fade when a glass is pressed on it"
       ],
       "source": "NHS: Rashes in adults (nhs.uk/conditions/rashes)"
+    },
+    {
+      "id": "muscle_strain",
+      "label": "A muscle or tendon strain, or overuse of a joint",
+      "requires_all": [
+        "limb or joint pain"
+      ],
+      "excludes_any": [
+        "fever",
+        "flu-like illness",
+        "body aches",
+        "rash",
+        "chest pain",
+        "trouble breathing"
+      ],
+      "explanation": "New pain in one arm, hand, leg or foot is most often a strain or overuse, for example from lifting, typing, writing or sport.",
+      "evaluation": "A doctor can examine the joint and decide whether an X-ray is needed, especially after a fall or a blow.",
+      "warning_signs": [
+        "Severe pain after an injury, a joint that looks out of shape, or being unable to move it or put weight on it",
+        "New numbness, weakness, or a cold, pale or blue hand or foot",
+        "A hot, red or swollen joint, or fever with the pain",
+        "One calf or arm that becomes swollen, warm and painful",
+        "Arm, shoulder or jaw pain with chest tightness, sweating or trouble breathing"
+      ],
+      "source": "NHS: Sprains and strains (nhs.uk/conditions/sprains-and-strains)"
     }
   ],
   "general_warning_signs": [

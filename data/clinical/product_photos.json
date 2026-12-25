@@ -1,0 +1,977 @@
+{
+ "meta": {
+  "purpose": "Example packs for medicines the AI model may name. Presentation only: a photo never means the medicine is suitable.",
+  "selection_rule": "The generic name printed on the pack in the photo was read and matches the entry (checked by Claude on 2026-12-25). Products that failed that check were left out, for example Scabion for permethrin. A photo is used only for the same way of taking the medicine (route).",
+  "review_status": "needs_pharmacist_review",
+  "sources": "'product' entries are rows of data/medicines.json. Others were added on 2026-12-25 from the product pages of two Pakistani pharmacies (dvago.pk, dawaai.pk) and, where neither had one, from DailyMed (US National Library of Medicine). US packs are labelled as such. 'front_panel' cuts the front out of a flat carton drawing: left, top, right, bottom as fractions.",
+  "rejected": "Buscopan Plus and Hydryllin DM (two medicines in one), Duofilm (16.7% wart paint, unsafe to show for acne), the Isotrol cream page (its photo is Tibolone tablets), Scabion for permethrin (it is crotamiton), vitamin D products of 200,000 IU (Delife, Sunny D Insta: single high doses, far above the NHS daily limit of 4,000 IU).",
+  "image_hosts": [
+   "dvago-assets.s3.ap-southeast-1.amazonaws.com",
+   "product.dawaai.pk",
+   "dailymed.nlm.nih.gov"
+  ]
+ },
+ "medicines": {
+  "adapalene": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Adapco Gel 15G"
+    }
+   ]
+  },
+  "azelaic acid": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Skinoren Cream 10G"
+    }
+   ]
+  },
+  "tretinoin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Skin A Cream 10G"
+    }
+   ]
+  },
+  "clindamycin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Clinda Derm Gel 10G"
+    }
+   ]
+  },
+  "loratadine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Lorin-Nsa Tablets 10Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "esomeprazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Nexum Capsules 20Mg (1 Strip = 7 Capsules)"
+    }
+   ]
+  },
+  "hypromellose": {
+   "also_called": [
+    "artificial tears",
+    "lubricant eye drops",
+    "lubricating eye drops"
+   ],
+   "products": [
+    {
+     "route": "eye",
+     "product": "Tearkool Eye Drops 0.3% 10Ml"
+    }
+   ]
+  },
+  "miconazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Daktarin Topical Cream 10G"
+    }
+   ]
+  },
+  "terbinafine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Terbiderm Cream 10G"
+    },
+    {
+     "route": "oral",
+     "product": "Lamisil Tablets 250Mg (1 Box = 1 Strip)(1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "crotamiton": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Scabion Cream 20G"
+    }
+   ]
+  },
+  "xylometazoline": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "nose",
+     "product": "Xynosine Nasal Spray 15Ml"
+    }
+   ]
+  },
+  "loperamide": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Imodium Capsules 2Mg (1 Strip = 10 Capsules)"
+    }
+   ]
+  },
+  "lactulose": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Duphalac 240Ml Syrup 66.7G/100Ml"
+    }
+   ]
+  },
+  "ispaghula": {
+   "also_called": [
+    "ispaghol",
+    "psyllium",
+    "isabgol"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Ispaghol Classic Sachet"
+    }
+   ]
+  },
+  "famotidine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Famopsin Tablets 40Mg (1 Box = 1 Strip)(1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "antacid": {
+   "also_called": [
+    "aluminium hydroxide",
+    "aluminum hydroxide",
+    "magnesium hydroxide"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Dijex Mp Mixed Fruit Suspension 120Ml"
+    }
+   ]
+  },
+  "domperidone": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Motilium Tablets 10Mg (1 Box = 3 Strips ) (1 Strip = 20 Tablets)"
+    }
+   ]
+  },
+  "ondansetron": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Onset Tablets 8Mg (1 Box = 1 Strip)(1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "chloramphenicol": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "eye",
+     "product": "Optachlor Eye Drops 0.5% 10Ml"
+    }
+   ]
+  },
+  "fusidic acid": {
+   "also_called": [
+    "sodium fusidate"
+   ],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Fusiderm Cream 15G"
+    }
+   ]
+  },
+  "mupirocin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Mupir Ointment 30G"
+    }
+   ]
+  },
+  "chlorhexidine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "mouth",
+     "product": "Enziclor Mouth Wash 240Ml"
+    }
+   ]
+  },
+  "ketoconazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Nizoral Topical Cream 10G"
+    },
+    {
+     "route": "topical",
+     "product": "Conaz Lotion 60Ml"
+    },
+    {
+     "route": "scalp",
+     "name": "Ketonaz Lotion (for the scalp)",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/15942.jpg",
+     "page": "https://www.dvago.pk/p/ketonaz-lotion-60ml",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "zinc oxide": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Rashnil Cream 50G"
+    }
+   ]
+  },
+  "betahistine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Serc Tablets 16Mg (1 Box = 3 Strips) (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "zinc sulfate": {
+   "also_called": [
+    "zinc sulphate",
+    "zinc supplement"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Zincat-Od 60Ml Syrup 20Mg/5Ml"
+    }
+   ]
+  },
+  "povidone-iodine": {
+   "also_called": [
+    "povidone iodine"
+   ],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Pyodine Topical Solution 10% 450Ml"
+    }
+   ]
+  },
+  "salbutamol": {
+   "also_called": [
+    "albuterol"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Ventolin 120Ml Sugar Free Syrup 2Mg/5Ml"
+    }
+   ]
+  },
+  "montelukast": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Myteka Tablets 10Mg (1 Strip = 7 Tablets)"
+    }
+   ]
+  },
+  "co-amoxiclav": {
+   "also_called": [
+    "amoxicillin clavulanate",
+    "amoxicillin/clavulanate",
+    "amoxicillin/clavulanic acid",
+    "amoxicillin clavulanic acid",
+    "amoxicillin and clavulanic acid"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Augmentin Tablet 625Mg (1 Strip = 6 Tablets)"
+    }
+   ]
+  },
+  "cefixime": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Cefspan Capsules 400Mg (1 Bottle = 5 Capsules)"
+    }
+   ]
+  },
+  "metronidazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Flagyl Tablets 400Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "moxifloxacin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "eye",
+     "product": "Vigamox Eye Drops 0.5% 5Ml"
+    }
+   ]
+  },
+  "ciprofloxacin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Novidat Tablets 500Mg (1 Box = 1 Strip)(1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "betamethasone": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Betnovate Ointment 20G"
+    }
+   ]
+  },
+  "aciclovir": {
+   "also_called": [
+    "acyclovir"
+   ],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Acylex Ointment 5% 5G"
+    }
+   ]
+  },
+  "pantoprazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Zopent Tablets 40Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "sucralfate": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Ulsanic 120Ml Suspension 1G/5Ml"
+    }
+   ]
+  },
+  "ebastine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Kestine 60Ml Liquid 5Mg/5Ml"
+    }
+   ]
+  },
+  "desloratadine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Desora 60Ml Syrup 0.5Mg/Ml"
+    }
+   ]
+  },
+  "levocetirizine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "T-Day Syrup 90Ml"
+    }
+   ]
+  },
+  "fluticasone": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Cutivate Cream 10G"
+    }
+   ]
+  },
+  "tranexamic acid": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Transamin Capsules 500Mg (1 Strip = 10 Capsules)"
+    }
+   ]
+  },
+  "mebeverine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Colofac Tablets 135Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "drotaverine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "No-Spa Forte Tablets 80Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "clarithromycin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Klaricid Ds 60Ml Suspension 250/5Ml"
+    }
+   ]
+  },
+  "albendazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Zentel 10Ml Suspension 100Mg/5Ml"
+    }
+   ]
+  },
+  "mebendazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Vermox 30Ml Suspension 100Mg/5Ml"
+    }
+   ]
+  },
+  "prochlorperazine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Stemetil Tablets 5Mg (1 Strip = 50 Tablets) (1 Box = 6 Strips)"
+    }
+   ]
+  },
+  "dimenhydrinate": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Gravinate Tablets 50Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "saccharomyces boulardii": {
+   "also_called": [
+    "probiotic"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Enflor Sachets 250Mg (1 Box = 10 Sachets)"
+    }
+   ]
+  },
+  "nystatin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "mouth",
+     "product": "Nilstat Drops 50Ml"
+    }
+   ]
+  },
+  "naproxen": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Neoprox Tablets 250Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "folic acid": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Folic Acid Tablets (1 Bottle = 100 Tablets)"
+    }
+   ]
+  },
+  "metformin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Glucophage Tablets 250Mg (1 Strip = 10 Tablets)"
+    }
+   ]
+  },
+  "pheniramine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Avil Syrup 90Ml"
+    }
+   ]
+  },
+  "diclofenac": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Voltral Emulgel 1% 50G"
+    }
+   ]
+  },
+  "benzoyl peroxide": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "name": "Brevoxyl Cream",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/02484-1.jpg",
+     "page": "https://www.dvago.pk/p/brevoxyl-cream-40g",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "salicylic acid": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "name": "The Ordinary Salicylic Acid Solution (for acne)",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/1000000030534.png",
+     "page": "https://www.dvago.pk/p/the-ordinary-salicylic-acid-2-solution-30ml-canada",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "permethrin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "name": "Lotrix Cream",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/212/07889.webp",
+     "page": "https://www.dvago.pk/p/lotrix-cream-30-gm",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "olopatadine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "eye",
+     "name": "Olopat Eye Drops",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/19207.png",
+     "page": "https://www.dvago.pk/p/olopat-eye-5ml-drops-1%E2%80%99s",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "minoxidil": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "name": "Folligro Topical Solution",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/12378.jpg",
+     "page": "https://www.dvago.pk/p/folligro-60ml-1s",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "nitrofurantoin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Nitrofurantoin Tablets (Glitz)",
+     "image": "https://product.dawaai.pk/800/glinit47568_1638334528_1.png",
+     "page": "https://dawaai.pk/medicine/nitrofurantoin-100-mg-tablets-10-x-10s-pack-47568.html",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "carboxymethylcellulose": {
+   "also_called": [
+    "carmellose",
+    "carboxymethyl cellulose"
+   ],
+   "products": [
+    {
+     "route": "eye",
+     "name": "Green Guard Lubricant Eye Drops",
+     "image": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?setid=c3f04fdb-9fc1-797d-e053-2995a90afe80&name=LubricantEyeDrops_GG+%28004%29+5-5-20_1.jpg",
+     "page": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c3f04fdb-9fc1-797d-e053-2995a90afe80",
+     "country": "United States",
+     "front_panel": [
+      0.497,
+      0,
+      0.768,
+      1
+     ]
+    }
+   ]
+  },
+  "simethicone": {
+   "also_called": [
+    "simeticone"
+   ],
+   "products": [
+    {
+     "route": "mouth",
+     "name": "Infacol Drops (for babies)",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/21015.png",
+     "page": "https://www.dvago.pk/p/infacol-55-ml-drops",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "chlorpheniramine": {
+   "also_called": [
+    "chlorphenamine"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Piriton Tablets",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/07924-1.jpg",
+     "page": "https://www.dvago.pk/p/piriton-tablets-1000s",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "dextromethorphan": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Signature Care Cough Relief",
+     "image": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?setid=6f8d78f7-b3ec-43d1-a5a6-60a24e9ab8a8&name=image-01.jpg",
+     "page": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6f8d78f7-b3ec-43d1-a5a6-60a24e9ab8a8",
+     "country": "United States",
+     "front_panel": [
+      0.54,
+      0.2,
+      0.825,
+      0.84
+     ]
+    }
+   ]
+  },
+  "guaifenesin": {
+   "also_called": [
+    "guaiphenesin"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Welmate Mucus Relief",
+     "image": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?setid=5074b172-311b-43e2-e063-6394a90aa70f&name=Screenshot+2026-04-27+131129.jpg",
+     "page": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5074b172-311b-43e2-e063-6394a90aa70f",
+     "country": "United States",
+     "front_panel": [
+      0.01,
+      0.03,
+      0.303,
+      0.97
+     ]
+    }
+   ]
+  },
+  "benzydamine": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "mouth",
+     "name": "Niflam Mouthwash",
+     "image": "https://product.dawaai.pk/800/planif49578_1661945850_1.webp",
+     "page": "https://dawaai.pk/medicine/niflam-mouthwash-250-ml-bottle-49578.html",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "ofloxacin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Oflobid Tablets 200Mg (1 Box = 1 Strip)(1 Strip = 10 Tablets)"
+    },
+    {
+     "route": "eye",
+     "name": "Exocin Eye Drops",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/212/09001.webp",
+     "page": "https://www.dvago.pk/p/exocin-opthalmic-solution",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "doxycycline": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Vibramycin Capsules",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/565/07073.webp",
+     "page": "https://www.dvago.pk/p/vibramycin-capsules-100-mg-120s",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "bisacodyl": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "name": "A+Health Stimulant Laxative",
+     "image": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?setid=4b1f7db3-c6a8-7f6a-e063-6394a90a5829&name=front.jpg",
+     "page": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b1f7db3-c6a8-7f6a-e063-6394a90a5829",
+     "country": "United States",
+     "front_panel": [
+      0,
+      0.03,
+      0.375,
+      0.97
+     ]
+    }
+   ]
+  },
+  "ferrous sulfate": {
+   "also_called": [
+    "ferrous sulphate",
+    "iron sulfate"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Ferrous Sulphate Tablets",
+     "image": "https://product.dawaai.pk/800/albfer1970_1.png",
+     "page": "https://dawaai.pk/medicine/ferrous-sulphate-tablet-1970.html",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "lidocaine": {
+   "also_called": [
+    "lignocaine"
+   ],
+   "products": [
+    {
+     "route": "topical",
+     "name": "Lignocaine Gel (Howards)",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/21177.png",
+     "page": "https://www.dvago.pk/p/lignocaine-gel-15",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "petroleum jelly": {
+   "also_called": [
+    "petrolatum",
+    "white soft paraffin"
+   ],
+   "products": [
+    {
+     "route": "topical",
+     "name": "Vaseline Petroleum Jelly",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/13945.png",
+     "page": "https://www.dvago.pk/p/petroleum-jelly",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "isotretinoin": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Isotretinoin Capsules (Teva)",
+     "image": "https://dailymed.nlm.nih.gov/dailymed/image.cfm?setid=1cf11710-f966-4529-8e08-02175f588bca&name=image-8.jpg",
+     "page": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1cf11710-f966-4529-8e08-02175f588bca",
+     "country": "United States",
+     "front_panel": [
+      0.505,
+      0.17,
+      0.845,
+      0.81
+     ]
+    }
+   ]
+  },
+  "multivitamin": {
+   "also_called": [
+    "multivitamins",
+    "multi vitamin",
+    "multi-vitamin"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Nutrifactor Vitamax One A Day Multi Tablets (1 Bottle = 60 Tablets)"
+    }
+   ]
+  },
+  "vitamin b complex": {
+   "also_called": [
+    "b complex",
+    "b-complex",
+    "vitamin b-complex"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Surbex T Tablets (1 Bottle = 30 Tablets)"
+    }
+   ]
+  },
+  "vitamin d": {
+   "also_called": [
+    "vitamin d3",
+    "cholecalciferol",
+    "colecalciferol"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Nature's Bounty Vitamin D3 1000 IU (25 mcg)",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/13189-1.jpg",
+     "page": "https://www.dvago.pk/p/natures-bounty-vitamin-d3-1000-iu-120-rapid-release-softgels",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "oral rehydration solution": {
+   "also_called": [
+    "oral rehydration salts",
+    "ors"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "product": "Osmolar Ors Powder (1 Box = 20 Sachets)"
+    }
+   ]
+  },
+  "calamine": {
+   "also_called": [
+    "calamine lotion"
+   ],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Calamine Lotion 120Ml"
+    }
+   ]
+  },
+  "emollient": {
+   "also_called": [
+    "emollient ointment"
+   ],
+   "products": [
+    {
+     "route": "topical",
+     "product": "Emocos Emollient 100G"
+    }
+   ]
+  },
+  "saline nasal drops": {
+   "also_called": [
+    "saline nasal spray",
+    "saline nose drops",
+    "sodium chloride nasal drops"
+   ],
+   "products": [
+    {
+     "route": "nose",
+     "name": "Norsaline-P Nasal Drops",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/212/07261.webp",
+     "page": "https://www.dvago.pk/p/norsaline-p-nasal-spray-30-ml",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "alginate": {
+   "also_called": [
+    "sodium alginate",
+    "alginic acid",
+    "gaviscon"
+   ],
+   "products": [
+    {
+     "route": "oral",
+     "name": "Gaviscon Liquid",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/1000000004119.png",
+     "page": "https://www.dvago.pk/p/gaviscon-liquid-120-ml",
+     "country": "Pakistan"
+    }
+   ]
+  },
+  "clotrimazole": {
+   "also_called": [],
+   "products": [
+    {
+     "route": "topical",
+     "name": "Canesten Topical Cream",
+     "image": "https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/07527.jpg",
+     "page": "https://www.dvago.pk/p/canesten-topical-cream-1-10-gm",
+     "country": "Pakistan"
+    }
+   ]
+  }
+ },
+ "without_photo": [
+  "hyoscine"
+ ]
+}

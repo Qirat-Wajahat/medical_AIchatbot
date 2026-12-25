@@ -1,0 +1,6 @@
+"""``python -m app`` serves the application locally."""
+
+from app.main import run
+
+if __name__ == "__main__":
+    run()

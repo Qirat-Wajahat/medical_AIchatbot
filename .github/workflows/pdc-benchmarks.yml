@@ -5,8 +5,8 @@
 #
 # Safety:
 #   * No secrets are referenced. GROQ_API_KEY is forced empty; Groq is either
-#     disabled or replaced by benchmarks/mock_groq.py on 127.0.0.1 (no network).
-#   * Load-test messages are fixed synthetic phrases (benchmarks/loadgen.py).
+#     disabled or replaced by app/benchmarks/mock_groq.py on 127.0.0.1 (no network).
+#   * Load-test messages are fixed synthetic phrases (app/benchmarks/loadgen.py).
 #   * Only benchmark JSON/CSV/text results are uploaded as artifacts.
 #
 # Retrieve results:
@@ -51,13 +51,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: pip install -r requirements.txt -r benchmarks/requirements.txt
+      - run: pip install -r requirements.txt -r app/benchmarks/requirements.txt
       - name: Unit, safety and concurrency tests
-        run: python -m unittest -v
+        run: python -m app.tools.run_tests
       - name: Gunicorn smoke test (2 processes x 2 threads, all workers answer)
         run: |
           ANNA_WORKERS=2 ANNA_THREADS=2 ANNA_BIND=127.0.0.1:8765 FLASK_SECRET_KEY=ci-only \
-            python -m gunicorn -c gunicorn.conf.py wsgi:application &
+            python -m gunicorn -c app/server/gunicorn_conf.py app.wsgi:application &
           GPID=$!
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8765/healthz && break; sleep 0.5; done
           pids=$(for i in $(seq 1 40); do curl -s http://127.0.0.1:8765/healthz; echo; done | python -c "import sys,json; print(len({json.loads(l)['worker_pid'] for l in sys.stdin if l.strip()}))")
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: pip install -r requirements.txt -r benchmarks/requirements.txt
+      - run: pip install -r requirements.txt -r app/benchmarks/requirements.txt
       - name: Runner hardware
         run: |
           mkdir -p out
@@ -96,21 +96,21 @@ jobs:
       - name: Startup time and memory, original vs optimized (Linux)
         if: matrix.groq == 'off'
         run: |
-          python -m benchmarks.startup_profile --app-dir "$RUNNER_TEMP/original" --runs 7 --label original-linux \
+          python -m app.benchmarks.startup_profile --app-dir "$RUNNER_TEMP/original" --runs 7 --label original-linux \
             --disable-nltk-downloads --out out/startup_original_linux.json
-          python -m benchmarks.startup_profile --app-dir . --runs 7 --label optimized-linux \
+          python -m app.benchmarks.startup_profile --app-dir . --runs 7 --label optimized-linux \
             --out out/startup_optimized_linux.json
       - name: "Experiments A-D x users (Groq: ${{ matrix.groq }})"
         run: |
           PRELOAD=0
           if [ "${{ matrix.groq }}" = "off" ]; then PRELOAD=both; fi
-          python -m benchmarks.run_matrix --experiments A,B,C,D --groq "${{ matrix.groq }}" \
+          python -m app.benchmarks.run_matrix --experiments A,B,C,D --groq "${{ matrix.groq }}" \
             --users "$USERS" --duration "$DURATION" --warmup 3 --preload "$PRELOAD" \
             --out out/matrix-${{ matrix.groq }}.jsonl
       - name: Original code under Gunicorn (A, B; Groq off)
         if: matrix.groq == 'off'
         run: |
-          python -m benchmarks.run_matrix --experiments A,B --groq off --users "$USERS" \
+          python -m app.benchmarks.run_matrix --experiments A,B --groq off --users "$USERS" \
             --duration "$DURATION" --warmup 3 --app-dir "$RUNNER_TEMP/original" --app-label original \
             --out out/matrix-original.jsonl
       - uses: actions/upload-artifact@v4
@@ -139,7 +139,7 @@ jobs:
           mkdir -p summary
           cp parts/* summary/ 2>/dev/null || true
           cat parts/matrix-*.jsonl > summary/all-linux.jsonl
-          python -m benchmarks.report summary/all-linux.jsonl --csv summary/all-linux.csv | tee summary/report.txt
+          python -m app.benchmarks.report summary/all-linux.jsonl --csv summary/all-linux.csv | tee summary/report.txt
           { echo '```'; cat summary/report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

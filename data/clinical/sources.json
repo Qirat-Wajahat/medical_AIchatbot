@@ -484,10 +484,40 @@
     {
       "id": "repo_scenarios_txt",
       "path": "data/scenarios.txt",
-      "tier": "E_excluded",
-      "decision": "style_only",
-      "finding": "About 50,000 synthetic doctor-patient dialogues (32 MB) with internal inconsistencies (e.g. an '11-year-old university student').",
-      "allowed_use": "Conversational style reference only. Never clinical evidence, never evaluation ground truth."
+      "tier": "D_evaluation_or_research_dataset",
+      "decision": "training_style_and_questions",
+      "finding": "50,000 synthetic dialogues built from only 10 complaints, 15 questions and 5 conditions (90 distinct exchanges); about two in three answers do not fit their question, and patient details are inconsistent (e.g. an '11-year-old university student').",
+      "allowed_use": "Learning consultation manner and question choice (data/models/scenario_knowledge.json), and 30 distinct patient texts for the complaint classifier. Never clinical evidence."
+    },
+    {
+      "id": "gretel_symptom_to_diagnosis",
+      "path": "data/external/symptom_to_diagnosis (downloaded, not committed)",
+      "tier": "D_evaluation_or_research_dataset",
+      "decision": "train_and_evaluate",
+      "licence": "Apache-2.0",
+      "urls": ["https://huggingface.co/datasets/gretelai/symptom_to_diagnosis"],
+      "finding": "1,065 English symptom descriptions labelled with 22 diagnoses. Wording is generated and labels are not confirmed diagnoses.",
+      "allowed_use": "Training and testing the complaint classifier. Never clinical evidence."
+    },
+    {
+      "id": "ddxplus_english",
+      "path": "data/external/ddxplus (downloaded, not committed)",
+      "tier": "D_evaluation_or_research_dataset",
+      "decision": "train_and_evaluate",
+      "licence": "CC BY 4.0 (Fansi Tchango et al., NeurIPS 2022)",
+      "urls": ["https://huggingface.co/datasets/aai530-group6/ddxplus"],
+      "finding": "Synthetic patients from a rule-based simulator, 49 conditions, North American prevalence. Does not contain dengue, malaria, typhoid or urinary infection.",
+      "allowed_use": "Training and testing the symptom model and its question choice. Never clinical evidence."
+    },
+    {
+      "id": "product_pack_photos",
+      "path": "data/clinical/product_photos.json (links only, no image files)",
+      "tier": "F_presentation_only",
+      "decision": "use_for_recognition",
+      "licence": "Photos belong to the pharmacies and manufacturers; DailyMed labels are supplied by manufacturers. Permission to reuse has not been requested.",
+      "urls": ["https://www.dvago.pk", "https://dawaai.pk", "https://dailymed.nlm.nih.gov"],
+      "finding": "Shop photos can be wrong: one isotretinoin page showed Tibolone tablets. Every pack was checked by eye on 2026-12-25.",
+      "allowed_use": "Showing what a pack looks like. Never evidence that a medicine is suitable."
     },
     {
       "id": "repo_clinical_json",
@@ -496,14 +526,6 @@
       "decision": "keep_pending_review",
       "finding": "AI-compiled from public references, each file marked NOT CLINICIAN-REVIEWED; all four protocols are not authorized and contain no doses.",
       "allowed_use": "Starting content for Phase 3 migration; keeps its unreviewed status until a clinician signs it off."
-    },
-    {
-      "id": "repo_model_pickles",
-      "path": "models/disease_model.pkl, models/vectorizer.pkl",
-      "tier": "E_excluded",
-      "decision": "do_not_load",
-      "finding": "Not loaded by any code; scikit-learn is not installed. Unpickling untrusted files can execute code.",
-      "allowed_use": "None."
     }
   ],
 

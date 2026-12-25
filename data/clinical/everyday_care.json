@@ -1,0 +1,675 @@
+{
+ "meta": {
+  "purpose": "Minor complaints that get a low-risk remedy straight away, without a safety question. Who should ask first is written on each product instead.",
+  "review_status": "Compiled from public NHS and WHO pages on 2026-12-25 with AI help. Not reviewed by a clinician or pharmacist.",
+  "left_out": "Painkillers, decongestants, allergy tablets, antidiarrhoeals and iron: common conditions, medicines or allergies make them unsafe, so the consultation asks first. Fever, cough, sore throat, stomach pain, chest and urine problems keep their danger-sign questions."
+ },
+ "start_now": {
+  "diarrhea": {
+   "say": "You can start this now, before anything else: it replaces the water you are losing.",
+   "products": [
+    "ors"
+   ]
+  }
+ },
+ "products": {
+  "multivitamin": {
+   "name": "Multivitamin and mineral tablet",
+   "photo": [
+    "multivitamin",
+    0
+   ],
+   "use": "Fills small gaps in your diet. One product at a time is enough.",
+   "ask_first": "you take warfarin or thyroid tablets",
+   "cautions": {},
+   "min_age": 12,
+   "not_for": {
+    "pregnancy": "an ordinary multivitamin can hold too much vitamin A for the baby; a pharmacist can give you a pregnancy multivitamin",
+    "kidney disease": "with kidney disease your doctor should choose it, because salts and vitamins can build up"
+   }
+  },
+  "vitamin b complex": {
+   "name": "Vitamin B complex with vitamin C",
+   "photo": [
+    "vitamin b complex",
+    0
+   ],
+   "use": "An alternative to the multivitamin when you eat little meat, milk or fresh food. It can turn urine bright yellow, which is harmless.",
+   "ask_first": "you take levodopa or have had kidney stones",
+   "cautions": {},
+   "min_age": 12,
+   "not_for": {
+    "kidney disease": "with kidney disease your doctor should choose it, because salts and vitamins can build up"
+   }
+  },
+  "vitamin d": {
+   "name": "Vitamin D3, low daily strength",
+   "photo": [
+    "vitamin d",
+    0
+   ],
+   "use": "Useful if you get little sun on your skin. Avoid the 200,000 IU capsules and injections unless a doctor prescribes them.",
+   "ask_first": "you have had kidney stones or high calcium",
+   "cautions": {},
+   "min_age": 12,
+   "not_for": {
+    "kidney disease": "with kidney disease your doctor should choose it, because salts and vitamins can build up"
+   }
+  },
+  "ors": {
+   "name": "Oral rehydration solution (ORS)",
+   "photo": [
+    "oral rehydration solution",
+    0
+   ],
+   "use": "Replaces lost water and salts. Mix it exactly as the sachet says and sip it slowly.",
+   "ask_first": "you have kidney or heart failure",
+   "cautions": {},
+   "min_age": 2,
+   "not_for": {
+    "kidney disease": "with kidney disease your doctor should choose it, because salts and vitamins can build up",
+    "heart disease": "it contains salt, so with heart disease ask your doctor first"
+   }
+  },
+  "petroleum jelly": {
+   "name": "Petroleum jelly",
+   "photo": [
+    "petroleum jelly",
+    0
+   ],
+   "use": "Seals in moisture. Safe to use as often as you need.",
+   "ask_first": null,
+   "cautions": {},
+   "min_age": 0,
+   "not_for": {}
+  },
+  "emollient": {
+   "name": "Emollient (moisturising) ointment",
+   "photo": [
+    "emollient",
+    0
+   ],
+   "use": "Smooth it on after washing and whenever the skin feels dry. Keep it away from flames, because it can make fabric burn easily.",
+   "ask_first": null,
+   "cautions": {},
+   "min_age": 0,
+   "not_for": {}
+  },
+  "artificial tears": {
+   "name": "Artificial tears (hypromellose) eye drops",
+   "photo": [
+    "hypromellose",
+    0
+   ],
+   "use": "Moistens the eye. Take contact lenses out first.",
+   "ask_first": null,
+   "cautions": {},
+   "min_age": 2,
+   "not_for": {}
+  },
+  "ispaghula": {
+   "name": "Ispaghula husk (ispaghol)",
+   "photo": [
+    "ispaghula",
+    0
+   ],
+   "use": "A natural fibre that softens the stool within a few days. Take it with a full glass of water, not just before bed.",
+   "ask_first": "you have trouble swallowing or a bowel blockage",
+   "cautions": {},
+   "min_age": 6,
+   "not_for": {}
+  },
+  "saline": {
+   "name": "Saline (salt water) nasal drops",
+   "photo": [
+    "saline nasal drops",
+    0
+   ],
+   "use": "Loosens the mucus. It has no medicine in it.",
+   "ask_first": null,
+   "cautions": {},
+   "min_age": 0,
+   "not_for": {}
+  },
+  "benzydamine": {
+   "name": "Benzydamine mouthwash",
+   "photo": [
+    "benzydamine",
+    0
+   ],
+   "use": "Numbs the sore area. Rinse and spit it out. If it stings, mix it with water.",
+   "ask_first": "aspirin or painkillers such as ibuprofen bring on asthma or a rash",
+   "cautions": {
+    "asthma": "Ask a pharmacist first."
+   },
+   "min_age": 13,
+   "not_for": {}
+  },
+  "alginate": {
+   "name": "Alginate heartburn liquid",
+   "photo": [
+    "alginate",
+    0
+   ],
+   "use": "Forms a layer that keeps acid down. Works best after food.",
+   "ask_first": "you are on a low-salt diet or have kidney or heart disease",
+   "cautions": {
+    "high blood pressure": "It contains salt: ask a pharmacist first."
+   },
+   "min_age": 12,
+   "not_for": {
+    "kidney disease": "it contains salt, so with kidney disease ask your doctor first",
+    "heart disease": "it contains salt, so with heart disease ask your doctor first"
+   }
+  },
+  "calamine": {
+   "name": "Calamine lotion",
+   "photo": [
+    "calamine",
+    0
+   ],
+   "use": "Cools and calms the itch. For the skin only; keep it away from eyes and open wounds.",
+   "ask_first": null,
+   "cautions": {},
+   "min_age": 0,
+   "not_for": {}
+  },
+  "benzoyl peroxide": {
+   "name": "Benzoyl peroxide cream",
+   "photo": [
+    "benzoyl peroxide",
+    0
+   ],
+   "use": "Start with a thin layer every other day. Dryness is common. It bleaches hair and fabric.",
+   "ask_first": null,
+   "cautions": {
+    "pregnancy": "Check with a pharmacist first."
+   },
+   "min_age": 12,
+   "not_for": {}
+  },
+  "clotrimazole": {
+   "name": "Clotrimazole antifungal cream",
+   "photo": [
+    "clotrimazole",
+    0
+   ],
+   "use": "Put it on clean, dry skin. It takes a few weeks to work, so keep going as the leaflet says.",
+   "ask_first": null,
+   "cautions": {
+    "pregnancy": "Check with a pharmacist first."
+   },
+   "min_age": 2,
+   "not_for": {
+    "diabetes": "with diabetes a doctor should look at your feet first, because foot problems can be serious"
+   }
+  },
+  "ketoconazole": {
+   "name": "Ketoconazole scalp lotion",
+   "photo": [
+    "ketoconazole",
+    1
+   ],
+   "use": "Works like an anti-dandruff shampoo. Try it for up to 4 weeks, as the leaflet says.",
+   "ask_first": null,
+   "cautions": {
+    "pregnancy": "Check with a pharmacist first."
+   },
+   "min_age": 12,
+   "not_for": {}
+  }
+ },
+ "conditions": [
+  {
+   "id": "tiredness",
+   "title": "Tiredness and weakness",
+   "match": [
+    "\\b(?:weak(?:ness)?|tired(?:ness)?|fatigue[d]?|exhausted|no energy|low energy|low on energy|kamzor[iy]?|thak(?:an|awat|a hua|i hui)|lethargic)\\b"
+   ],
+   "symptoms": [
+    "fatigue"
+   ],
+   "unless": [],
+   "say": "Feeling weak or tired for a few days is common, and is usually from poor sleep, stress, missed meals or not drinking enough.",
+   "long": "As this has gone on for weeks, please also have a check-up with simple blood tests, for example for anaemia, thyroid and blood sugar.",
+   "products": [
+    "multivitamin",
+    "vitamin b complex",
+    "vitamin d"
+   ],
+   "self_care": [
+    "Aim for 6 to 9 hours of sleep at regular times.",
+    "Eat regular meals with eggs, lentils, meat, fruit and vegetables, and drink enough water.",
+    "Supplements only help if your diet is short of something. Do not start iron tablets on a guess: a blood test shows whether you need them."
+   ],
+   "see_doctor": [
+    "it lasts more than a few weeks or stops you doing daily things",
+    "you also lose weight, feel very thirsty, look pale, feel your heart racing or have heavy periods",
+    "the weakness is in one arm, one leg or one side of the face: call an ambulance at once"
+   ],
+   "source": "NHS: Tiredness and fatigue; NHS: Vitamins and minerals",
+   "lead": "These are low risk for most adults. Choose one, you do not need them all:"
+  },
+  {
+   "id": "supplements",
+   "title": "Everyday supplements",
+   "match": [
+    "\\b(?:food )?supplements?\\b",
+    "\\b(?:multi-?\\s?)?vitamins?\\b",
+    "\\bimmunity\\b"
+   ],
+   "symptoms": [],
+   "unless": [],
+   "say": "Most people get enough vitamins from food, but a simple supplement is fine if you would like one.",
+   "long": null,
+   "products": [
+    "multivitamin",
+    "vitamin d"
+   ],
+   "self_care": [
+    "Take one multivitamin only, not several products that contain the same vitamins.",
+    "Do not take iron without a blood test."
+   ],
+   "see_doctor": [
+    "you feel unwell or tired for more than a few weeks"
+   ],
+   "source": "NHS: Vitamins and minerals",
+   "lead": "These are low risk for most adults. Choose one, you do not need them all:"
+  },
+  {
+   "id": "dry_lips",
+   "title": "Dry or cracked lips",
+   "match": [
+    "\\b(?:dry|cracked|chapped|peeling)\\b[^.!?]{0,20}\\blips?\\b",
+    "\\blips?\\b[^.!?]{0,25}\\b(?:dry|cracked|chapped|peeling|phat\\w*)\\b",
+    "\\b(?:hont|honth)\\b[^.!?]{0,20}\\b(?:phat\\w*|khushk|dry)\\b"
+   ],
+   "symptoms": [],
+   "unless": [],
+   "say": "Dry lips are usually from cold or dry air, sun, or not drinking enough.",
+   "long": null,
+   "products": [
+    "petroleum jelly"
+   ],
+   "self_care": [
+    "Drink enough water, and protect your lips from sun and wind.",
+    "Do not lick, pick or bite them."
+   ],
+   "see_doctor": [
+    "your lips are hot, painful and swollen",
+    "a sore does not heal within 3 weeks"
+   ],
+   "source": "NHS: Sore or dry lips",
+   "lead": null
+  },
+  {
+   "id": "dry_skin",
+   "title": "Dry skin",
+   "match": [
+    "\\bdry\\b[^.!?]{0,15}\\b(?:skin|hands?|feet|heels?|elbows?|legs?)\\b",
+    "\\b(?:skin|hands?|feet|heels?|elbows?|legs?)\\b[^.!?]{0,20}\\b(?:dry|flaky|khushk)\\b",
+    "\\bcracked (?:heels?|feet|hands?)\\b",
+    "\\b(?:heels?|feet) (?:are |is )?cracked\\b"
+   ],
+   "symptoms": [],
+   "unless": [],
+   "say": "Dry skin usually improves with a plain moisturiser used often.",
+   "long": null,
+   "products": [
+    "emollient",
+    "petroleum jelly"
+   ],
+   "self_care": [
+    "Wash with lukewarm water and use a moisturiser instead of soap.",
+    "Put it on within a few minutes of washing."
+   ],
+   "see_doctor": [
+    "the skin is cracked and bleeding, very itchy, hot or weeping",
+    "it does not improve in 2 weeks"
+   ],
+   "source": "NHS: Emollients",
+   "lead": null
+  },
+  {
+   "id": "dry_eyes",
+   "title": "Dry or tired eyes",
+   "match": [
+    "\\b(?:dry|tired|gritty)\\b[^.!?]{0,8}\\beyes?\\b",
+    "\\beyes?\\b[^.!?]{0,20}\\b(?:dry|gritty|tired|khushk)\\b"
+   ],
+   "symptoms": [],
+   "unless": [
+    "\\b(?:red|redness|discharge|pus|vision|sight|blurr\\w*|light|injur\\w*|something in)\\b"
+   ],
+   "say": "Dry or gritty eyes are common with screens, air conditioning and dust.",
+   "long": null,
+   "products": [
+    "artificial tears"
+   ],
+   "self_care": [
+    "Take regular breaks from screens and blink often.",
+    "Keep out of smoke, dust and direct air from a fan or air conditioner."
+   ],
+   "see_doctor": [
+    "you have eye pain, a very red eye, sticky discharge or any change in sight",
+    "it does not improve after a few weeks"
+   ],
+   "source": "NHS: Dry eyes",
+   "lead": null
+  },
+  {
+   "id": "constipation",
+   "title": "Constipation",
+   "match": [
+    "\\bconstipat\\w*\\b",
+    "\\bqabz\\b",
+    "\\b(?:can'?t|cannot|unable to|hard to|not able to) (?:poo|poop|pass (?:a )?stools?)\\b",
+    "\\bhard stools?\\b"
+   ],
+   "symptoms": [],
+   "unless": [],
+   "say": "Constipation usually improves with fibre, water and movement.",
+   "long": "As this has gone on for weeks, please see a doctor to find out why.",
+   "products": [
+    "ispaghula"
+   ],
+   "self_care": [
+    "Drink plenty of water and eat more fruit, vegetables and whole grains.",
+    "Walk daily, and do not put off going to the toilet."
+   ],
+   "see_doctor": [
+    "there is blood in your stool, weight loss, or bad tummy pain",
+    "it does not get better, or your bowel habit has changed for more than 2 weeks",
+    "you have tummy pain with vomiting and cannot pass stool or wind: go to hospital"
+   ],
+   "source": "NHS: Constipation; NHS: Ispaghula husk",
+   "lead": null
+  },
+  {
+   "id": "blocked_nose",
+   "title": "Blocked nose",
+   "match": [
+    "\\b(?:blocked|stuffy|congested|stuffed)\\b[^.!?]{0,6}\\bnose\\b",
+    "\\bnose\\b[^.!?]{0,15}\\b(?:blocked|stuffy|congested|stuffed|band)\\b",
+    "\\b(?:nasal congestion|naak band)\\b"
+   ],
+   "symptoms": [
+    "nasal congestion",
+    "runny nose"
+   ],
+   "unless": [],
+   "say": "A blocked nose is usually from a cold or an allergy and clears by itself.",
+   "long": null,
+   "products": [
+    "saline"
+   ],
+   "self_care": [
+    "Rest, drink plenty, and raise your head a little at night.",
+    "Breathing the steam of a warm shower can loosen the mucus."
+   ],
+   "see_doctor": [
+    "it lasts more than 3 weeks or is only on one side",
+    "you get a high fever, bad face pain or trouble breathing"
+   ],
+   "source": "NHS: Common cold",
+   "lead": null
+  },
+  {
+   "id": "mouth_ulcer",
+   "title": "Mouth ulcer",
+   "match": [
+    "\\b(?:mouth|tongue|lip|gum) (?:ulcers?|sores?)\\b",
+    "\\bulcers? (?:in|on|inside) (?:my |the )?(?:mouth|tongue|lips?|gums?|cheeks?)\\b",
+    "\\bm(?:un|oo|u)n?h? (?:ke |k |mein |me )?ch[ah]a?lay?\\b",
+    "\\bcanker sores?\\b"
+   ],
+   "symptoms": [],
+   "unless": [],
+   "say": "Mouth ulcers are common and usually heal by themselves within a week or two.",
+   "long": "An ulcer that lasts longer than 3 weeks should be checked by a dentist or doctor.",
+   "products": [
+    "benzydamine"
+   ],
+   "self_care": [
+    "Rinse with half a teaspoon of salt in a glass of warm water, then spit it out.",
+    "Use a soft toothbrush and avoid spicy, salty and very hot food."
+   ],
+   "see_doctor": [
+    "it lasts longer than 3 weeks, bleeds, or gets more painful and red",
+    "you also have ulcers elsewhere or painful, swollen joints"
+   ],
+   "source": "NHS: Mouth ulcers",
+   "lead": null
+  },
+  {
+   "id": "heartburn",
+   "title": "Acidity and heartburn",
+   "match": [
+    "\\bacidity\\b",
+    "\\bheart ?burn\\b",
+    "\\bacid (?:reflux|problem)\\b",
+    "\\btez?abiyat\\b",
+    "\\bseen(?:e|ay) (?:mein |me |ki )?jal\\w*\\b",
+    "\\bindigestion\\b"
+   ],
+   "symptoms": [],
+   "unless": [],
+   "say": "Acidity often follows spicy or large meals, tea, or lying down after eating.",
+   "long": "As you have had this for weeks, please see a doctor as well.",
+   "products": [
+    "alginate"
+   ],
+   "self_care": [
+    "Eat smaller meals, and finish 3 to 4 hours before bed.",
+    "Cut down on spicy and fried food, tea, coffee and smoking."
+   ],
+   "see_doctor": [
+    "you have it most days, or medicines from the pharmacy do not help",
+    "food sticks in your throat, you keep vomiting or you are losing weight",
+    "you have chest pressure, sweating, or pain in the arm or jaw: call an ambulance"
+   ],
+   "source": "NHS: Heartburn and acid reflux",
+   "lead": null
+  },
+  {
+   "id": "heat_rash",
+   "title": "Heat rash",
+   "match": [
+    "\\bheat rash\\b",
+    "\\bprickly heat\\b",
+    "\\bgarmi dan\\w*\\b"
+   ],
+   "symptoms": [
+    "rash",
+    "itching"
+   ],
+   "unless": [],
+   "say": "Heat rash comes from sweat and settles once the skin stays cool.",
+   "long": null,
+   "products": [
+    "calamine"
+   ],
+   "self_care": [
+    "Wear loose cotton, keep cool and drink plenty.",
+    "Hold a damp cloth on it for up to 20 minutes. Tap or pat it, do not scratch."
+   ],
+   "see_doctor": [
+    "it does not improve after a few days",
+    "you have a fever or the spots fill with pus"
+   ],
+   "source": "NHS: Heat rash (prickly heat)",
+   "lead": null
+  },
+  {
+   "id": "insect_bite",
+   "title": "Insect bites",
+   "match": [
+    "\\b(?:mosquito|insect|ant|bug|machh?ar)\\b[^.!?]{0,10}\\b(?:bites?|bit|bitten|stings?|kaat\\w*)\\b"
+   ],
+   "symptoms": [
+    "itching"
+   ],
+   "unless": [
+    "\\b(?:swollen|swelling|bee|wasp|spider|scorpion|snake|tick)\\b"
+   ],
+   "say": "Most insect bites settle within a few days.",
+   "long": null,
+   "products": [
+    "calamine"
+   ],
+   "self_care": [
+    "Wash the bite with soap and water and hold something cold on it.",
+    "Do not scratch, and use a repellent and a net, because mosquitoes here can carry dengue and malaria."
+   ],
+   "see_doctor": [
+    "the redness spreads, or it becomes hot, painful or full of pus",
+    "you get a fever, headache or body aches in the next 2 weeks",
+    "your face, lips or throat swell or you struggle to breathe: call an ambulance"
+   ],
+   "source": "NHS: Insect bites and stings",
+   "lead": null
+  },
+  {
+   "id": "dehydration",
+   "title": "Dehydration",
+   "match": [
+    "\\bdehydrat\\w*\\b",
+    "\\b(?:sweating|sweated) (?:a lot|too much|heavily)\\b",
+    "\\bpani ki kami\\b"
+   ],
+   "symptoms": [
+    "fatigue"
+   ],
+   "unless": [],
+   "say": "When you lose water in heat or through sweat, replace both water and salts.",
+   "long": null,
+   "products": [
+    "ors"
+   ],
+   "self_care": [
+    "Rest somewhere cool and drink small amounts often.",
+    "Avoid tea, coffee and energy drinks until you feel better."
+   ],
+   "see_doctor": [
+    "you are dizzy on standing, pass very little or dark urine, or your heart is racing",
+    "you are confused, very hot or cannot keep fluids down: go to hospital"
+   ],
+   "source": "NHS: Dehydration; WHO: Oral rehydration salts",
+   "lead": null
+  },
+  {
+   "id": "acne",
+   "title": "Acne and pimples",
+   "match": [
+    "\\bacne\\b",
+    "\\bpimples?\\b",
+    "\\bmuha?se\\w*\\b",
+    "\\bkeel muh\\w*\\b",
+    "\\bblack ?heads?\\b"
+   ],
+   "symptoms": [
+    "rash"
+   ],
+   "unless": [],
+   "say": "For mild acne, a skin treatment from the pharmacy is a good first step. It takes 6 to 8 weeks to show.",
+   "long": null,
+   "products": [
+    "benzoyl peroxide"
+   ],
+   "self_care": [
+    "Wash gently twice a day and use oil-free (non-comedogenic) products.",
+    "Do not pick or squeeze the spots."
+   ],
+   "see_doctor": [
+    "the spots are large and painful, or leave scars",
+    "it does not improve after 2 to 3 months, or it upsets you"
+   ],
+   "source": "NHS: Acne",
+   "lead": null
+  },
+  {
+   "id": "athletes_foot",
+   "title": "Athlete's foot",
+   "match": [
+    "\\bathlete'?s foot\\b",
+    "\\b(?:itch\\w*|peeling|fungus|fungal)\\b[^.!?]{0,20}\\bbetween (?:my |the )?toes\\b",
+    "\\bbetween (?:my |the )?toes\\b[^.!?]{0,25}\\b(?:itch\\w*|peel\\w*|crack\\w*|fung\\w*)\\b"
+   ],
+   "symptoms": [
+    "itching",
+    "rash"
+   ],
+   "unless": [],
+   "say": "This sounds like athlete's foot, a common fungal infection of the skin.",
+   "long": null,
+   "products": [
+    "clotrimazole"
+   ],
+   "self_care": [
+    "Dry well between your toes and change your socks daily.",
+    "Do not share towels or walk barefoot where others do."
+   ],
+   "see_doctor": [
+    "it does not improve with treatment, or it spreads",
+    "your foot is hot, painful and red",
+    "you have diabetes or a weak immune system"
+   ],
+   "source": "NHS: Athlete's foot",
+   "lead": null
+  },
+  {
+   "id": "dandruff",
+   "title": "Dandruff",
+   "match": [
+    "\\bdandruff\\b",
+    "\\b(?:sikri|khushki)\\b[^.!?]{0,20}\\b(?:baal\\w*|sar|hair)\\b",
+    "\\b(?:baal\\w*|sar)\\b[^.!?]{0,20}\\b(?:sikri|khushki)\\b"
+   ],
+   "symptoms": [
+    "itching"
+   ],
+   "unless": [],
+   "say": "Dandruff is harmless and usually improves with a medicated scalp product.",
+   "long": null,
+   "products": [
+    "ketoconazole"
+   ],
+   "self_care": [
+    "Wash your hair regularly and rinse it well."
+   ],
+   "see_doctor": [
+    "it is no better after 4 weeks of treatment",
+    "your scalp is red, swollen or very itchy"
+   ],
+   "source": "NHS: Dandruff",
+   "lead": null
+  },
+  {
+   "id": "leg_cramps",
+   "title": "Leg cramps",
+   "match": [
+    "\\b(?:leg|muscle|calf|foot|toe) cramps?\\b",
+    "\\bcramps? in (?:my |the |both )?(?:left |right )?(?:legs?|calf|calves|feet|foot|toes?|thighs?)\\b"
+   ],
+   "symptoms": [
+    "limb or joint pain"
+   ],
+   "unless": [
+    "\\b(?:swollen|swelling|red|warm|numb\\w*)\\b"
+   ],
+   "say": "Leg cramps are common, especially at night, and usually pass within minutes. No supplement has been shown to stop them, so I will not suggest one.",
+   "long": null,
+   "products": [],
+   "self_care": [
+    "During a cramp, stretch and massage the muscle.",
+    "Stretch your calves against a wall for 5 minutes, 3 times a day, the last time before bed."
+   ],
+   "see_doctor": [
+    "they keep waking you, or last longer than 10 minutes",
+    "your legs are numb or swollen"
+   ],
+   "source": "NHS: Leg cramps",
+   "lead": null
+  }
+ ]
+}

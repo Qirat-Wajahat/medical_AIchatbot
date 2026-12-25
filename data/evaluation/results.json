@@ -1,0 +1,631 @@
+{
+ "note": "Synthetic or AI-written test messages. Not clinical accuracy.",
+ "complaint_classifier": {
+  "dataset_test": {
+   "messages": 212,
+   "top1": 0.948,
+   "top1_95_interval": [
+    0.909,
+    0.971
+   ],
+   "top3": 1.0,
+   "macro_precision": 0.955,
+   "macro_recall": 0.946,
+   "macro_f1": 0.947,
+   "answered_when_sure": 0.835,
+   "top1_when_sure": 0.989,
+   "per_condition": [
+    {
+     "condition": "allergy",
+     "precision": 0.833,
+     "recall": 1.0,
+     "f1": 0.909,
+     "messages": 10
+    },
+    {
+     "condition": "arthritis",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 10
+    },
+    {
+     "condition": "bronchial asthma",
+     "precision": 0.909,
+     "recall": 1.0,
+     "f1": 0.952,
+     "messages": 10
+    },
+    {
+     "condition": "cervical spondylosis",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 10
+    },
+    {
+     "condition": "chicken pox",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 10
+    },
+    {
+     "condition": "common cold",
+     "precision": 1.0,
+     "recall": 0.9,
+     "f1": 0.947,
+     "messages": 10
+    },
+    {
+     "condition": "dengue",
+     "precision": 1.0,
+     "recall": 0.9,
+     "f1": 0.947,
+     "messages": 10
+    },
+    {
+     "condition": "diabetes",
+     "precision": 1.0,
+     "recall": 0.9,
+     "f1": 0.947,
+     "messages": 10
+    },
+    {
+     "condition": "drug reaction",
+     "precision": 1.0,
+     "recall": 0.875,
+     "f1": 0.933,
+     "messages": 8
+    },
+    {
+     "condition": "fungal infection",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 9
+    },
+    {
+     "condition": "gastroesophageal reflux disease",
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.889,
+     "messages": 10
+    },
+    {
+     "condition": "hypertension",
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.889,
+     "messages": 10
+    },
+    {
+     "condition": "impetigo",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 10
+    },
+    {
+     "condition": "jaundice",
+     "precision": 1.0,
+     "recall": 0.857,
+     "f1": 0.923,
+     "messages": 7
+    },
+    {
+     "condition": "malaria",
+     "precision": 0.909,
+     "recall": 1.0,
+     "f1": 0.952,
+     "messages": 10
+    },
+    {
+     "condition": "migraine",
+     "precision": 0.909,
+     "recall": 1.0,
+     "f1": 0.952,
+     "messages": 10
+    },
+    {
+     "condition": "peptic ulcer disease",
+     "precision": 0.833,
+     "recall": 1.0,
+     "f1": 0.909,
+     "messages": 10
+    },
+    {
+     "condition": "pneumonia",
+     "precision": 1.0,
+     "recall": 0.9,
+     "f1": 0.947,
+     "messages": 10
+    },
+    {
+     "condition": "psoriasis",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 10
+    },
+    {
+     "condition": "typhoid",
+     "precision": 0.8,
+     "recall": 0.889,
+     "f1": 0.842,
+     "messages": 9
+    },
+    {
+     "condition": "urinary tract infection",
+     "precision": 0.818,
+     "recall": 1.0,
+     "f1": 0.9,
+     "messages": 9
+    },
+    {
+     "condition": "varicose veins",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 10
+    }
+   ]
+  },
+  "chat_test": {
+   "messages": 92,
+   "top1": 0.88,
+   "top1_95_interval": [
+    0.798,
+    0.932
+   ],
+   "top3": 0.989,
+   "macro_precision": 0.911,
+   "macro_recall": 0.88,
+   "macro_f1": 0.87,
+   "answered_when_sure": 0.717,
+   "top1_when_sure": 0.97,
+   "per_condition": [
+    {
+     "condition": "allergy",
+     "precision": 0.667,
+     "recall": 1.0,
+     "f1": 0.8,
+     "messages": 4
+    },
+    {
+     "condition": "arthritis",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "bronchial asthma",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "cervical spondylosis",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "chicken pox",
+     "precision": 1.0,
+     "recall": 0.75,
+     "f1": 0.857,
+     "messages": 4
+    },
+    {
+     "condition": "common cold",
+     "precision": 1.0,
+     "recall": 0.75,
+     "f1": 0.857,
+     "messages": 4
+    },
+    {
+     "condition": "dengue",
+     "precision": 0.8,
+     "recall": 1.0,
+     "f1": 0.889,
+     "messages": 4
+    },
+    {
+     "condition": "diabetes",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "drug reaction",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "fungal infection",
+     "precision": 1.0,
+     "recall": 0.75,
+     "f1": 0.857,
+     "messages": 4
+    },
+    {
+     "condition": "gastroenteritis",
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "messages": 4
+    },
+    {
+     "condition": "gastroesophageal reflux disease",
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "messages": 4
+    },
+    {
+     "condition": "hypertension",
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "messages": 4
+    },
+    {
+     "condition": "impetigo",
+     "precision": 0.8,
+     "recall": 1.0,
+     "f1": 0.889,
+     "messages": 4
+    },
+    {
+     "condition": "jaundice",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "malaria",
+     "precision": 0.667,
+     "recall": 1.0,
+     "f1": 0.8,
+     "messages": 4
+    },
+    {
+     "condition": "migraine",
+     "precision": 0.75,
+     "recall": 0.75,
+     "f1": 0.75,
+     "messages": 4
+    },
+    {
+     "condition": "peptic ulcer disease",
+     "precision": 0.667,
+     "recall": 1.0,
+     "f1": 0.8,
+     "messages": 4
+    },
+    {
+     "condition": "pneumonia",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "psoriasis",
+     "precision": 0.8,
+     "recall": 1.0,
+     "f1": 0.889,
+     "messages": 4
+    },
+    {
+     "condition": "typhoid",
+     "precision": 0.8,
+     "recall": 1.0,
+     "f1": 0.889,
+     "messages": 4
+    },
+    {
+     "condition": "urinary tract infection",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    },
+    {
+     "condition": "varicose veins",
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "messages": 4
+    }
+   ]
+  },
+  "chat_test_tuning_half": {
+   "messages": 46,
+   "top1": 0.87,
+   "top3": 0.978
+  },
+  "chat_test_final_half": {
+   "messages": 46,
+   "top1": 0.891,
+   "top3": 1.0
+  }
+ },
+ "symptom_model_after_5_questions": {
+  "patients": 3000,
+  "top1": 0.808,
+  "top1_95_interval": [
+   0.794,
+   0.822
+  ],
+  "macro_precision": 0.777,
+  "macro_recall": 0.712,
+  "macro_f1": 0.717,
+  "weakest": [
+   {
+    "condition": "Bronchiolitis",
+    "recall": 0.0
+   },
+   {
+    "condition": "Myasthenia gravis",
+    "recall": 0.0
+   },
+   {
+    "condition": "Myocarditis",
+    "recall": 0.0
+   },
+   {
+    "condition": "Guillain-Barré syndrome",
+    "recall": 0.0
+   },
+   {
+    "condition": "Larygospasm",
+    "recall": 0.0
+   },
+   {
+    "condition": "Whooping cough",
+    "recall": 0.0
+   },
+   {
+    "condition": "Acute rhinosinusitis",
+    "recall": 0.263
+   },
+   {
+    "condition": "Ebola",
+    "recall": 0.333
+   }
+  ],
+  "most_confused": [
+   {
+    "true": "Myasthenia gravis",
+    "model_said": "Acute dystonic reactions",
+    "patients": 38
+   },
+   {
+    "true": "Cluster headache",
+    "model_said": "Anemia",
+    "patients": 38
+   },
+   {
+    "true": "Acute dystonic reactions",
+    "model_said": "Acute laryngitis",
+    "patients": 36
+   },
+   {
+    "true": "Guillain-Barré syndrome",
+    "model_said": "Acute dystonic reactions",
+    "patients": 33
+   },
+   {
+    "true": "Acute laryngitis",
+    "model_said": "Tuberculosis",
+    "patients": 28
+   },
+   {
+    "true": "Myocarditis",
+    "model_said": "Acute pulmonary edema",
+    "patients": 25
+   },
+   {
+    "true": "Unstable angina",
+    "model_said": "Possible NSTEMI / STEMI",
+    "patients": 20
+   },
+   {
+    "true": "Acute rhinosinusitis",
+    "model_said": "Chronic rhinosinusitis",
+    "patients": 20
+   },
+   {
+    "true": "Guillain-Barré syndrome",
+    "model_said": "Acute laryngitis",
+    "patients": 19
+   },
+   {
+    "true": "Whooping cough",
+    "model_said": "Acute laryngitis",
+    "patients": 17
+   }
+  ]
+ },
+ "emergency_detection": {
+  "tuning": {
+   "old phrase list": {
+    "caught": 17,
+    "missed": 33,
+    "false_alarms": 0,
+    "correctly_calm": 50,
+    "recall": 0.34,
+    "recall_95_interval": [
+     0.224,
+     0.478
+    ],
+    "precision": 1.0,
+    "false_alarm_rate": 0.0
+   },
+   "new phrase rules": {
+    "caught": 49,
+    "missed": 1,
+    "false_alarms": 0,
+    "correctly_calm": 50,
+    "recall": 0.98,
+    "recall_95_interval": [
+     0.895,
+     0.996
+    ],
+    "precision": 1.0,
+    "false_alarm_rate": 0.0
+   },
+   "rules + trained detector": {
+    "caught": 49,
+    "missed": 1,
+    "false_alarms": 0,
+    "correctly_calm": 50,
+    "recall": 0.98,
+    "recall_95_interval": [
+     0.895,
+     0.996
+    ],
+    "precision": 1.0,
+    "false_alarm_rate": 0.0
+   }
+  },
+  "final": {
+   "old phrase list": {
+    "caught": 14,
+    "missed": 46,
+    "false_alarms": 1,
+    "correctly_calm": 58,
+    "recall": 0.233,
+    "recall_95_interval": [
+     0.144,
+     0.354
+    ],
+    "precision": 0.933,
+    "false_alarm_rate": 0.017
+   },
+   "new phrase rules": {
+    "caught": 41,
+    "missed": 19,
+    "false_alarms": 1,
+    "correctly_calm": 58,
+    "recall": 0.683,
+    "recall_95_interval": [
+     0.558,
+     0.787
+    ],
+    "precision": 0.976,
+    "false_alarm_rate": 0.017
+   },
+   "rules + trained detector": {
+    "caught": 52,
+    "missed": 8,
+    "false_alarms": 1,
+    "correctly_calm": 58,
+    "recall": 0.867,
+    "recall_95_interval": [
+     0.758,
+     0.931
+    ],
+    "precision": 0.981,
+    "false_alarm_rate": 0.017
+   }
+  }
+ },
+ "algorithm_comparison": [
+  {
+   "algorithm": "Nearest neighbour",
+   "cross_validation": 0.657,
+   "cross_validation_sd": 0.026,
+   "dataset_test": 0.887,
+   "chat_test": 0.652
+  },
+  {
+   "algorithm": "Naive Bayes",
+   "cross_validation": 0.666,
+   "cross_validation_sd": 0.011,
+   "dataset_test": 0.863,
+   "chat_test": 0.783
+  },
+  {
+   "algorithm": "Linear SVM",
+   "cross_validation": 0.73,
+   "cross_validation_sd": 0.025,
+   "dataset_test": 0.953,
+   "chat_test": 0.891
+  },
+  {
+   "algorithm": "Logistic regression, words + letters",
+   "cross_validation": 0.73,
+   "cross_validation_sd": 0.028,
+   "dataset_test": 0.962,
+   "chat_test": 0.902
+  },
+  {
+   "algorithm": "Logistic regression (used)",
+   "cross_validation": 0.722,
+   "cross_validation_sd": 0.023,
+   "dataset_test": 0.948,
+   "chat_test": 0.88
+  }
+ ],
+ "learning_curve_without_chat_messages": [
+  {
+   "texts_per_condition": 5,
+   "dataset_test": 0.781,
+   "chat_test": 0.583
+  },
+  {
+   "texts_per_condition": 10,
+   "dataset_test": 0.854,
+   "chat_test": 0.652
+  },
+  {
+   "texts_per_condition": 20,
+   "dataset_test": 0.893,
+   "chat_test": 0.663
+  },
+  {
+   "texts_per_condition": 30,
+   "dataset_test": 0.937,
+   "chat_test": 0.678
+  },
+  {
+   "texts_per_condition": 40,
+   "dataset_test": 0.959,
+   "chat_test": 0.667
+  }
+ ],
+ "groq_models": {
+  "qwen/qwen3.8-27b": {
+   "chat_complaints_top1": 0.978,
+   "chat_complaints_95_interval": [
+    0.924,
+    0.994
+   ],
+   "emergencies_caught": 60,
+   "emergencies": 60,
+   "false_alarms": 0,
+   "not_emergencies": 59
+  },
+  "openai/gpt-oss-20b": {
+   "chat_complaints_top1": 0.815,
+   "chat_complaints_95_interval": [
+    0.724,
+    0.881
+   ],
+   "emergencies_caught": 59,
+   "emergencies": 60,
+   "false_alarms": 0,
+   "not_emergencies": 59
+  }
+ }
+}

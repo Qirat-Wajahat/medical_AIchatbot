@@ -1,0 +1,154 @@
+{
+  "meta": {
+    "source": "data/scenarios.txt",
+    "dialogues": 50000,
+    "distinct_exchanges": 90,
+    "distinct_complaints": 10,
+    "distinct_questions": 15,
+    "answers_that_fit_their_question": 0.332,
+    "use": "Question choice and consultation manner. Not clinical evidence."
+  },
+  "openings": [
+    "Walikumsalam. How can I help you today? May I know your name?",
+    "Walikumsalam. Please come in and sit down. May I know your name?",
+    "Walikumsalam. Please have a seat. May I know your name?",
+    "Walikumsalam. Please sit. May I know your name?"
+  ],
+  "topics": [
+    {
+      "condition": "gastroenteritis",
+      "scenario_label": "Acute gastritis / gastroenteritis",
+      "dialogues": 9918,
+      "complaints": [
+        "I have burning pain in the upper abdomen and watery diarrhea since yesterday.",
+        "Since last night I have stomach pain, loose motions, and I vomited twice."
+      ],
+      "questions": [
+        {
+          "text": "Is there any blood in your vomit or stools?",
+          "times_asked": 3312,
+          "example_answer": "No, I did not see any blood."
+        },
+        {
+          "text": "Are you able to keep down fluids?",
+          "times_asked": 3303,
+          "example_answer": "I can drink some water, but I don’t feel like it."
+        },
+        {
+          "text": "Did you eat any outside or street food before this started?",
+          "times_asked": 3303,
+          "example_answer": "Yes, I had spicy food from a roadside restaurant."
+        }
+      ],
+      "explanation": "This is likely acute gastritis with mild gastroenteritis, probably related to recent food intake."
+    },
+    {
+      "condition": "dengue",
+      "scenario_label": "Dengue fever",
+      "dialogues": 10068,
+      "complaints": [
+        "I’ve had high fever and severe body aches for three days. My eyes hurt when I move them.",
+        "Since two days I have high fever with chills, headache, and my joints are very painful."
+      ],
+      "questions": [
+        {
+          "text": "Have you noticed any red spots on your skin or any bleeding from gums or nose?",
+          "times_asked": 3378,
+          "example_answer": "Yes, there are some red spots on my legs but no active bleeding."
+        },
+        {
+          "text": "Is there a lot of mosquito exposure in your area?",
+          "times_asked": 3360,
+          "example_answer": "Yes, many mosquitoes, and some neighbors had dengue recently."
+        },
+        {
+          "text": "Any vomiting, abdominal pain, or reduced urine output?",
+          "times_asked": 3330,
+          "example_answer": "I feel nauseous and my appetite is poor, but I have not vomited much."
+        }
+      ],
+      "explanation": "Your symptoms are concerning for dengue fever. We need blood tests to confirm and monitor your platelets and hydration."
+    },
+    {
+      "condition": "migraine",
+      "scenario_label": "Migraine",
+      "dialogues": 9873,
+      "complaints": [
+        "I get severe headaches on one side of my head, and light and noise make it worse.",
+        "My headache is throbbing on the right side and I feel nauseous with it."
+      ],
+      "questions": [
+        {
+          "text": "How long do these headaches usually last?",
+          "times_asked": 3329,
+          "example_answer": "They last a few hours to almost a whole day sometimes."
+        },
+        {
+          "text": "Does resting in a dark, quiet room help?",
+          "times_asked": 3312,
+          "example_answer": "Yes, it gets better when I lie down in a dark room."
+        },
+        {
+          "text": "Do you have any weakness, vision loss, or difficulty speaking with the headache?",
+          "times_asked": 3232,
+          "example_answer": "No, I don’t have weakness or loss of vision."
+        }
+      ],
+      "explanation": "This pattern is very suggestive of migraine, without signs of serious neurological disease at present."
+    },
+    {
+      "condition": "urinary tract infection",
+      "scenario_label": "Urinary tract infection",
+      "dialogues": 9920,
+      "complaints": [
+        "For the last two days, I feel burning when I pass urine and I have to go very often.",
+        "I have pain and burning during urination and a heavy feeling in my lower abdomen."
+      ],
+      "questions": [
+        {
+          "text": "Have you had similar infections before?",
+          "times_asked": 3395,
+          "example_answer": "Yes, I had a urine infection about a year ago."
+        },
+        {
+          "text": "Does the urine have a strong smell or blood?",
+          "times_asked": 3299,
+          "example_answer": "The smell is stronger but I haven’t seen blood."
+        },
+        {
+          "text": "Have you noticed any fever, chills, or back pain?",
+          "times_asked": 3226,
+          "example_answer": "I felt slightly feverish but no strong back pain."
+        }
+      ],
+      "explanation": "These features are consistent with a lower urinary tract infection (cystitis)."
+    },
+    {
+      "condition": "common cold",
+      "scenario_label": "Viral upper respiratory infection",
+      "dialogues": 10221,
+      "complaints": [
+        "For the past two days I’ve had runny nose, mild fever, and a dry cough.",
+        "I’ve had fever and flu since last night, and today I woke up with a sore throat."
+      ],
+      "questions": [
+        {
+          "text": "Any contact with someone who had similar symptoms recently?",
+          "times_asked": 3509,
+          "example_answer": "Yes, a colleague at work was sick last week."
+        },
+        {
+          "text": "How high has the fever been? Have you checked it with a thermometer?",
+          "times_asked": 3414,
+          "example_answer": "It went up to around 38.5°C. I checked in the evening."
+        },
+        {
+          "text": "Do you have any difficulty breathing or chest pain?",
+          "times_asked": 3298,
+          "example_answer": "No chest pain or breathing problem, just the cough and sore throat."
+        }
+      ],
+      "explanation": "This looks like a viral upper respiratory infection, most likely the common flu."
+    }
+  ]
+}

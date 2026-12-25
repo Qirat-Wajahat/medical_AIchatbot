@@ -1,0 +1,9 @@
+﻿run_id,server,app,source,groq_mode,server_mode,threads,concurrent_synthetic_users,duration_seconds,requests_total,requests_successful,requests_failed,throughput_requests_per_second,latency_median_ms,latency_p95_ms,latency_p99_ms
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,pooled-8,8,1,10.0,461,461,0,46.1,21.161600000141334,34.46830000029877,41.513280000162915
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,pooled-8,8,10,10.0,1570,1570,0,157.0,62.19904999989012,83.67756499974348,101.68485800014872
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,pooled-8,8,20,10.0,1525,1525,0,152.5,129.9349999999322,153.5594799996943,164.24425999995947
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,pooled-8,8,50,10.0,1532,1532,0,153.2,318.56470000025183,402.9448900000716,427.5890089998302
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,sequential,1,1,10.0,422,422,0,42.2,29.20934999997371,33.60578000001624,38.436977999890615
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,sequential,1,10,10.0,1554,1554,0,155.4,63.524599999823295,73.5159950000252,84.79028600002266
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,sequential,1,20,10.0,1218,1218,0,121.8,151.0990500000844,253.2192149999675,316.9450529998583
+win-20261210-024147,windows-werkzeug,optimized,local-only,off,sequential,1,50,10.0,1183,1183,0,118.3,416.6048000001865,518.9663200000272,726.5974639997604

@@ -1,0 +1,10 @@
+﻿field,json_key,records_present,records_total,coverage_percent,definition
+Product name,name,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Form / type,@type,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Disease metadata,disease,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Symptom metadata,symptoms,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Usage text,usage,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Image URL field,image,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Product URL field,url,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Description,description,3231,3245,99.57,Non-empty JSON field presence only; content quality and URL reachability not tested.
+Offer / price data,offers,3245,3245,100.0,Non-empty JSON field presence only; content quality and URL reachability not tested.

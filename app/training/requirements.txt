@@ -1,0 +1,4 @@
+# Only for app.training (training, evaluation, charts); the app itself does not need these.
+numpy>=1.26
+scikit-learn>=1.4
+matplotlib>=3.8
