@@ -3,6 +3,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from markupsafe import Markup
+import copy
 import hashlib
 import html as _html_lib
 import json
@@ -816,7 +817,9 @@ def _add_physician_medicines(cons, record, assessment, plan) -> None:
     suggestions = _cached_ai("medicines", (conditions, facts),
                              lambda: ai_reasoning.suggest_medicines(
                                  conditions, facts, with_photos=product_examples.medicines_with_photos()))
-    consultation.add_ai_medicines(plan, suggestions, cons["profile"], [p["id"] for p in assessment["patterns"]])
+    consultation.add_ai_medicines(plan, suggestions, cons["profile"], [p["id"] for p in assessment["patterns"]],
+                                  told=f"{_patient_words()}. " + ", ".join(
+                                      record["symptoms"][k]["label"] for k in symptom_tracker.active_symptoms(record)))
     if plan.get("medicines"):
         reply_source.credit(suggestions)
     trace = session.get("ai_reasoning_trace") or {}
@@ -2158,20 +2161,23 @@ def _photos_of_named_medicines(reply: str) -> str:
 
 def _open_consult_medicines(message: str) -> str:
     patient_said = [_plain_text(m.get("text"))[:200] for m in _get_chat_history() if m.get("role") == "user"][-4:]
-    description = "; ".join(dict.fromkeys(patient_said + [message[:200]]))[:500]
+    description = told = "; ".join(dict.fromkeys(patient_said + [message[:200]]))[:500]
     if not description:
         return ""
     # After a photo the complaint may only be named in the reply ("this looks like acne").
     said = [h["text"] for h in _recent_exchange() if h["from"] == "doctor"][-1:]
     description = (description[:300] + (f". Doctor's impression: {said[0][:190]}" if said else ""))[:500]
     cons = _consultation()
-    profile = cons["profile"]
+    # The AI led this conversation, so allergies, conditions, age or pregnancy were only said in the chat.
+    profile = copy.deepcopy(cons["profile"])
+    for text in dict.fromkeys(patient_said + [message[:200]]):
+        patient_profile.parse(text.lower(), profile, raw=text)
     facts = ["Patient's own description: " + description] + consultation.reasoning_facts(cons, _symptom_record())
     suggestions = _cached_ai("open_medicines", (description, facts), lambda: ai_reasoning.suggest_medicines(
         [], facts, description=description, with_photos=product_examples.medicines_with_photos()))
     plan = {"medicines": [], "emergency": False, "pharmacy_information": [], "protocol": None,
             "adult_information": False, "allergy_status": profile["allergies"]["status"]}
-    consultation.add_ai_medicines(plan, suggestions, profile, [])
+    consultation.add_ai_medicines(plan, suggestions, profile, [], told=told)
     trace = session.get("ai_reasoning_trace") or {}
     trace["medicine_suggestions"] = suggestions.get("status")
     session["ai_reasoning_trace"] = trace

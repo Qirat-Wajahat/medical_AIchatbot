@@ -78,6 +78,14 @@ After checking the registration with the council yourself, record it:
 python -m app.tools.manage_clinicians verify --username your-username --by "Administrator Name"
 ```
 
+After login a clinician can:
+
+- see the queue of prescription drafts, and open one with the patient's answers and its history;
+- authorize a draft (password again, and a statement of responsibility), reject it with a reason, or amend it by removing a medicine;
+- approve or revoke a treatment protocol. Approving, authorizing and amending need the checked registration.
+
+The queue stays empty for now: the dose fields in `data/clinical/treatment_protocols.json` are blank on purpose, and no draft is made until a clinician fills them in and approves that protocol. On Vercel the login page opens, but accounts are not kept there; use a computer or server with a disk.
+
 ## Deploy
 
 **Vercel** finds the Flask app in `app/` by itself. Set `FLASK_SECRET_KEY` and `GROQ_API_KEY` in the project's environment variables first. Vercel does not keep local files, so the prescription database needs a server with a disk. `npx vercel deploy` makes a preview and `npx vercel deploy --prod` updates the live site (last done on 2026-12-25). The preview has no Groq key unless you add one for the Preview environment.

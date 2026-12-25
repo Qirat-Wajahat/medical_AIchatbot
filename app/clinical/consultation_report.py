@@ -11,6 +11,7 @@ import re
 from html import escape
 from urllib.parse import urlencode, urlparse
 
+from app.clinical import pack_dose
 from app.conversation import patient_profile
 
 _STATUS_BADGE = {
@@ -340,7 +341,7 @@ def render_everyday_products(cards: list[dict]) -> str:
     for card in cards:
         badge, cls = _STATUS_BADGE[card["status"]]
         lines = [f"<strong>Note:</strong> {_q(note)}" for note in card["notes"]]
-        lines += [_q(card["use"]), "<strong>Dose:</strong> follow the package leaflet."]
+        lines += [_q(card["use"]), _pack_dose_html(card.get("pack_dose"))]
         ask = " or ".join(x for x in (card["ask_first"], "you are pregnant" if card["pregnancy"] else None) if x)
         if ask:
             lines.append(f"<strong>Ask a pharmacist first only if</strong> {_q(ask)}.")
@@ -388,7 +389,18 @@ def _approved_dose(med: dict, plan: dict) -> str | None:
     return None
 
 
-def _medicine_cards(plan: dict) -> str:
+def _pack_dose_html(entry: dict | None) -> str:
+    """What the pack says for any adult, then who to ask. Never a personal dose."""
+    ask = "Ask a pharmacist. I give a personal dose only from a clinician-approved protocol."
+    if not entry:
+        return f"<strong>Dose:</strong> follow the package leaflet. {ask}"
+    note = f' {_q(entry["note"])}' if entry.get("note") else ""
+    return (f'<strong>Usual pack dose (adults, {_q(entry["for"])}):</strong> {_q(entry["dose"])}{note} '
+            f'<span class="consult-med-pending">Source: {_q(entry["source"])}. If your pack says something else, follow '
+            f'your pack. {ask}</span>')
+
+
+def _medicine_cards(plan: dict, profile: dict | None = None) -> str:
     # Every medicine except those ruled out for this patient gets a card with its product photo.
     shown = [m for m in plan["medicines"] if m["status"] != "avoid"]
     parts = ['<div class="consult-medicine-grid" role="list">']
@@ -398,13 +410,14 @@ def _medicine_cards(plan: dict) -> str:
         notes = list(med.get("notes") or []) + list(med.get("cautions") or []) + list(med.get("warnings") or [])
         key_notes, more = notes[:2], notes[2:]
         dose = _approved_dose(med, plan)
+        pack = pack_dose.for_card(med.get("ingredient") or med["name"], med["status"], profile or {},
+                                  plan.get("told") or "", example.get("product_name") or "")
         dose_html = (f'<p class="consult-med-line"><strong>Dose:</strong> {_q(dose)} '
                      '<span class="consult-med-pending">(approved protocol, waiting for a clinician to '
                      'authorize it)</span></p>' if dose else
                      '<p class="consult-med-line"><strong>Dose:</strong> set by the prescribing doctor.</p>'
                      if med["status"] == "prescription" else
-                     '<p class="consult-med-line"><strong>Dose:</strong> follow the package leaflet or ask a '
-                     'pharmacist. I give a personal dose only from a clinician-approved protocol.</p>')
+                     f'<p class="consult-med-line">{_pack_dose_html(pack)}</p>')
         ai_line = ('<p class="consult-med-ai">Suggested by the AI model (Groq) for a possible condition, then '
                    "checked against your answers by Anna's safety rules.</p>" if med.get("source") == "ai" else "")
         sources = _ul(med.get("sources") or [], "consult-med-sources")
@@ -493,7 +506,7 @@ def render_medicine_information(profile: dict, plan: dict) -> str:
             caveat = ("General information, not a prescription. The medicine data has not been reviewed by a "
                       "clinician.")
         parts.append(f'<p class="consult-caveat">{_q(caveat)}</p>')
-        parts.append(_medicine_cards(plan))
+        parts.append(_medicine_cards(plan, profile))
     elif plan.get("pharmacy_information"):
         parts.append("<p>No specific medicine is listed in the matching care guidance. A pharmacist can advise "
                      "whether a non-prescription option is suitable.</p>")

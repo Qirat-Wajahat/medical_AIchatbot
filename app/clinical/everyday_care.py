@@ -10,7 +10,7 @@ import re
 from functools import lru_cache
 
 from app import ROOT_DIR
-from app.clinical import product_examples, warning_signs
+from app.clinical import pack_dose, product_examples, warning_signs
 from app.conversation import symptom_tracker
 
 _FILE = os.path.join(ROOT_DIR, "data", "clinical", "everyday_care.json")
@@ -106,10 +106,12 @@ def products_for(names, text: str, profile: dict) -> tuple[list[dict], list[str]
         notes = [caution for fact, caution in spec["cautions"].items() if fact in known]
         if age is not None and age < 18:
             notes.append("You are under 18, so check with a parent and a pharmacist first.")
-        cards.append({"name": spec["name"], "use": spec["use"], "status": "caution" if notes else "everyday",
+        example = product_examples.listed_product(*spec["photo"])
+        cards.append({"name": spec["name"], "pack_dose": pack_dose.for_card(
+                          name, "caution" if notes else "everyday", profile, text, (example or {}).get("product_name") or ""), "use": spec["use"], "status": "caution" if notes else "everyday",
                       "notes": notes, "ask_first": spec["ask_first"] if not notes else None,
                       "pregnancy": "pregnancy" in {**spec["cautions"], **spec["not_for"]} and "pregnancy" not in known,
-                      "example": product_examples.listed_product(*spec["photo"])})
+                      "example": example})
     return cards, left_out
 
 

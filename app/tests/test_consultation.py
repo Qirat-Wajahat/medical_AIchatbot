@@ -18,6 +18,12 @@ from app.clinical import clinical_knowledge
 from app.ai import groq_responder
 
 _DOSE = re.compile(r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|g)\b", re.IGNORECASE)
+_PACK_DOSE = re.compile(r"Usual pack dose \(adults, .*?I give a personal dose only from a clinician-approved protocol\.")
+
+
+def without_pack_dose(text):
+    """The reply without the general dose printed on the pack: nothing else may name an amount."""
+    return _PACK_DOSE.sub(" ", text)
 
 
 def _plain(reply_html: str) -> str:

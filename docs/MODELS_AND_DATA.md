@@ -138,6 +138,10 @@ A photo that loaded once is kept in `instance/product_photos/`, so the cards sti
 
 `data/clinical/everyday_care.json` lists 16 minor needs that are answered at once, without a safety question: tiredness and weakness, supplements, dry lips, skin or eyes, constipation, blocked nose, mouth ulcer, heartburn, heat rash, insect bites, dehydration, acne, athlete's foot, dandruff and leg cramps. Each product says who should ask a pharmacist first. It was compiled from NHS and WHO pages with AI help and is not reviewed by a clinician. Another symptom, a danger sign or a baby in the message sends it to the normal consultation instead. For diarrhoea, oral rehydration solution is shown at once and the danger-sign question still follows.
 
+**Medicines must fit the problem.** `app/clinical/medicine_fit.py` checks every medicine the AI names before it becomes a card. A medicine that treats one kind of problem (cough, allergy, stomach, fungus, eyes and so on) is dropped unless the patient has that problem, so a toothache never brings a cough syrup. A suggestion whose own text says it does not fit is dropped too.
+
+**Pack doses.** `data/clinical/pack_doses.json` holds the usual adult dose of 12 non-prescription medicines, taken from the NHS medicine pages and official labels (DailyMed). The card shows it with its source and still says to ask a pharmacist. It is the same text for every adult, never a personal dose. It is hidden for children, pregnancy, liver or kidney disease, a caution on the card, or a pack of another strength or form. Every other medicine says to follow the package leaflet. No clinician has reviewed these texts.
+
 `data/clinical/sources.json` lists every source with its licence, permitted use and limits.
 
 ## 6. Privacy

@@ -14,7 +14,7 @@ from unittest.mock import patch
 from app.main import app
 from app.clinical import clinical_knowledge
 from app.ai import groq_responder
-from app.tests.test_consultation import _DOSE, _plain
+from app.tests.test_consultation import _DOSE, _plain, without_pack_dose
 from app.tests.test_prescription import RxCase
 
 SORE_THROAT_SCRIPT = [
@@ -168,7 +168,7 @@ class ReportedSoreThroatConversation(_Case):
         self.assertIn("Suggested option", final)
         self.assertIn("No prescription draft was prepared", final)
         self.assertIn("No qualified clinician has authorized", final)
-        self.assertNotRegex(final, _DOSE)
+        self.assertNotRegex(without_pack_dose(final), _DOSE)
         self.assertIn("consult-medicine-card", self.raw[-1])
         # the real product photo, linked to its product page, with the generic name
         self.assertIn('<img src="/product-image/', self.raw[-1])
@@ -452,7 +452,7 @@ class StraightforwardComplaintTests(_Case):
         self.assertIn("Self-care", final)
         self.assertIn("No prescription draft was prepared", final)
         self.assertNotIn("rx-request", self.raw[-1])
-        self.assertNotRegex(final, _DOSE)
+        self.assertNotRegex(without_pack_dose(final), _DOSE)
 
 
 # ------------------------------------------------------------------ protocol requirements

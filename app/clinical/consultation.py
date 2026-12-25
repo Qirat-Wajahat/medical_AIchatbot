@@ -30,6 +30,7 @@ import re
 
 from app.ai import ai_reasoning
 from app.clinical import clinical_knowledge as ck
+from app.clinical import medicine_fit
 from app.conversation import patient_profile
 from app.prescriptions import prescription_engine
 from app.clinical import product_examples
@@ -1062,8 +1063,10 @@ def _example_for(key: str | None, option: dict) -> dict | None:
     return None if product_examples.wrong_route(example, option.get("form")) else example
 
 
-def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: list[str]) -> None:
-    """Add the AI's medicine suggestions to ``plan["medicines"]`` after the safety checks."""
+def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: list[str], told: str = "") -> None:
+    """Add the AI's medicine suggestions to ``plan["medicines"]`` after the relevance and safety checks. ``told``: the
+    patient's own words or recorded symptoms, so that a medicine for another problem is left out."""
+    plan["told"] = told
     if plan.get("emergency") or (suggestions or {}).get("status") != "validated":
         return
     nsaid_caution = any(c.get("class") == "nsaid" for p in (ck.rules().get("patterns") or [])
@@ -1075,6 +1078,8 @@ def add_ai_medicines(plan: dict, suggestions: dict, profile: dict, pattern_ids: 
         pregnancy_note = "You may be pregnant or breastfeeding: a doctor or pharmacist must confirm it is safe first."
     for option in suggestions.get("options") or []:
         described = " ".join([option["ingredient"]] + list(option.get("brands") or []))
+        if not option.get("requested") and not medicine_fit.fits(option, told):
+            continue
         # A medicine the patient asked to see by name ("requested") is shown whatever it treats.
         if not option.get("requested") and (_NOT_A_TREATMENT.search(described) or (
                 _PARASITE_ONLY.search(described)

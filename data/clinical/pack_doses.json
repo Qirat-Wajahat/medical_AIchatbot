@@ -1,0 +1,21 @@
+{
+ "meta": {
+  "purpose": "The usual adult dose printed on the pack or leaflet of common non-prescription medicines. General information, the same for every adult: never a personal dose.",
+  "review_status": "Copied from the NHS medicine pages and official labels (DailyMed) on 2026-12-25 with AI help. Not reviewed by a clinician or pharmacist.",
+  "left_out": "Prescription medicines, children, pregnancy, liver or kidney disease: the card says to ask instead. The usage text in data/medicines.json is not used, because it repeats one generic sentence for unrelated products."
+ },
+ "doses": {
+  "paracetamol": {"for": "500 mg tablets", "dose": "1 or 2 tablets at a time, at least 4 hours apart. No more than 8 tablets in 24 hours.", "note": "If you weigh less than 50 kg, you may need less: ask a pharmacist.", "source": "NHS: Paracetamol for adults", "also": ["acetaminophen"]},
+  "ibuprofen": {"for": "200 mg tablets", "dose": "1 or 2 tablets up to 3 times a day, with food, at least 4 hours apart. No more than 6 tablets in 24 hours.", "note": null, "source": "NHS: Ibuprofen for adults", "also": []},
+  "cetirizine": {"for": "10 mg tablets", "dose": "1 tablet a day.", "note": null, "source": "NHS: Cetirizine", "also": []},
+  "loratadine": {"for": "10 mg tablets", "dose": "1 tablet a day.", "note": null, "source": "NHS: Loratadine", "also": []},
+  "fexofenadine": {"for": "180 mg tablets", "dose": "1 tablet a day with water. No more than 1 in 24 hours.", "note": "If you are 65 or older, ask a doctor first.", "source": "DailyMed label: Fexofenadine 180 mg", "also": []},
+  "chlorphenamine": {"for": "4 mg tablets", "dose": "1 tablet every 4 to 6 hours. No more than 6 tablets in 24 hours.", "note": "It makes many people sleepy: do not drive.", "source": "DailyMed label: Chlorpheniramine 4 mg", "also": ["chlorpheniramine"]},
+  "omeprazole": {"for": "20 mg tablets or capsules", "dose": "1 a day before breakfast, for up to 14 days.", "note": "See a doctor if you still need it after that.", "source": "DailyMed label: Omeprazole 20 mg", "also": []},
+  "loperamide": {"for": "2 mg capsules or tablets", "dose": "2 at the start, then 1 after each watery stool. No more than 6 in 24 hours, for up to 48 hours.", "note": "Do not use it with fever or blood in the stool.", "source": "NHS: Loperamide", "also": []},
+  "benzydamine": {"for": "mouthwash", "dose": "15 ml, rinsed for 20 to 30 seconds and spat out, every 1.5 to 3 hours as needed, for up to 7 days.", "note": null, "source": "NHS: Benzydamine", "also": []},
+  "clotrimazole": {"for": "1% cream", "dose": "a thin layer 2 or 3 times a day for 2 to 4 weeks.", "note": null, "source": "NHS: Clotrimazole", "also": []},
+  "benzoyl peroxide": {"for": "cream or gel", "dose": "a thin layer once or twice a day.", "note": null, "source": "NHS: Benzoyl peroxide", "also": []},
+  "vitamin d": {"for": "low-strength tablets (up to 1,000 IU)", "dose": "1 tablet a day. Most adults need only 400 IU a day, and more than 4,000 IU a day can be harmful.", "note": null, "source": "NHS: Vitamin D", "also": ["vitamin d3", "cholecalciferol", "colecalciferol"]}
+ }
+}

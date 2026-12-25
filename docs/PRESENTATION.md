@@ -35,7 +35,7 @@ The package contains no real patient records, clinical outcome data or diagnosti
 | Conversation, medicine cards, photos | Ready | Works with and without the AI |
 | Emergency detection | Ready to demo, with a stated limit | 52 of 60 caught (was 14), 1 false alarm in 59 |
 | Trained models | Ready; no more training needed now | 88.0% on chat messages (was 67.4%) |
-| Software quality | Ready | 460 automated tests, all passing |
+| Software quality | Ready | 474 automated tests, all passing |
 | Phone, tablet, desktop | Ready | Checked from 320 to 1920 px wide |
 | Clinical safety | **Not done** | No clinician review, no real patients |
 | Groq free tier | Risk on the day | 100 requests a day per model, then local templates answer |
@@ -106,7 +106,7 @@ These are the application's rule-generated explanations in this test run, not ve
 
 ### Medicine information and classifications in the output
 
-- **Paracetamol — “Suggested option” in the application card:** general adult information only; the card says to follow the package leaflet or ask a pharmacist. It gives no personalized dose.
+- **Paracetamol — “Suggested option” in the application card:** general adult information only; the card shows the usual adult dose printed on the pack (500 mg tablets) with its source, and says to ask a pharmacist. It gives no personal dose.
 - **Ibuprofen — “Avoid”:** explicitly excluded because the scripted user reported an ibuprofen allergy.
 - The card states that medicine data has not been reviewed by a clinician. It does not prepare a prescription because no clinician-approved treatment protocol exists.
 
@@ -176,7 +176,7 @@ All charts are static PNG images. CSV files contain the exact values plotted. Th
 **CSV:** [test_run_results.csv](../presentation_package/data/test_run_results.csv)
 
 - **Source:** A fresh local run of the whole suite on 2026-12-25 (`python -m app.tools.run_tests`).
-- **Values:** 460 passed, 0 failed, 460 total; pass share 100%, fail share 0%.
+- **Values:** 474 passed, 0 failed, 474 total; pass share 100%, fail share 0%.
 - **Metric:** Test runner result counts; `passed / total × 100`.
 - **Interpretation:** The selected automated regression suites completed successfully with Groq disabled.
 - **Limitations:** This proves only that the executed software assertions passed in this environment. It does not establish clinical validity, real-world reliability, safety, diagnostic accuracy, or patient benefit. No skipped-test count was reported by the runner.
@@ -199,7 +199,7 @@ All charts are static PNG images. CSV files contain the exact values plotted. Th
 **Chart:** [07_safety_test_coverage.png](../presentation_package/charts/07_safety_test_coverage.png)  
 **CSV:** [safety_test_coverage.csv](../presentation_package/data/safety_test_coverage.csv)
 
-- **Source:** Test method names in `app/tests/test_*.py`, matched by topic keywords; all belong to the same test collection whose 460 tests passed in the run above.
+- **Source:** Test method names in `app/tests/test_*.py`, matched by topic keywords; all belong to the same test collection whose 474 tests passed in the run above.
 - **Values:** Emergency/red flags 32; allergy handling 14; pregnancy 6; age/minors 8; drug interactions 1. The CSV lists the exact matched method names.
 - **Metric:** Number of method names containing topic keywords; all matched test methods passed in the full run.
 - **Interpretation:** The codebase has explicit regression examples for emergency handling and allergy state, with fewer explicitly named interaction tests.
@@ -255,7 +255,7 @@ Prepared for a self-contained, offline presentation package. All figures were de
 | `data/clinical/product_examples.json` | 4 ingredient/product mappings | Presentation-only product examples; needs pharmacist review | Inventory only |
 | `data/clinical/product_photos.json` | 85 medicines with a checked pack photo | Presentation-only; needs pharmacist review | Not charted |
 | `presentation_package/evidence/E2E_TRANSCRIPTS.txt` | 11 numbered scripted conversations captured from the local Flask app | Test conversations; not real patients or clinical outcomes | Initial-complaint distribution and worked case |
-| `app/tests/test_*.py` | Automated regression tests | Software test cases, mostly synthetic/mock workflows | Current 460-pass test result; safety-topic test inventory |
+| `app/tests/test_*.py` | Automated regression tests | Software test cases, mostly synthetic/mock workflows | Current 474-pass test result; safety-topic test inventory |
 | `benchmarks/results/windows.csv` | 120 Windows benchmark rows | Local synthetic-load measurements against the actual app; not production data | Selected 8-row `/chat` latency chart |
 | `presentation_package/evidence/CONSULTATION_EXPERIENCE_REPORT_2026-12-13.txt` | One live Groq experiment: 3/5 evidence reviews validated | Small synthetic-message experiment reported 2026-12-13 | Narrow observed-outcome chart only |
 | `test_output/prescription_testing_report.html` | Historical report states 217 tests passed | Test report, not a current run; explicitly marks synthetic cases and TEST-ONLY doses | Inspected for context; not used for the current test-result chart |
@@ -269,7 +269,7 @@ Prepared for a self-contained, offline presentation package. All figures were de
 - **Measured system data** means timing/request outcomes measured by the local benchmark against the running application with synthetic inputs. It does not measure clinical quality.
 - **Groq experiment data** is the small observation reported in the existing project document. It is not independently replicated here.
 
-The earlier `presentation_package/evidence/CONSULTATION_EXPERIENCE_REPORT_2026-12-13.txt` records 304 tests passing at that report's time. This package uses the fresh 460-test run executed on 2026-12-25, not the older count. The historical prescription HTML report is also not treated as the current result.
+The earlier `presentation_package/evidence/CONSULTATION_EXPERIENCE_REPORT_2026-12-13.txt` records 304 tests passing at that report's time. This package uses the fresh 474-test run executed on 2026-12-25, not the older count. The historical prescription HTML report is also not treated as the current result.
 
 ### Reproducibility and offline use
 

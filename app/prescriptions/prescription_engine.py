@@ -49,7 +49,7 @@ TEXT = {
     "CONTRADICTORY_ANSWERS": "Some of your answers contradict each other. A clinician needs to clarify them "
                              "with you before a prescription can be prepared.",
     "PROTOCOL_NOT_APPROVED": "No qualified clinician has authorized a treatment protocol for this situation, "
-                             "so I can't give a dose, frequency, timing or duration. A doctor or pharmacist "
+                             "so I can't give you a personal dose, frequency, timing or duration. A doctor or pharmacist "
                              "needs to decide these for you.",
     "PROTOCOL_OUTDATED": "The treatment protocol for this situation is past its review date, so it can't be "
                          "used until a clinician reviews it again.",

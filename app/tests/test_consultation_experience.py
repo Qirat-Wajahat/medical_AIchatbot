@@ -17,7 +17,7 @@ from app.main import app
 from app.ai import ai_reasoning, groq_responder
 from app.clinical import clinical_knowledge, consultation_report, product_examples
 from app.tests.test_adaptive_consultation import _Case, _plain
-from app.tests.test_consultation import _DOSE
+from app.tests.test_consultation import _DOSE, without_pack_dose
 
 
 def _questions(replies):
@@ -116,7 +116,7 @@ class FeverQuestioningTests(_Case):
         self.assertIn("medicine information again", reply)
         self.assertNotIn("consult-card", self.raw[-1])
         self.assertNotIn("Let me know if anything changes", reply)
-        self.assertNotRegex(reply, _DOSE)
+        self.assertNotRegex(without_pack_dose(reply), _DOSE)
 
     def test_budget_and_reasons_are_recorded(self):
         self.complete("My throat hurts since two days", answers=("No", "No", "Same", "Mild", "No", "No"))
@@ -813,7 +813,7 @@ class MedicineCardTests(unittest.TestCase):
         self.assertIn("Calpol tablets", html)
         self.assertIn("Paracetamol (acetaminophen)", html)
         self.assertIn("consult-med-image-fallback", html)          # broken-image fallback present
-        self.assertNotRegex(_plain(html), _DOSE)
+        self.assertNotRegex(without_pack_dose(_plain(html)), _DOSE)
 
     def test_image_route_serves_only_mapped_images(self):
         product_examples._cache.clear()
@@ -884,7 +884,7 @@ class MedicineCardTests(unittest.TestCase):
         self.assertNotIn("<img", html)
         self.assertIn("Avoid", html)
 
-    def test_dose_is_shown_only_from_an_approved_protocol(self):
+    def test_a_personal_dose_is_shown_only_from_an_approved_protocol(self):
         med = self.med(example=product_examples.example_for("paracetamol"))
         plan = {"medicines": [med], "rx": {"eligible": True, "items": [
             {"ingredient": "paracetamol", "strength": "500 mg", "dose": "1 tablet", "frequency": "every 6 hours"}]}}
