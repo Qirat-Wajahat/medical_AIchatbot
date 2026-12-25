@@ -104,7 +104,8 @@ class ReplySourceTests(_Case):
         api.answer = {"kind": "symptom", "urgency": "routine", "reply": "Apply ibuprofen twice daily.", "options": [
             {"condition": "Acne", "ingredient": "Adapalene", "brands": [], "form": "gel", "purpose": "Clears pores.",
              "prescription_only": False}]}
-        reply = self.say("what cream can I use")
+        with patch("app.clinical.condition_medicines.find", return_value=[]):       # an illness only the AI knows
+            reply = self.say("what cream can I use")
         self.assertNotIn("ibuprofen", reply["text"])
         self.assertIn("Adapco Gel", reply["text"])
         self.assertIn("Groq · GPT-OSS 120B", reply["source"]["label"])

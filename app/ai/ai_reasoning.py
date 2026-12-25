@@ -319,6 +319,12 @@ def _tracker_key(name: str) -> str | None:
     return mentions[0].key if mentions else None
 
 
+# Words that can deny a symptom, in English, Roman Urdu and Urdu.
+_CAN_DENY = re.compile(r"\b(?:no|not|none|never|nor|without|den(?:y|ies|ied)|(?:do|does|did|is|are|was|were|has|have|had|could|would|ai|wo|ca)n'?t|cannot|free|gone|stopp?ed|better|cured|resolved|"
+                       r"went away|only|just|nah(?:i|in|een)?|nai|nhi|mat|bina|khat[ae]?m|the+k|sirf)\b|\u0646\u06c1|\u0628\u063a\u06cc\u0631",
+                       re.IGNORECASE)
+
+
 def merge_understanding(understanding: dict, record: dict, state: dict, *, focus: str | None = None,
                         message: str = "") -> dict:
     """Apply a validated understanding to the consultation. Returns
@@ -353,6 +359,8 @@ def merge_understanding(understanding: dict, record: dict, state: dict, *, focus
     for name in understanding.get("understood_symptoms") or []:
         add(name, "present")
     negations = understanding.get("negated_symptoms") or []
+    if message and not _CAN_DENY.search(message.replace("\u2019", "'")):
+        negations = []       # "my knee joint is hurting" denies nothing, whatever a small model read into it
     if len(negations) > 2:
         # "no pain" made the model deny every kind of pain; keep only denials the record already
         # knows about (so a correction still works) and drop the rest as over-reading.
@@ -535,6 +543,8 @@ PHYSICIAN_PROMPT = (
     "- Respect the patient's time: a minor complaint needs one or two questions, not an interview. When "
     "patient_wants_medicine is true, ask nothing except safety_check; with no safety_check, question is null. Do not "
     "name a medicine in reply: the medicines are shown with their photos after the allergy check.\n"
+    "- usual_medicines lists what is usually considered for this illness. If you mention a medicine at all, only "
+    "one of these.\n"
     "- Only mention symptoms the patient really reported. 'What medicine did i take' asks which medicine they SHOULD "
     "take; say the patient has taken something only when patient_facts lists it. Never comment on the patient's mood.\n"
     "Write reply and question entirely in reply_language. Never claim certainty about a diagnosis, "
@@ -591,7 +601,8 @@ def _names_every_sign(question: str, signs: Iterable[str]) -> bool:
 def physician_turn(message: str, history: list[dict], facts: list[str], *, check: dict | None = None,
                    check_signs: Iterable[str] = (), own_questions_left: int = PHYSICIAN_OWN_QUESTIONS,
                    asked: Iterable[str] = (), hints: Iterable[str] = (), examples: Iterable[dict] = (),
-                   banned_words: Iterable[str] = (), wants_medicine: bool = False) -> dict:
+                   banned_words: Iterable[str] = (), wants_medicine: bool = False,
+                   usual_medicines: Iterable[str] = ()) -> dict:
     """One turn led by the language model: its reply and its next question.
 
     ``check`` is the outstanding required check. Its question is always kept: the model may word it, and may ask
@@ -610,6 +621,7 @@ def physician_turn(message: str, history: list[dict], facts: list[str], *, check
         "safety_check": {"question": check["text"], "tier": tier} if check else None,
         "own_questions_left": max(0, own_questions_left), "patient_wants_medicine": bool(wants_medicine),
         "similar_consultations": list(examples)[:2], "trained_model_suggestions": list(hints)[:5],
+        "usual_medicines": list(usual_medicines),
     }
     response, failed = _call(capability, PHYSICIAN_PROMPT, payload, PHYSICIAN_SCHEMA, 700)
     if failed:
@@ -858,6 +870,8 @@ OPEN_REPLY_PROMPT = (
     "you know enough, or the patient asks for advice, give: a few common possible causes, phrased as "
     "possibilities ('this is often caused by ...'); safe self-care steps without medicines (for medicines say "
     "a pharmacist or doctor can advise); and clear signs that mean they should see a doctor or get urgent care.\n"
+    "- usual_medicines lists what is usually considered for this illness. If you mention a medicine at all, only "
+    "one of these.\n"
     "- If it is a general health question: answer briefly and accurately.\n"
     "- If it is not about health: say kindly, in one or two sentences, that you help with health questions and "
     "invite them to describe how they feel.\n"
@@ -879,7 +893,8 @@ _META_TEXT = re.compile(r"\bjson\b|\bpayload\b|text block|latest_message|convers
 @_records_model
 def open_reply(message: str, history: list[dict], *, questions_asked: int = 0,
                banned_words: Iterable[str] = (), hints: Iterable[str] = (),
-               examples: Iterable[dict] = (), wants_medicine: bool = False) -> dict:
+               examples: Iterable[dict] = (), wants_medicine: bool = False,
+               usual_medicines: Iterable[str] = ()) -> dict:
     """Groq's answer to a message the rules could not handle (see OPEN_REPLY_PROMPT)."""
     capability = "open_reply"
     payload = {
@@ -891,6 +906,7 @@ def open_reply(message: str, history: list[dict], *, questions_asked: int = 0,
             str(h.get("text", "")) for h in reversed(history or []) if h.get("from") == "patient"]),
         "questions_already_asked": questions_asked, "patient_wants_medicine": bool(wants_medicine),
         "similar_consultations": list(examples)[:2], "trained_model_suggestions": list(hints)[:5],
+        "usual_medicines": list(usual_medicines),
     }
     response, failed = _call(capability, OPEN_REPLY_PROMPT, payload, _OPEN_REPLY_LOOSE, 1200, retry_invalid=1)
     if failed:
@@ -1080,8 +1096,9 @@ MEDICINES_PROMPT = (
     "those short names as condition. At most 2 options "
     "per condition and 6 in total. One well-chosen medicine is enough: never add another to fill the list, and "
     "leave out anything that does not treat what the patient actually reported (no cough medicine without a cough, no "
-    "antihistamine without an allergy, no stomach medicine without a stomach problem). For pain, including toothache, "
-    "that means simple painkillers. Never give doses, amounts or schedules. Name only medicines that treat the "
+    "antihistamine without an allergy, no stomach medicine without a stomach problem). Start with the medicine that "
+    "treats the condition itself (an antifungal for ringworm, eye drops for a red eye, an anti-inflammatory gel for a "
+    "sprain). Add paracetamol or ibuprofen only when pain or fever is a main complaint, never as a routine extra. Never give doses, amounts or schedules. Name only medicines that treat the "
     "condition or relieve its symptoms: never insecticides, mosquito repellents, vaccines, homeopathic or herbal "
     "products. Only when two medicines suit equally well, prefer one listed in medicines_with_photos. Do not suggest a "
     "medicine that "

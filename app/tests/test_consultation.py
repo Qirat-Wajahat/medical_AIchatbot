@@ -359,7 +359,8 @@ class GroqScenarioTests(_ConsultationCase):
 
 class TreatmentScenarioTests(_ConsultationCase):
     def test_18_no_verified_treatment_protocol(self):
-        reply = self.complete("I have an itchy rash on my arm since yesterday")
+        with patch("app.clinical.condition_medicines.find", return_value=[]):
+            reply = self.complete("I have an itchy rash on my arm since yesterday")
         self.assertIn("no treatment protocol in my knowledge base", reply)
         self.assertIn("Medicine information", reply)
         self.assertIn("No matching care guidance provides a specific medicine recommendation", reply)

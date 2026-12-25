@@ -33,7 +33,7 @@ _ONLY_FOR = tuple((re.compile(medicines, re.IGNORECASE), re.compile(problem, re.
      r"constipat|qabz|hard stool|pile|haemorrhoid|hemorrhoid|bawaseer|fissure|straining|irritable|\bibs\b|cholesterol"),
     (r"hyoscine|drotaverine|mebeverine|dicyclo\w+|dicycloverine|antispasmodic", rf"{_STOMACH}|period|menstru|dysmenorr|spasm|kidney stone|renal|bladder|bile|gall"),
     (r"domperidone|dimenhydrinate|meclizine|metoclopramide|ondansetron|prochlorperazine|betahistine",
-     rf"nausea|vomit|ulti|matli|motion|dizz|vertigo|chakk?ar|migraine|labyrinth|meniere|morning sickness|{_STOMACH}"),
+     rf"nausea|vomit|ulti|matli|motion|sickness|dizz|vertigo|chakk?ar|migraine|labyrinth|meniere|morning sickness|{_STOMACH}"),
     (r"clotrimazole|miconazole|ketoconazole|terbinafine|nystatin|fluconazole|tolnaftate|antifungal",
      r"fung|tinea|ringworm|\bdaad\b|athlete|jock|thrush|candid|yeast|dandruff|seborr|itch|kharish|khujli|rash|nail|scalp|diaper|nappy|versicolor|vagin|intertrigo"),
     (r"benzoyl peroxide|adapalene|azelaic|tretinoin", r"acne|pimple|spots?\b|blackhead|whitehead|comedon|muhas|daan[ey]|rosacea|melasma|pigment|folliculit|skin"),
@@ -47,15 +47,30 @@ _DENIED = re.compile(r"\b(?:no|not|without|never|don'?t have)\b(?:(?!\b(?:but|on
                      re.IGNORECASE)
 
 
+# A painkiller is no filler either: it needs a pain, a fever or an illness that brings them.
+_PAINKILLER = re.compile(r"paracetamol|acetaminophen|ibuprofen|naproxen|diclofenac|mefenamic|aspirin", re.IGNORECASE)
+_PAINFUL = re.compile(
+    r"pain|ache|aching|hurt|sore|dard|dukh|takleef|cramp|sprain|strain|injur|\bfall\b|\bfell\b|swell|swollen|soojan|stiff|\bburn|jalan|fissure|fever|bukh\w*|"
+    r"temperature|chills|\bflu\b|influenza|\bcold\b|viral|infection|dengue|malaria|typhoid|chikungunya|migraine|arthrit|sciatica|"
+    r"gout|period|menstr|tonsil|pharyng|sinus|otitis|throat|tooth|dental|pox|shingles|zoster|\bpiles\b|stone|tender", re.IGNORECASE)
+
+
+def without_denied(text: str) -> str:
+    """The patient's words without what they say they do not have ("no fever, but a dry cough")."""
+    return _DENIED.sub(" ", text or "")
+
+
 def fits(option: dict, told: str = "") -> bool:
     """``option``: one AI suggestion. ``told``: the patient's own words or recorded symptoms, if known."""
     if _ADMITS_MISFIT.search(option.get("purpose") or ""):
         return False
     named = " ".join([option["ingredient"], *(option.get("brands") or [])])
-    reported = _DENIED.sub(" ", told or "")
+    reported = without_denied(told)
     problem = f"{option.get('condition') or ''} {reported}"
     for number, (medicines, needs) in enumerate(_ONLY_FOR):
         if medicines.search(named):
             # A cough medicine needs a cough the patient reported, not one the model assumed.
             return bool(needs.search(reported if number == 0 and reported.strip() else problem))
+    if reported.strip() and _PAINKILLER.search(named):
+        return bool(_PAINFUL.search(problem))
     return True

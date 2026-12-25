@@ -100,7 +100,7 @@ These are results on synthetic messages, **not accuracy in real patients**. [Mod
 .venv\Scripts\python.exe -m app.tools.run_tests
 ```
 
-All 477 tests passed on 26 December 2026. They take about a minute or less and do not use the Groq quota.
+All 494 tests passed on 26 December 2026. They take about a minute or less and do not use the Groq quota.
 
 ## Project layout
 
