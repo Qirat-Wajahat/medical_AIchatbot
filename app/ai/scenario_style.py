@@ -12,6 +12,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 
 from app.ai import symptom_model
 from app.clinical import warning_signs
@@ -28,6 +29,26 @@ _TOPIC_SYMPTOMS = {
                             "nasal congestion", "sneezing"}),
     "migraine": ({"headache"}, {"nausea", "light sensitivity"}),
 }
+
+# "How high has the fever been?" only makes sense to somebody who has a fever.
+_TAKES_FOR_GRANTED = re.compile(r"\b(?:the|this|these|your) (fever|headache)s?\b", re.IGNORECASE)
+
+_FEVER_QUESTION = "Do you have a fever, or have you felt hot and shivery?"
+_LONG_ILLNESS_DAYS = 14    # weight loss "in the last few months" is no question for a one-day sore throat
+
+
+def _short_illness(record: dict) -> bool:
+    from app.clinical import consultation          # it imports the AI package
+
+    days = [consultation.onset_days(e.get("onset")) for e in (record.get("symptoms") or {}).values()
+            if e.get("status") == "present"]
+    days = [d for d in days if d is not None]
+    return bool(days) and max(days) < _LONG_ILLNESS_DAYS
+
+
+def _assumes_unreported(question: str, present) -> bool:
+    """Whether the question treats a symptom as a fact that the patient has not reported."""
+    return any(name.lower() not in present for name in _TAKES_FOR_GRANTED.findall(question))
 
 
 @functools.lru_cache(maxsize=1)
@@ -52,9 +73,11 @@ def topics_for(symptoms, text: str = "") -> list[dict]:
 def examples_for(symptoms, text: str = "", limit: int = 2) -> list[dict]:
     """Short example dialogues for the language model."""
     out = []
+    known = set(symptoms or []) | {m.key for m in symptom_tracker.find_mentions((text or "").lower())
+                                   if m.status == "present"}
     for topic in topics_for(symptoms, text)[:limit]:
         exchanges = [{"doctor": q["text"], "patient": q["example_answer"]}
-                     for q in topic["questions"] if q.get("example_answer")]
+                     for q in topic["questions"] if q.get("example_answer") and not _assumes_unreported(q["text"], known)]
         out.append({"patient_opening": topic["complaints"][0], "exchanges": exchanges[:3]})
     return out
 
@@ -70,15 +93,25 @@ def _known_or_risky(text: str, record: dict) -> bool:
 
 def next_question(record: dict, learned: dict, text: str = "") -> dict | None:
     """The next learned question: from the matching scenario first, then the trained symptom model."""
-    if len(learned) >= LEARNED_LIMIT or os.getenv("ANNA_LEARNED_QUESTIONS", "1").strip() == "0":
+    asked = set(record.get("asked") or [])
+    if max(len(learned), sum(q.startswith("learned:") for q in asked)) >= LEARNED_LIMIT or os.getenv("ANNA_LEARNED_QUESTIONS", "1").strip() == "0":
         return None
     present = [k for k, e in (record.get("symptoms") or {}).items() if e.get("status") == "present"]
-    asked = set(record.get("asked") or [])
     found = None
     for topic in topics_for(present, text):
         for question in topic["questions"]:
             qid = "learned:s" + hashlib.sha256(question["text"].encode("utf-8")).hexdigest()[:8]
-            if qid not in asked and not _known_or_risky(question["text"], record):
+            if qid in asked:
+                continue
+            if _assumes_unreported(question["text"], present):
+                # The dialogues ask how high the fever is. First ask whether there is one, unless it is already known.
+                if "fever" in question["text"].lower() and "fever" not in (record.get("symptoms") or {}):
+                    return {"id": "learned:fever", "kind": "features", "symptoms": [], "features": ["fever"],
+                            "text": _FEVER_QUESTION, "required": False, "reason": {
+                                "addresses": "whether there is an infection with fever", "affects": ["assessment"],
+                                "tier": "assessment", "why": "Learned from example consultations."}}
+                continue
+            if not _known_or_risky(question["text"], record):
                 found = (qid, question["text"], "how a doctor follows up this complaint in the scenario dialogues")
                 break
         if found:
@@ -87,6 +120,8 @@ def next_question(record: dict, learned: dict, text: str = "") -> dict | None:
         done = {q.split(":", 1)[1] for q in asked if q.startswith("learned:E_")}
         if any("similar symptoms" in item.get("q", "") for item in learned.values()):
             done.add("E_41")                    # the scenarios already asked about contact with ill people
+        if _short_illness(record):
+            done.add("E_162")
         best = symptom_model.next_question(symptom_model.answers_from(record, learned), done)
         if not best:
             return None

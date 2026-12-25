@@ -22,8 +22,8 @@ CHART_DIR = PACKAGE_DIR / "charts"
 TEST_RUN = {
     "date": "2026-12-26",
     "command": ".venv\\Scripts\\python.exe -m app.tools.run_tests",
-    "total": 474,
-    "passed": 474,
+    "total": 477,
+    "passed": 477,
     "failed": 0,
 }
 

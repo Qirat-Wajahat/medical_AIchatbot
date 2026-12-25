@@ -1,5 +1,6 @@
 """The AI-led consultation, the trained models and what was learned from scenarios.txt."""
 
+import hashlib
 import json
 import os
 import unittest
@@ -243,6 +244,34 @@ class LearnedQuestionTests(_Case):
         record = {"symptoms": {"diarrhea": {"status": "present"}}, "asked": []}
         first = scenario_style.next_question(record, {})
         self.assertNotIn("blood", first["text"])
+
+    def test_nobody_is_asked_how_high_a_fever_they_never_reported_is(self):
+        self.say("I have a sore throat since yesterday and I am allergic to ibuprofen")
+        for answer in ("no", "no", "no medicine", "no", "no", "no", "no"):
+            if "consult-card" in self.raw[-1]:
+                break
+            self.say(answer)
+        replies = " ".join(self.raw)
+        self.assertIn("consult-card", self.raw[-1])
+        self.assertNotIn("How high has the fever been", replies)
+        self.assertEqual(replies.count("Do you have a fever"), 1)
+        self.assertNotIn("lost weight", replies)
+
+    def test_a_fever_question_is_only_asked_when_it_is_not_known(self):
+        asked = ["learned:s" + hashlib.sha256(
+            b"Any contact with someone who had similar symptoms recently?").hexdigest()[:8]]
+        record = {"symptoms": {"cough": {"status": "present", "onset": "yesterday"}}, "asked": asked}
+        question = scenario_style.next_question(record, {})
+        self.assertEqual((question["kind"], question["features"]), ("features", ["fever"]))
+        for status in ("present", "denied"):
+            record["symptoms"]["fever"] = {"status": status}
+            self.assertNotIn("fever", (scenario_style.next_question(record, {}) or {"text": ""})["text"].lower(), status)
+
+    def test_the_ai_gets_no_example_that_assumes_a_fever(self):
+        def doctor(symptoms, text=""):
+            return " ".join(x["doctor"] for e in scenario_style.examples_for(symptoms, text) for x in e["exchanges"])
+        self.assertNotIn("fever been", doctor(["throat discomfort"]))
+        self.assertIn("fever been", doctor(["throat discomfort", "fever"]))
 
 
 class TrainedModelTests(unittest.TestCase):
