@@ -263,6 +263,7 @@ a { color: var(--accent); }
     font-size: 0.8rem; text-align: center;
 }
 .ai-status[hidden] { display: none; }
+body:has(.has-conversation) .ai-status { margin-bottom: 30px; }   /* room for the robot */
 
 /* Rich bot content */
 .chat-text { max-width: var(--reading); }
